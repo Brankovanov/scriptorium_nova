@@ -82,6 +82,7 @@ app.MapRazorPages()
 using (IServiceScope scope = app.Services.CreateScope())
 {
     await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider);
 }
 
 app.Run();
