@@ -10,15 +10,21 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Create, view, edit and delete entries (full CRUD)
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
-- Home page with a short introduction, entry counts per type and the most recently added entries
-- Friendly error page and a custom 404 page
+- Home page with entry counts per type and the most recently added entries
+- ASP.NET Core Identity registration, login, logout, role-based Identity data and account lockout
+- Audit timestamps for entry and note creation and modification
+- Friendly error, 404 and 403 pages
 - Responsive layout that works on phone screens
 - Client-side and server-side validation with friendly error messages
 
+Entry and note mutation is currently not protected by MVC `[Authorize]` attributes; account features provide the Identity foundation, but do not yet restrict CRUD actions.
+
 ## Technologies
 
-- .NET 10 and ASP.NET Core MVC
+- .NET 10 (`net10.0`) with the pinned .NET SDK 11.0.100, ASP.NET Core MVC and Razor Pages
 - Entity Framework Core 10 (code first, migrations) with SQL Server
+- ASP.NET Core Identity, including custom `ApplicationUser`, `User` and `Administrator` roles
+- xUnit, NSubstitute and SQLite-backed test infrastructure
 - Razor views with a shared layout, partial views and sections
 - Bootstrap 5, plus a custom theme in `wwwroot/css/site.css`
 - jQuery Validation and Unobtrusive Validation for client-side checks
@@ -29,16 +35,24 @@ The solution is one web project, organized by responsibility:
 
 ```
 Scriptorium_Nova.Web/
-  Common/          Validation constants and the custom validation attribute
+  Areas/Identity/  Registration and ASP.NET Core Identity account pages
+  Common/          Validation constants, role names and exception/filter helpers
   Controllers/     Home, Entries, EntryTypes, Notes
-  Data/            DbContext, entity models, fluent configurations, seeding
+  Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
   Services/        Service interfaces and implementations
   ViewModels/      View models, grouped by feature
   Views/           Razor views and shared partials
+
+ScriptoriumNova.Tests/
+  Controllers/     Controller behavior tests
+  Data/            Identity and audit behavior tests
+  Filters/         Exception filter tests
+  Infrastructure/  Reusable in-memory SQLite test database
 ```
 
-- **Entities:** `EntryType` (one type has many entries), `Entry` (the main entity, belongs to one type and has many notes) and `Note` (belongs to one entry).
+- **Entities:** `EntryType` (one type has many entries), `Entry` (the main entity, belongs to one type and has many notes) and `Note` (belongs to one entry). `Entry` and `Note` inherit `AuditableEntity`, which stores UTC `CreatedOn` and `ModifiedOn` values.
+- **Identity:** `ApplicationUser` extends `IdentityUser` with a display name. The application seeds `User` and `Administrator` roles, and newly registered users receive the `User` role.
 - **Services and dependency injection:** `IEntryService`, `IEntryTypeService` and `INoteService` are registered with `AddScoped`. Controllers depend only on these interfaces and never use the `DbContext` directly.
 - **View models:** services return view models, so entities never reach the views.
 - **Delete behavior:** deleting an entry also deletes its notes (cascade). Entry types cannot be deleted while entries use them (restrict), and the application has no screen for deleting types.
@@ -52,7 +66,7 @@ Scriptorium_Nova.Web/
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- [.NET SDK 11.0.100](https://dotnet.microsoft.com/download) as pinned by `global.json` (the application itself targets .NET 10)
 - SQL Server LocalDB (installed with the Visual Studio ".NET desktop" or "ASP.NET and web development" workloads), or any other SQL Server instance
 - The EF Core command-line tool:
 
@@ -108,16 +122,39 @@ The default value uses SQL Server LocalDB with Windows authentication, so no use
 $env:ConnectionStrings__DefaultConnection = "Server=localhost;Database=ScriptoriumNova;User Id=...;Password=...;TrustServerCertificate=True;"
 ```
 
-No other environment variables or credentials are required.
+No other environment variables or credentials are required for the application to run, but the optional administrator account is not created until both seed keys are supplied.
+
+## Identity administrator setup
+
+The `IdentitySeeder` creates the `User` and `Administrator` roles. It also creates an administrator account only when both `Seed:AdminEmail` and `Seed:AdminPassword` are configured in user-secrets:
+
+```powershell
+cd Scriptorium_Nova.Web
+dotnet user-secrets set "Seed:AdminEmail" "admin@example.com"
+dotnet user-secrets set "Seed:AdminPassword" "A-strong-admin-password-123"
+```
+
+The password must satisfy the configured Identity rules: at least 8 characters, including a digit and both lowercase and uppercase characters. The seeded account receives both roles and is marked as email-confirmed. Restart the application after adding or changing these values. Administrator credentials should be kept in user-secrets or a deployment secret store, never in `appsettings.json` or source control.
 
 ## Seed data
 
 - **Entry types** (added by the migration): Faction, Location, Character, Artifact and Event.
 - **Entries and notes:** on the first run, when the Entries table is empty, a seeder adds a set of sample entries spread across all five types, and a few of them also get notes, so the details page is never empty on a fresh database. Once the table contains data, the seeder does nothing, so restarting the application never creates duplicates.
+- **Identity roles and optional administrator:** on every startup, `IdentitySeeder` ensures both roles exist and creates or updates the configured administrator membership.
+
+## Testing
+
+Run the complete test suite from the repository root:
+
+```powershell
+dotnet test
+```
+
+Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The current suite covers home controller behavior, audit timestamps, domain exception filtering, and Identity role/administrator seeding.
 
 ## Possible future features
 
-- User accounts, so each worldbuilder has a private Codex
+- Authorization policies and ownership, so worldbuilders have private Codexes
 - Parent and child relations between entries
 - Paging on the entries list
 - Images and rich text for entries
