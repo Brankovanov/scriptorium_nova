@@ -49,4 +49,12 @@ public class HomeController : Controller
             })
         };
     }
+
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+
+        return View("Forbidden");
+    }
 }

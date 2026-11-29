@@ -27,4 +27,15 @@ public class HomeControllerTests
 
         Assert.Equal(expectedView, result.ViewName);
     }
+
+    [Fact]
+    public void AccessDenied_ReturnsForbiddenViewWith403Status()
+    {
+        HomeController controller = CreateController();
+
+        ViewResult result = Assert.IsType<ViewResult>(controller.AccessDenied());
+
+        Assert.Equal("Forbidden", result.ViewName);
+        Assert.Equal(StatusCodes.Status403Forbidden, controller.Response.StatusCode);
+    }
 }
