@@ -26,4 +26,10 @@ public static class EntityValidation
         public const int TextMaxLength = 2000;
         public const int MaxNotesPerEntry = 20;
     }
+
+    public static class User
+    {
+        public const int DisplayNameMinLength = 2;
+        public const int DisplayNameMaxLength = 40;
+    }
 }
