@@ -1,0 +1,138 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Data;
+using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.Data.Seeding;
+
+namespace ScriptoriumNova.Tests.Data;
+
+public sealed class IdentitySeederTests : IDisposable
+{
+    private const string AdminEmail = "admin@scriptorium.test";
+    private const string AdminPassword = "Test-Passw0rd!";
+
+    private readonly SqliteConnection connection;
+
+    public IdentitySeederTests()
+    {
+        connection = new SqliteConnection("DataSource=:memory:");
+        connection.Open();
+    }
+
+    public void Dispose() => connection.Dispose();
+
+    private ServiceProvider BuildServices(string? email, string? password)
+    {
+        Dictionary<string, string?> settings = new();
+
+        if (email != null)
+        {
+            settings["Seed:AdminEmail"] = email;
+        }
+
+        if (password != null)
+        {
+            settings["Seed:AdminPassword"] = password;
+        }
+
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(settings)
+            .Build();
+
+        ServiceCollection services = new();
+        services.AddLogging();
+        services.AddSingleton(configuration);
+        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
+        services
+            .AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+
+        ServiceProvider provider = services.BuildServiceProvider();
+
+        using IServiceScope scope = provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreated();
+
+        return provider;
+    }
+
+    private static async Task SeedAsync(ServiceProvider provider)
+    {
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+    }
+
+    [Fact]
+    public async Task SeedAsync_CreatesBothRoles()
+    {
+        await using ServiceProvider provider = BuildServices(null, null);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        RoleManager<IdentityRole> roles = verify.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+
+        Assert.True(await roles.RoleExistsAsync(RoleNames.User));
+        Assert.True(await roles.RoleExistsAsync(RoleNames.Administrator));
+    }
+
+    [Fact]
+    public async Task SeedAsync_RunTwice_DoesNotDuplicateRolesOrAdmin()
+    {
+        await using ServiceProvider provider = BuildServices(AdminEmail, AdminPassword);
+
+        await SeedAsync(provider);
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        ApplicationDbContext context = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        Assert.Equal(2, await context.Roles.CountAsync());
+        Assert.Equal(1, await context.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task SeedAsync_WithConfiguration_CreatesAdminInBothRoles()
+    {
+        await using ServiceProvider provider = BuildServices(AdminEmail, AdminPassword);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        ApplicationUser admin = await users.FindByEmailAsync(AdminEmail)
+            ?? throw new InvalidOperationException("Admin was not created.");
+        IList<string> roles = await users.GetRolesAsync(admin);
+
+        Assert.Contains(RoleNames.Administrator, roles);
+        Assert.Contains(RoleNames.User, roles);
+        Assert.NotEqual(AdminPassword, admin.PasswordHash);
+        Assert.False(string.IsNullOrWhiteSpace(admin.DisplayName));
+    }
+
+    [Fact]
+    public async Task SeedAsync_WithoutAdminConfiguration_CreatesNoUsersAndDoesNotThrow()
+    {
+        await using ServiceProvider provider = BuildServices(null, null);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        ApplicationDbContext context = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        Assert.Equal(0, await context.Users.CountAsync());
+    }
+
+    [Fact]
+    public async Task SeedAsync_WithWeakAdminPassword_Throws()
+    {
+        await using ServiceProvider provider = BuildServices(AdminEmail, "abc");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SeedAsync(provider));
+    }
+}
