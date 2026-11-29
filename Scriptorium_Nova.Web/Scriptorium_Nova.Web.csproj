@@ -8,14 +8,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-  <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
-  <PackageReference Include="Microsoft.AspNetCore.Identity.UI" />
-  <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
-  <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
-    <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    <PrivateAssets>all</PrivateAssets>
-  </PackageReference>
-  <PackageReference Include="System.Security.Cryptography.Pkcs" />
-</ItemGroup>
+      <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+      <PackageReference Include="Microsoft.AspNetCore.Identity.UI" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        <PrivateAssets>all</PrivateAssets>
+      </PackageReference>
+      <PackageReference Include="System.Security.Cryptography.Pkcs" />
+      <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" />
+  </ItemGroup>
 
 </Project>
