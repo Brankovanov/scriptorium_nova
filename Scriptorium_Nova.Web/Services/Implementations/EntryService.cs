@@ -22,8 +22,8 @@ public class EntryService : IEntryService
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
-            string term = searchTerm.Trim();
-            query = query.Where(e => e.Name.Contains(term));
+            string term = searchTerm.Trim().ToLower();
+            query = query.Where(e => e.Name.ToLower().Contains(term));
         }
 
         if (entryTypeId.HasValue)

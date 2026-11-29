@@ -48,6 +48,7 @@ ScriptoriumNova.Tests/
   Controllers/     Controller behavior tests
   Data/            Identity and audit behavior tests
   Filters/         Exception filter tests
+  Services/        Entry, entry-type and note service tests
   Infrastructure/  Reusable in-memory SQLite test database
 ```
 
@@ -150,7 +151,7 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The current suite covers home controller behavior, audit timestamps, domain exception filtering, and Identity role/administrator seeding.
+Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The 42-test suite covers home controller behavior, audit timestamps, domain exception filtering, Identity role/administrator seeding, and the entry, entry-type and note services.
 
 ## Possible future features
 
