@@ -13,5 +13,11 @@ public class NoteConfiguration : IEntityTypeConfiguration<Note>
             .WithMany(e => e.Notes)
             .HasForeignKey(n => n.EntryId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder
+            .HasOne(n => n.Author)
+            .WithMany()
+            .HasForeignKey(n => n.AuthorId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 
@@ -19,9 +20,11 @@ public static class IdentitySeeder
         IConfiguration configuration = services.GetRequiredService<IConfiguration>();
         ILogger logger = services.GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(IdentitySeeder));
+        ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
 
         await EnsureRolesAsync(roleManager);
         await EnsureAdminAsync(userManager, configuration, logger);
+        await EnsureUserWorldsAsync(context);
     }
 
     private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -81,9 +84,32 @@ public static class IdentitySeeder
             IdentityResult added = await userManager.AddToRoleAsync(admin, roleName);
             EnsureSucceeded(added, $"add the admin to role '{roleName}'");
         }
-    }
 
-    private static void EnsureSucceeded(IdentityResult result, string action)
+        }
+
+        private static async Task EnsureUserWorldsAsync(ApplicationDbContext context)
+        {
+            List<ApplicationUser> users = await context.Users.ToListAsync();
+            foreach (ApplicationUser user in users)
+            {
+                if (await context.Worlds.AnyAsync(world => world.OwnerId == user.Id))
+                {
+                    continue;
+                }
+
+                World world = new()
+                {
+                    Name = $"{user.DisplayName}'s World",
+                    OwnerId = user.Id
+                };
+                world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });
+                context.Worlds.Add(world);
+            }
+
+            await context.SaveChangesAsync();
+        }
+
+        private static void EnsureSucceeded(IdentityResult result, string action)
     {
         if (result.Succeeded)
         {

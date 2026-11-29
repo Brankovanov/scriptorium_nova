@@ -16,9 +16,13 @@ public static class DatabaseSeeder
     {
         ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
 
-        await context.Database.MigrateAsync();
-
         if (await context.Entries.AnyAsync())
+        {
+            return;
+        }
+
+        World? world = await context.Worlds.OrderBy(world => world.Id).FirstOrDefaultAsync();
+        if (world == null)
         {
             return;
         }
@@ -98,6 +102,16 @@ public static class DatabaseSeeder
                 }
             }
         };
+
+        foreach (Entry entry in entries)
+        {
+            entry.WorldId = world.Id;
+            entry.CreatedById = world.OwnerId;
+            foreach (Note note in entry.Notes)
+            {
+                note.AuthorId = world.OwnerId;
+            }
+        }
 
         await context.Entries.AddRangeAsync(entries);
         await context.SaveChangesAsync();

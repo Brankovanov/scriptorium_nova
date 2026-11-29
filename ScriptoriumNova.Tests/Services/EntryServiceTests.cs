@@ -1,16 +1,51 @@
 using Microsoft.EntityFrameworkCore;
+using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.ViewModels.Entries;
+using ScriptoriumNova.Tests.Infrastructure;
 
 namespace ScriptoriumNova.Tests.Services;
 
 public sealed class EntryServiceTests : IDisposable
 {
-    private readonly Infrastructure.TestDbFactory factory = new();
+    private const string UserId = "entry-service-user";
+    private readonly TestDbFactory factory = new();
 
     public void Dispose() => factory.Dispose();
+
+    private static World AddWorkspace(ApplicationDbContext context) =>
+        TestData.AddUserWithWorld(context, UserId);
+
+    private static Entry NewEntry(
+        World world,
+        int entryTypeId,
+        string name,
+        string summary,
+        string? details = null,
+        DateTime? createdOn = null) => new()
+    {
+        Name = name,
+        Summary = summary,
+        Details = details,
+        EntryTypeId = entryTypeId,
+        WorldId = world.Id,
+        CreatedById = UserId,
+        CreatedOn = createdOn ?? DateTime.UtcNow
+    };
+
+    private static Note NewNote(Entry entry, string title, string text, DateTime? createdOn = null) => new()
+    {
+        EntryId = entry.Id,
+        AuthorId = UserId,
+        Title = title,
+        Text = text,
+        CreatedOn = createdOn ?? DateTime.UtcNow
+    };
+
+    private static EntryService CreateService(ApplicationDbContext context) =>
+        new(context, TestData.CurrentUser(UserId));
 
     private EntryType AddType(ApplicationDbContext context, string name = "Faction")
     {
@@ -25,12 +60,13 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
+        World world = AddWorkspace(context);
         context.Entries.AddRange(
-            new Entry { Name = "Zephyr", Summary = "A summary", EntryTypeId = type.Id },
-            new Entry { Name = "Alpha", Summary = "A summary", EntryTypeId = type.Id });
+            NewEntry(world, type.Id, "Zephyr", "A summary"),
+            NewEntry(world, type.Id, "Alpha", "A summary"));
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         var result = (await service.GetAllAsync()).ToList();
 
         Assert.Equal(new[] { "Alpha", "Zephyr" }, result.Select(e => e.Name));
@@ -43,13 +79,14 @@ public sealed class EntryServiceTests : IDisposable
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType faction = AddType(context, "Faction");
         EntryType location = AddType(context, "Location");
+        World world = AddWorkspace(context);
         context.Entries.AddRange(
-            new Entry { Name = "North Watch", Summary = "A summary", EntryTypeId = faction.Id },
-            new Entry { Name = "North Gate", Summary = "A summary", EntryTypeId = location.Id },
-            new Entry { Name = "South Watch", Summary = "A summary", EntryTypeId = faction.Id });
+            NewEntry(world, faction.Id, "North Watch", "A summary"),
+            NewEntry(world, location.Id, "North Gate", "A summary"),
+            NewEntry(world, faction.Id, "South Watch", "A summary"));
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         var result = await service.GetAllAsync(" north ", faction.Id);
 
         Assert.Single(result);
@@ -61,15 +98,16 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        Entry entry = new() { Name = "The Realm", Summary = "A summary", Details = "Details", EntryTypeId = type.Id };
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, type.Id, "The Realm", "A summary", "Details");
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
         context.Notes.AddRange(
-            new Note { Title = "Older", Text = "Old text", EntryId = entry.Id, CreatedOn = DateTime.UtcNow.AddDays(-1) },
-            new Note { Title = "Newer", Text = "New text", EntryId = entry.Id, CreatedOn = DateTime.UtcNow });
+            NewNote(entry, "Older", "Old text", DateTime.UtcNow.AddDays(-1)),
+            NewNote(entry, "Newer", "New text", DateTime.UtcNow));
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         EntryDetailsViewModel? result = await service.GetDetailsAsync(entry.Id);
 
         Assert.NotNull(result);
@@ -83,7 +121,7 @@ public sealed class EntryServiceTests : IDisposable
     public async Task GetDetailsAsync_MissingEntry_ReturnsNull()
     {
         await using ApplicationDbContext context = factory.CreateContext();
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
 
         Assert.Null(await service.GetDetailsAsync(999));
     }
@@ -93,11 +131,12 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        Entry entry = new() { Name = "Editable", Summary = "A summary", Details = "Details", EntryTypeId = type.Id };
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, type.Id, "Editable", "A summary", "Details");
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         EntryFormViewModel? edit = await service.GetForEditAsync(entry.Id);
         EntryDeleteViewModel? delete = await service.GetForDeleteAsync(entry.Id);
 
@@ -113,7 +152,8 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        EntryService service = new(context);
+        _ = AddWorkspace(context);
+        EntryService service = CreateService(context);
 
         int id = await service.CreateAsync(new EntryFormViewModel
         {
@@ -135,7 +175,8 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        EntryService service = new(context);
+        _ = AddWorkspace(context);
+        EntryService service = CreateService(context);
 
         int id = await service.CreateAsync(new EntryFormViewModel
         {
@@ -154,11 +195,12 @@ public sealed class EntryServiceTests : IDisposable
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType faction = AddType(context, "Faction");
         EntryType location = AddType(context, "Location");
-        Entry entry = new() { Name = "Old", Summary = "Old summary", EntryTypeId = faction.Id };
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, faction.Id, "Old", "Old summary");
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         bool edited = await service.EditAsync(entry.Id, new EntryFormViewModel
         {
             Name = "  New  ",
@@ -179,7 +221,7 @@ public sealed class EntryServiceTests : IDisposable
     public async Task EditAsync_MissingEntry_ReturnsFalse()
     {
         await using ApplicationDbContext context = factory.CreateContext();
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
 
         Assert.False(await service.EditAsync(999, new EntryFormViewModel
         {
@@ -194,13 +236,14 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        Entry entry = new() { Name = "Delete Me", Summary = "A summary", EntryTypeId = type.Id };
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, type.Id, "Delete Me", "A summary");
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
-        context.Notes.Add(new Note { Title = "A note", Text = "Note text", EntryId = entry.Id });
+        context.Notes.Add(NewNote(entry, "A note", "Note text"));
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         bool deleted = await service.DeleteAsync(entry.Id);
 
         Assert.True(deleted);
@@ -212,7 +255,7 @@ public sealed class EntryServiceTests : IDisposable
     public async Task DeleteAsync_MissingEntry_ReturnsFalse()
     {
         await using ApplicationDbContext context = factory.CreateContext();
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
 
         Assert.False(await service.DeleteAsync(999));
     }
@@ -222,13 +265,14 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
+        World world = AddWorkspace(context);
         context.Entries.AddRange(
-            new Entry { Name = "Old", Summary = "Summary", EntryTypeId = type.Id, CreatedOn = DateTime.UtcNow.AddDays(-2) },
-            new Entry { Name = "Middle", Summary = "Summary", EntryTypeId = type.Id, CreatedOn = DateTime.UtcNow.AddDays(-1) },
-            new Entry { Name = "New", Summary = "Summary", EntryTypeId = type.Id, CreatedOn = DateTime.UtcNow });
+            NewEntry(world, type.Id, "Old", "Summary", createdOn: DateTime.UtcNow.AddDays(-2)),
+            NewEntry(world, type.Id, "Middle", "Summary", createdOn: DateTime.UtcNow.AddDays(-1)),
+            NewEntry(world, type.Id, "New", "Summary", createdOn: DateTime.UtcNow));
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
         var result = (await service.GetRecentAsync(2)).ToList();
 
         Assert.Equal(new[] { "New", "Middle" }, result.Select(e => e.Name));
@@ -240,15 +284,72 @@ public sealed class EntryServiceTests : IDisposable
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType faction = AddType(context, "Faction");
         EntryType location = AddType(context, "Location");
-        Entry entry = new() { Name = "Unique Name", Summary = "Summary", EntryTypeId = faction.Id };
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, faction.Id, "Unique Name", "Summary");
         context.Entries.Add(entry);
-        context.Entries.Add(new Entry { Name = "Unique Name", Summary = "Summary", EntryTypeId = location.Id });
+        context.Entries.Add(NewEntry(world, location.Id, "Unique Name", "Summary"));
         await context.SaveChangesAsync();
 
-        EntryService service = new(context);
+        EntryService service = CreateService(context);
 
         Assert.True(await service.NameExistsInTypeAsync("  Unique Name  ", faction.Id));
         Assert.False(await service.NameExistsInTypeAsync("Unique Name", faction.Id, entry.Id));
         Assert.False(await service.NameExistsInTypeAsync("Missing", faction.Id));
+    }
+
+    [Fact]
+    public async Task ServiceMethods_DoNotExposeOrMutateEntriesFromOtherWorlds()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        EntryType type = AddType(context);
+        World ownWorld = AddWorkspace(context);
+        Entry ownEntry = NewEntry(ownWorld, type.Id, "My Entry", "A summary");
+        context.Entries.Add(ownEntry);
+        World otherWorld = TestData.AddUserWithWorld(context, "other-entry-user");
+        Entry otherEntry = TestData.AddEntry(context, otherWorld.Id, "other-entry-user", "Other Entry", type.Id);
+        await context.SaveChangesAsync();
+
+        EntryService service = CreateService(context);
+
+        Assert.Equal(new[] { "My Entry" }, (await service.GetAllAsync()).Select(entry => entry.Name));
+        Assert.Null(await service.GetDetailsAsync(otherEntry.Id));
+        Assert.False(await service.EditAsync(otherEntry.Id, new EntryFormViewModel
+        {
+            Name = "Changed",
+            Summary = "A changed summary",
+            EntryTypeId = type.Id
+        }));
+        Assert.False(await service.DeleteAsync(otherEntry.Id));
+    }
+
+    [Fact]
+    public async Task ReaderCanViewButCannotEditOrCreateEntries()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        EntryType type = AddType(context);
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, type.Id, "Read Only", "A summary");
+        context.Entries.Add(entry);
+        await context.SaveChangesAsync();
+        const string readerId = "reader-user";
+        TestData.AddUser(context, readerId);
+        TestData.AddMember(context, world.Id, readerId, WorldRole.Reader);
+        EntryService service = new(context, TestData.CurrentUser(readerId));
+
+        Assert.NotNull(await service.GetDetailsAsync(entry.Id));
+        Assert.Null(await service.GetForEditAsync(entry.Id));
+        Assert.False(await service.EditAsync(entry.Id, new EntryFormViewModel
+        {
+            Name = "Changed",
+            Summary = "A changed summary",
+            EntryTypeId = type.Id
+        }));
+        await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.ForbiddenException>(() =>
+            service.CreateAsync(new EntryFormViewModel
+            {
+                Name = "Another Entry",
+                Summary = "A valid summary",
+                EntryTypeId = type.Id
+            }));
     }
 }

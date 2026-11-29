@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -10,15 +12,17 @@ namespace Scriptorium_Nova.Web.Services.Implementations;
 public class EntryService : IEntryService
 {
     private readonly ApplicationDbContext context;
+    private readonly ICurrentUserService currentUser;
 
-    public EntryService(ApplicationDbContext context)
+    public EntryService(ApplicationDbContext context, ICurrentUserService currentUser)
     {
         this.context = context;
+        this.currentUser = currentUser;
     }
 
     public async Task<IEnumerable<EntryListItemViewModel>> GetAllAsync(string? searchTerm = null, int? entryTypeId = null)
     {
-        IQueryable<Entry> query = context.Entries.AsNoTracking();
+        IQueryable<Entry> query = GetAccessibleEntries().AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -46,7 +50,7 @@ public class EntryService : IEntryService
 
     public async Task<EntryDetailsViewModel?> GetDetailsAsync(int id)
     {
-        return await context.Entries
+        return await GetAccessibleEntries()
             .AsNoTracking()
             .Where(e => e.Id == id)
             .Select(e => new EntryDetailsViewModel
@@ -75,7 +79,7 @@ public class EntryService : IEntryService
 
     public async Task<EntryFormViewModel?> GetForEditAsync(int id)
     {
-        return await context.Entries
+        return await GetWritableEntries()
             .AsNoTracking()
             .Where(e => e.Id == id)
             .Select(e => new EntryFormViewModel
@@ -90,7 +94,7 @@ public class EntryService : IEntryService
 
     public async Task<EntryDeleteViewModel?> GetForDeleteAsync(int id)
     {
-        return await context.Entries
+        return await GetWritableEntries()
             .AsNoTracking()
             .Where(e => e.Id == id)
             .Select(e => new EntryDeleteViewModel
@@ -111,7 +115,9 @@ public class EntryService : IEntryService
             Name = model.Name.Trim(),
             Summary = model.Summary.Trim(),
             Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim(),
-            EntryTypeId = model.EntryTypeId
+            EntryTypeId = model.EntryTypeId,
+            WorldId = await GetDefaultWorldIdAsync(),
+            CreatedById = currentUser.GetRequiredUserId()
         };
 
         await context.Entries.AddAsync(entry);
@@ -122,7 +128,7 @@ public class EntryService : IEntryService
 
     public async Task<bool> EditAsync(int id, EntryFormViewModel model)
     {
-        Entry? entry = await context.Entries.FindAsync(id);
+        Entry? entry = await GetWritableEntries().FirstOrDefaultAsync(e => e.Id == id);
 
         if (entry == null)
         {
@@ -141,7 +147,7 @@ public class EntryService : IEntryService
 
     public async Task<bool> DeleteAsync(int id)
     {
-        Entry? entry = await context.Entries.FindAsync(id);
+        Entry? entry = await GetWritableEntries().FirstOrDefaultAsync(e => e.Id == id);
 
         if (entry == null)
         {
@@ -156,7 +162,7 @@ public class EntryService : IEntryService
 
     public async Task<IEnumerable<EntryListItemViewModel>> GetRecentAsync(int count)
     {
-        return await context.Entries
+        return await GetAccessibleEntries()
             .AsNoTracking()
             .OrderByDescending(e => e.CreatedOn)
             .ThenByDescending(e => e.Id)
@@ -175,10 +181,68 @@ public class EntryService : IEntryService
     public async Task<bool> NameExistsInTypeAsync(string name, int entryTypeId, int? excludeEntryId = null)
     {
         string trimmed = name.Trim();
+        int worldId;
+
+        if (excludeEntryId.HasValue)
+        {
+            int? existingWorldId = await GetWritableEntries()
+                .Where(e => e.Id == excludeEntryId.Value)
+                .Select(e => (int?)e.WorldId)
+                .FirstOrDefaultAsync();
+
+            if (!existingWorldId.HasValue)
+            {
+                return false;
+            }
+
+            worldId = existingWorldId.Value;
+        }
+        else
+        {
+            worldId = await GetDefaultWorldIdAsync();
+        }
 
         return await context.Entries.AnyAsync(e =>
+            e.WorldId == worldId &&
             e.EntryTypeId == entryTypeId &&
             e.Name == trimmed &&
             (excludeEntryId == null || e.Id != excludeEntryId));
+    }
+
+    private IQueryable<Entry> GetAccessibleEntries()
+    {
+        string? userId = currentUser.UserId;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return context.Entries.Where(_ => false);
+        }
+
+        return context.Entries.Where(entry => context.WorldMembers.Any(member =>
+            member.WorldId == entry.WorldId && member.UserId == userId));
+    }
+
+    private IQueryable<Entry> GetWritableEntries()
+    {
+        string? userId = currentUser.UserId;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return context.Entries.Where(_ => false);
+        }
+
+        return context.Entries.Where(entry => context.WorldMembers.Any(member =>
+            member.WorldId == entry.WorldId && member.UserId == userId && member.Role >= WorldRole.Author));
+    }
+
+    private async Task<int> GetDefaultWorldIdAsync()
+    {
+        string userId = currentUser.GetRequiredUserId();
+        int? worldId = await context.WorldMembers
+            .Where(member => member.UserId == userId && member.Role >= WorldRole.Author)
+            .OrderByDescending(member => member.World.OwnerId == userId)
+            .ThenBy(member => member.WorldId)
+            .Select(member => (int?)member.WorldId)
+            .FirstOrDefaultAsync();
+
+        return worldId ?? throw new ForbiddenException("You do not have permission to create entries in a world.");
     }
 }

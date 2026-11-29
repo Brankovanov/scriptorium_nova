@@ -38,5 +38,16 @@ public class Entry : AuditableEntity
 
     public virtual EntryType EntryType { get; set; } = null!;
 
+    [ForeignKey(nameof(World))]
+    public int WorldId { get; set; }
+
+    public virtual World World { get; set; } = null!;
+
+    [Required]
+    [ForeignKey(nameof(CreatedBy))]
+    public string CreatedById { get; set; } = null!;
+
+    public virtual ApplicationUser CreatedBy { get; set; } = null!;
+
     public virtual ICollection<Note> Notes { get; set; }
 }

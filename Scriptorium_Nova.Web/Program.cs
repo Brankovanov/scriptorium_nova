@@ -49,6 +49,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Home/AccessDenied";
 });
 
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IEntryTypeService, EntryTypeService>();
 builder.Services.AddScoped<IEntryService, EntryService>();
 builder.Services.AddScoped<INoteService, NoteService>();
@@ -81,8 +83,10 @@ app.MapRazorPages()
 
 using (IServiceScope scope = app.Services.CreateScope())
 {
-    await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
+    ApplicationDbContext context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await context.Database.MigrateAsync();
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+    await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
 }
 
 app.Run();
