@@ -18,8 +18,24 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Responsive layout that works on phone screens
 - Client-side and server-side validation with friendly error messages
 
-Entry and note services scope reads to worlds the signed-in user belongs to. Readers can view; Authors and Owners can create, edit and delete. The MVC actions do not use `[Authorize]` attributes, so these checks are enforced at the service layer. New entries are created in the user's owned world; the current UI does not yet provide an active-world switcher.
+Entry and note services enforce membership and role checks, and authenticated MVC controllers also use `[Authorize]`. Readers can view; Authors and Owners can create, edit and delete. New entries are assigned to the user's first writable world (preferring their owned world); there is not yet an active-world switcher, and entry/note routes and service methods do not yet take an explicit `worldId`.
 
+## Advanced plan status (30 Nov 2026)
+
+Audited on branch `advanced_main`. Status reflects repository code and history, not planned work.
+
+| Plan area | Status | Verified state / remaining work |
+|---|---|---|
+| Baseline counts | Met | 6 application entity types, 5 MVC controllers and 26 MVC views. Identity is Razor Pages; there is no MVC Admin area yet. |
+| Stage 1: identity and worlds | Partial | Identity registration, roles, world/member models, world CRUD, membership checks, UTC audit fields, migrations, and SQLite service tests exist. Still needed: world-scoped entry/note routes and explicit `worldId` service parameters, a world switcher, and full Stage 1 verification. |
+| Stage 2: roles, comments, Admin | Partial | Reader/Author/Owner access checks exist in services, including 404 for non-members and 403 for insufficient roles. Member management, comments, and the MVC Admin area/tools are not implemented. |
+| Stage 3: relationships, tags, search, paging | Not started | Status, relationships, tags, query model, pagination, and dashboard described in the plan are absent. Current entry search is name-only and unpaged. |
+| Stage 4: content safety and hardening | Partial | Central domain-exception filtering, 403/404/500 handling, validation attribute, database constraints, and seed data exist. Markdown sanitization/cross-links, concurrency handling, hostile-input tests, and a distinct 400 page are outstanding. |
+| Stage 5: tests, docs, submission | In progress | Release build succeeds with zero warnings; all 66 tests pass. Coverage percentage, controller/helper test breadth, browser/device checks, clean-clone verification, screenshots/video, and final submission checks are not yet verified. |
+| Git history requirement | Partial | There are 39 commits beyond the merge-base with `main`, across 5 distinct dates. The 30-commit target is met, but the 7-day target is short by 2 dates. Keep commit dates honest. |
+| Growth roadmap and bonuses | Not started | No publishing/API, SignalR, Azure deployment, or demo video has been verified. |
+
+The immediate baseline gaps are explicit world scoping, the remaining Stage 2 surfaces, then the Stage 3 requirements. The roadmap after Stage 5 remains deferred. No coverage report or browser/clean-clone run was performed for this status update.
 
 ## Technologies
 
@@ -37,9 +53,9 @@ The solution is one web project, organized by responsibility:
 
 ```
 Scriptorium_Nova.Web/
-  Areas/Identity/  Registration and ASP.NET Core Identity account pages
+  Areas/Identity/  Registration and ASP.NET Core Identity Razor Pages (not an MVC area)
   Common/          Validation constants, role names and exception/filter helpers
-  Controllers/     Home, Entries, EntryTypes, Notes
+  Controllers/     Home, Entries, EntryTypes, Notes, Worlds
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
   Services/        Service interfaces and implementations
@@ -54,16 +70,16 @@ ScriptoriumNova.Tests/
   Infrastructure/  Reusable in-memory SQLite test database
 ```
 
-- **Entities:** `EntryType` (one type has many entries), `Entry` (belongs to one type and one world, and has many notes), `Note` (belongs to one entry), `World` and `WorldMember`. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
+- **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
-- **Services and dependency injection:** `IEntryService`, `IEntryTypeService` and `INoteService` are registered with `AddScoped`. Controllers depend only on these interfaces and never use the `DbContext` directly.
-- **View models:** services return view models, so entities never reach the views.
-- **Access and delete behavior:** entry and note queries are limited to the current user's worlds. Reader memberships are read-only; Author and Owner memberships can mutate entries and notes. Deleting an entry also deletes its notes (cascade); entry types cannot be deleted while entries use them (restrict), and the application has no screen for deleting types.
+- **Services and dependency injection:** entry, entry-type, note, world-access and world services are registered with `AddScoped`. Controllers depend on service interfaces rather than the `DbContext`.
+- **View models:** MVC views use view models rather than binding database entities.
+- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict), and there is no entry-type management screen yet.
 - **Validation:**
   - Data annotations with shared length limits from the `EntityValidation` constants class
-  - A custom `MustContainLetter` attribute, with matching server-side and client-side checks, so names like `123` or `!!!` are rejected
-  - Service-layer rules reported through `ModelState`: the selected type must exist, an entry name must be unique within its type, and an entry can have at most 20 notes
-  - A unique database index on entry name per type
+  - A custom `MustContainLetter` attribute with server-side and client-side validation
+  - Service-layer checks for selected entry types, per-world/type entry-name uniqueness, and a maximum of 20 notes per entry
+  - A unique database index on `(WorldId, EntryTypeId, Name)`
 
 ## Getting started
 
@@ -153,7 +169,7 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The 47-test suite covers home controller behavior, audit timestamps, database and Identity seeding, domain exception filtering, and the entry, entry-type and note services, including cross-world isolation and read-only membership checks.
+Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The current suite has 66 tests covering home controller behavior, audit timestamps, database and Identity seeding, domain exception filtering, and entry, entry-type, note, world and world-access services, including cross-world isolation and role checks. Coverage has not yet been measured.
 
 
 
