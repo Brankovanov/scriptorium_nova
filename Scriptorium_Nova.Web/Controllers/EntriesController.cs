@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Scriptorium_Nova.Web.Controllers;
 
+[Authorize]
 public class EntriesController : Controller
 {
     private readonly IEntryService entryService;

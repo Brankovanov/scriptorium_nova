@@ -3,9 +3,11 @@ using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.Notes;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Scriptorium_Nova.Web.Controllers;
 
+[Authorize]
 public class NotesController : Controller
 {
     private readonly INoteService noteService;
