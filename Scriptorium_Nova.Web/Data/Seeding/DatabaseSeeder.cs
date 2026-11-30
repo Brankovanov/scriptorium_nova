@@ -113,7 +113,6 @@ public static class DatabaseSeeder
             }
         }
 
-        await context.Worlds.AddAsync(world);
         await context.Entries.AddRangeAsync(entries);
         await context.SaveChangesAsync();
     }

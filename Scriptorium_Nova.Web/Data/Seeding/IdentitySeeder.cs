@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 
@@ -25,6 +26,7 @@ public static class IdentitySeeder
         IConfiguration configuration = services.GetRequiredService<IConfiguration>();
         ILogger logger = services.GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(IdentitySeeder));
+        ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
 
         await EnsureRolesAsync(roleManager);
         await EnsureAdminAsync(userManager, configuration, logger);
@@ -34,6 +36,9 @@ public static class IdentitySeeder
             await EnsureUserAsync(
                 userManager, DemoOwnerEmail, DemoPassword, DemoOwnerDisplayName, RoleNames.User);
         }
+
+        // Must run after the users above exist, so they get a world too.
+        await EnsureUserWorldsAsync(context);
     }
 
     private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -104,6 +109,32 @@ public static class IdentitySeeder
             IdentityResult added = await userManager.AddToRoleAsync(user, roleName);
             EnsureSucceeded(added, $"add '{email}' to role '{roleName}'");
         }
+    }
+
+    private static async Task EnsureUserWorldsAsync(ApplicationDbContext context)
+    {
+        List<ApplicationUser> usersWithoutWorld = await context.Users
+            .Where(user => !context.Worlds.Any(world => world.OwnerId == user.Id))
+            .ToListAsync();
+
+        if (usersWithoutWorld.Count == 0)
+        {
+            return;
+        }
+
+        foreach (ApplicationUser user in usersWithoutWorld)
+        {
+            World world = new()
+            {
+                Name = $"{user.DisplayName}'s World",
+                OwnerId = user.Id
+            };
+
+            world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });
+            context.Worlds.Add(world);
+        }
+
+        await context.SaveChangesAsync();
     }
 
     private static void EnsureSucceeded(IdentityResult result, string action)
