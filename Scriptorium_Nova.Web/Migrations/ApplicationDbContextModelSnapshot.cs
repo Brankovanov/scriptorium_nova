@@ -237,6 +237,10 @@ namespace Scriptorium_Nova.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
@@ -260,9 +264,16 @@ namespace Scriptorium_Nova.Web.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("EntryTypeId", "Name")
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("EntryTypeId");
+
+                    b.HasIndex("WorldId", "EntryTypeId", "Name")
                         .IsUnique();
 
                     b.ToTable("Entries");
@@ -325,6 +336,10 @@ namespace Scriptorium_Nova.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
@@ -346,9 +361,66 @@ namespace Scriptorium_Nova.Web.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AuthorId");
+
                     b.HasIndex("EntryId");
 
                     b.ToTable("Notes");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("Worlds");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.WorldMember", b =>
+                {
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("AddedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.HasKey("WorldId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WorldMembers");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -404,24 +476,78 @@ namespace Scriptorium_Nova.Web.Migrations
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Entry", b =>
                 {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.EntryType", "EntryType")
                         .WithMany("Entries")
                         .HasForeignKey("EntryTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany("Entries")
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
                     b.Navigation("EntryType");
+
+                    b.Navigation("World");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Note", b =>
                 {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "Entry")
                         .WithMany("Notes")
                         .HasForeignKey("EntryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Author");
+
                     b.Navigation("Entry");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.WorldMember", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany("Members")
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("World");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Entry", b =>
@@ -432,6 +558,13 @@ namespace Scriptorium_Nova.Web.Migrations
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryType", b =>
                 {
                     b.Navigation("Entries");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
+                {
+                    b.Navigation("Entries");
+
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

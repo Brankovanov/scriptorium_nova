@@ -1,0 +1,30 @@
+@model WorldDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <span class="badge bg-secondary mb-2">@Model.Role</span>
+        <h1 class="mb-1">@Model.Name</h1>
+        <p class="text-muted mb-0">Owned by @Model.OwnerName, created @Model.CreatedOn.ToString("d MMM yyyy")</p>
+    </div>
+
+    @if (Model.CanManage)
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
+        </div>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Description))
+{
+    <p class="lead">@Model.Description</p>
+}
+
+<p>This world has @Model.EntryCount entries and @Model.MemberCount members.</p>
+
+<a asp-action="Index" class="btn btn-link ps-0">Back to my worlds</a>

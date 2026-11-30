@@ -6,24 +6,20 @@ namespace ScriptoriumNova.Tests.Data;
 
 public class AuditableEntityTests : IDisposable
 {
+    private const string UserId = "user-1";
+
     private readonly TestDbFactory factory = new();
 
     public void Dispose() => factory.Dispose();
 
-    private static Entry CreateEntry(string name = "Test entry") => new()
-    {
-        Name = name,
-        Summary = "A test summary",
-        EntryTypeId = 1
-    };
-
-    private int SeedEntry()
+    private (int EntryId, int WorldId) SeedEntry()
     {
         using ApplicationDbContext context = factory.CreateContext();
-        Entry entry = CreateEntry();
-        context.Entries.Add(entry);
-        context.SaveChanges();
-        return entry.Id;
+        TestData.AddUser(context, UserId);
+        World world = TestData.AddWorld(context, UserId);
+        Entry entry = TestData.AddEntry(context, world.Id, UserId);
+
+        return (entry.Id, world.Id);
     }
 
     [Fact]
@@ -34,10 +30,9 @@ public class AuditableEntityTests : IDisposable
 
         await using (ApplicationDbContext context = factory.CreateContext())
         {
-            Entry entry = CreateEntry();
-            context.Entries.Add(entry);
-            await context.SaveChangesAsync();
-            id = entry.Id;
+            TestData.AddUser(context, UserId);
+            World world = TestData.AddWorld(context, UserId);
+            id = TestData.AddEntry(context, world.Id, UserId).Id;
         }
 
         await using ApplicationDbContext verify = factory.CreateContext();
@@ -50,7 +45,7 @@ public class AuditableEntityTests : IDisposable
     [Fact]
     public async Task SaveChangesAsync_EditedEntry_SetsModifiedOn()
     {
-        int id = SeedEntry();
+        (int id, _) = SeedEntry();
         DateTime before = DateTime.UtcNow;
 
         await using (ApplicationDbContext context = factory.CreateContext())
@@ -70,7 +65,7 @@ public class AuditableEntityTests : IDisposable
     [Fact]
     public void SaveChanges_EditedEntry_SetsModifiedOnForSyncOverload()
     {
-        int id = SeedEntry();
+        (int id, _) = SeedEntry();
 
         using (ApplicationDbContext context = factory.CreateContext())
         {
@@ -86,7 +81,7 @@ public class AuditableEntityTests : IDisposable
     [Fact]
     public async Task SaveChangesAsync_NothingChanged_LeavesModifiedOnNull()
     {
-        int id = SeedEntry();
+        (int id, _) = SeedEntry();
 
         await using (ApplicationDbContext context = factory.CreateContext())
         {
@@ -101,7 +96,7 @@ public class AuditableEntityTests : IDisposable
     [Fact]
     public async Task SaveChangesAsync_DetachedUpdate_DoesNotOverwriteCreatedOn()
     {
-        int id = SeedEntry();
+        (int id, int worldId) = SeedEntry();
 
         DateTime originalCreatedOn;
         await using (ApplicationDbContext read = factory.CreateContext())
@@ -111,9 +106,16 @@ public class AuditableEntityTests : IDisposable
 
         await using (ApplicationDbContext context = factory.CreateContext())
         {
-            Entry detached = CreateEntry("Detached edit");
-            detached.Id = id;
-            detached.CreatedOn = DateTime.UtcNow.AddYears(-5);
+            Entry detached = new()
+            {
+                Id = id,
+                Name = "Detached edit",
+                Summary = "A test summary",
+                EntryTypeId = 1,
+                WorldId = worldId,
+                CreatedById = UserId,
+                CreatedOn = DateTime.UtcNow.AddYears(-5)
+            };
 
             context.Update(detached);
             await context.SaveChangesAsync();

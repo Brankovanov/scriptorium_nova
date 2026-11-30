@@ -32,4 +32,11 @@ public static class EntityValidation
         public const int DisplayNameMinLength = 2;
         public const int DisplayNameMaxLength = 40;
     }
+
+    public static class World
+    {
+        public const int NameMinLength = 3;
+        public const int NameMaxLength = 60;
+        public const int DescriptionMaxLength = 500;
+    }
 }

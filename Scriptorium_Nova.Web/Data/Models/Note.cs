@@ -27,4 +27,10 @@ public class Note : AuditableEntity
     public int EntryId { get; set; }
 
     public virtual Entry Entry { get; set; } = null!;
+
+    [Required]
+    [ForeignKey(nameof(Author))]
+    public string AuthorId { get; set; } = null!;
+
+    public virtual ApplicationUser Author { get; set; } = null!;
 }

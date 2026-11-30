@@ -15,7 +15,19 @@ public class EntryConfiguration : IEntityTypeConfiguration<Entry>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder
-            .HasIndex(e => new { e.EntryTypeId, e.Name })
+            .HasOne(e => e.World)
+            .WithMany(w => w.Entries)
+            .HasForeignKey(e => e.WorldId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder
+            .HasOne(e => e.CreatedBy)
+            .WithMany()
+            .HasForeignKey(e => e.CreatedById)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder
+            .HasIndex(e => new { e.WorldId, e.EntryTypeId, e.Name })
             .IsUnique();
     }
 }

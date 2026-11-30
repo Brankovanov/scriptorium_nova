@@ -2,8 +2,12 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.Data.Seeding;
 
 namespace Scriptorium_Nova.Web.Areas.Identity.Pages.Account;
 
@@ -11,13 +15,16 @@ public class RegisterModel : PageModel
 {
     private readonly UserManager<ApplicationUser> userManager;
     private readonly SignInManager<ApplicationUser> signInManager;
+    private readonly ApplicationDbContext context;
 
     public RegisterModel(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        ApplicationDbContext context)
     {
         this.userManager = userManager;
         this.signInManager = signInManager;
+        this.context = context;
     }
 
     [BindProperty]
@@ -38,6 +45,9 @@ public class RegisterModel : PageModel
         {
             return Page();
         }
+
+        await using IDbContextTransaction transaction =
+            await context.Database.BeginTransactionAsync();
 
         ApplicationUser user = new()
         {
@@ -60,9 +70,21 @@ public class RegisterModel : PageModel
         {
             // Never leave an account without its role.
             await userManager.DeleteAsync(user);
+            await transaction.RollbackAsync();
             AddErrors(roleResult);
             return Page();
         }
+
+        World world = new()
+        {
+            Name = $"{user.DisplayName}'s World",
+            OwnerId = user.Id
+        };
+        world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });
+        context.Worlds.Add(world);
+        await context.SaveChangesAsync();
+        await DatabaseSeeder.SeedAsync(HttpContext.RequestServices);
+        await transaction.CommitAsync();
 
         await signInManager.SignInAsync(user, isPersistent: false);
 

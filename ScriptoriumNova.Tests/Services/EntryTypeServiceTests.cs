@@ -3,14 +3,31 @@ using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
+using ScriptoriumNova.Tests.Infrastructure;
 
 namespace ScriptoriumNova.Tests.Services;
 
 public sealed class EntryTypeServiceTests : IDisposable
 {
-    private readonly Infrastructure.TestDbFactory factory = new();
+    private const string UserId = "entry-type-service-user";
+    private readonly TestDbFactory factory = new();
 
     public void Dispose() => factory.Dispose();
+
+    private static EntryTypeService CreateService(ApplicationDbContext context) =>
+        new(context, TestData.CurrentUser(UserId));
+
+    private static World AddWorkspace(ApplicationDbContext context) =>
+        TestData.AddUserWithWorld(context, UserId);
+
+    private static Entry NewEntry(World world, EntryType type, string name, string summary) => new()
+    {
+        Name = name,
+        Summary = summary,
+        EntryTypeId = type.Id,
+        WorldId = world.Id,
+        CreatedById = UserId
+    };
 
     private async Task ClearEntryTypesAsync(ApplicationDbContext context)
     {
@@ -24,12 +41,13 @@ public sealed class EntryTypeServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
+        _ = AddWorkspace(context);
         context.EntryTypes.AddRange(
             new EntryType { Name = "Location", Description = "Places" },
             new EntryType { Name = "Faction", Description = "Groups" });
         await context.SaveChangesAsync();
 
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
         var result = (await service.GetAllAsync()).ToList();
 
         Assert.Equal(new[] { "Faction", "Location" }, result.Select(t => t.Name));
@@ -40,11 +58,12 @@ public sealed class EntryTypeServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
+        _ = AddWorkspace(context);
         EntryType type = new() { Name = "Faction" };
         context.EntryTypes.Add(type);
         await context.SaveChangesAsync();
 
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
 
         Assert.True(await service.ExistsAsync(type.Id));
         Assert.False(await service.ExistsAsync(999));
@@ -59,13 +78,16 @@ public sealed class EntryTypeServiceTests : IDisposable
         EntryType location = new() { Name = "Location" };
         context.EntryTypes.AddRange(faction, location);
         await context.SaveChangesAsync();
+        World world = AddWorkspace(context);
         context.Entries.AddRange(
-            new Entry { Name = "One", Summary = "Summary", EntryTypeId = faction.Id },
-            new Entry { Name = "Two", Summary = "Summary", EntryTypeId = faction.Id },
-            new Entry { Name = "Three", Summary = "Summary", EntryTypeId = location.Id });
+            NewEntry(world, faction, "One", "Summary"),
+            NewEntry(world, faction, "Two", "Summary"),
+            NewEntry(world, location, "Three", "Summary"));
         await context.SaveChangesAsync();
+        World otherWorld = TestData.AddUserWithWorld(context, "other-count-user");
+        TestData.AddEntry(context, otherWorld.Id, "other-count-user", "Hidden", faction.Id);
 
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
         var result = (await service.GetAllWithCountAsync()).ToList();
 
         Assert.Equal(2, result.Single(t => t.Name == "Faction").EntriesCount);
@@ -79,8 +101,9 @@ public sealed class EntryTypeServiceTests : IDisposable
         await ClearEntryTypesAsync(context);
         context.EntryTypes.Add(new EntryType { Name = "Artifact", Description = "Objects" });
         await context.SaveChangesAsync();
+        _ = AddWorkspace(context);
 
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
         var result = (await service.GetAllWithCountAsync()).Single();
 
         Assert.Equal(0, result.EntriesCount);
@@ -94,12 +117,13 @@ public sealed class EntryTypeServiceTests : IDisposable
         EntryType type = new() { Name = "Location", Description = "Places" };
         context.EntryTypes.Add(type);
         await context.SaveChangesAsync();
+        World world = AddWorkspace(context);
         context.Entries.AddRange(
-            new Entry { Name = "Zephyr Keep", Summary = "Summary Z", EntryTypeId = type.Id },
-            new Entry { Name = "Amber City", Summary = "Summary A", EntryTypeId = type.Id });
+            NewEntry(world, type, "Zephyr Keep", "Summary Z"),
+            NewEntry(world, type, "Amber City", "Summary A"));
         await context.SaveChangesAsync();
 
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
         EntryTypeDetailsViewModel? result = await service.GetDetailsAsync(type.Id);
 
         Assert.NotNull(result);
@@ -113,7 +137,7 @@ public sealed class EntryTypeServiceTests : IDisposable
     public async Task GetDetailsAsync_MissingTypeReturnsNull()
     {
         await using ApplicationDbContext context = factory.CreateContext();
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
 
         Assert.Null(await service.GetDetailsAsync(999));
     }
@@ -127,7 +151,7 @@ public sealed class EntryTypeServiceTests : IDisposable
         context.EntryTypes.Add(type);
         await context.SaveChangesAsync();
 
-        EntryTypeService service = new(context);
+        EntryTypeService service = CreateService(context);
         EntryTypeDetailsViewModel? result = await service.GetDetailsAsync(type.Id);
 
         Assert.NotNull(result);

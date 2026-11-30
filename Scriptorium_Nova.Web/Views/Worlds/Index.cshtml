@@ -1,0 +1,53 @@
+@model IEnumerable<WorldListItemViewModel>
+
+@{
+    ViewData["Title"] = "My Worlds";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">My Worlds</h1>
+    <a asp-action="Create" class="btn btn-primary">Create World</a>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">You are not a member of any world yet. Create one to get started.</p>
+}
+else
+{
+    @foreach (IGrouping<WorldRole, WorldListItemViewModel> group in Model.GroupBy(w => w.Role).OrderByDescending(g => g.Key))
+    {
+        <h2 class="h5 mt-4">
+            @(group.Key switch
+            {
+                WorldRole.Owner => "Worlds you own",
+                WorldRole.Author => "Worlds you write in",
+                _ => "Worlds you read"
+            })
+        </h2>
+
+        <div class="row">
+            @foreach (WorldListItemViewModel world in group)
+            {
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <span class="badge bg-secondary mb-2">@world.Role</span>
+                            <h5 class="card-title">@world.Name</h5>
+                            <p class="card-text">@world.Description</p>
+                            <p class="small text-muted mb-0">@world.EntryCount entries, @world.MemberCount members</p>
+                        </div>
+                        <div class="card-footer d-flex gap-2">
+                            <a asp-action="Details" asp-route-id="@world.Id" class="btn btn-sm btn-primary">Open</a>
+                            @if (world.Role == WorldRole.Owner)
+                            {
+                                <a asp-action="Edit" asp-route-id="@world.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                <a asp-action="Delete" asp-route-id="@world.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

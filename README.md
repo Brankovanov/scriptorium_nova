@@ -11,13 +11,15 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
 - Home page with entry counts per type and the most recently added entries
-- ASP.NET Core Identity registration, login, logout, role-based Identity data and account lockout
-- Audit timestamps for entry and note creation and modification
+- ASP.NET Core Identity registration, login, logout and account lockout
+- A private world for each account, with world membership roles controlling entry and note access
+- Audit timestamps for entries, notes and worlds
 - Friendly error, 404 and 403 pages
 - Responsive layout that works on phone screens
 - Client-side and server-side validation with friendly error messages
 
-Entry and note mutation is currently not protected by MVC `[Authorize]` attributes; account features provide the Identity foundation, but do not yet restrict CRUD actions.
+Entry and note services scope reads to worlds the signed-in user belongs to. Readers can view; Authors and Owners can create, edit and delete. The MVC actions do not use `[Authorize]` attributes, so these checks are enforced at the service layer. New entries are created in the user's owned world; the current UI does not yet provide an active-world switcher.
+
 
 ## Technologies
 
@@ -46,17 +48,17 @@ Scriptorium_Nova.Web/
 
 ScriptoriumNova.Tests/
   Controllers/     Controller behavior tests
-  Data/            Identity and audit behavior tests
+  Data/            Identity, audit and database seeding tests
   Filters/         Exception filter tests
   Services/        Entry, entry-type and note service tests
   Infrastructure/  Reusable in-memory SQLite test database
 ```
 
-- **Entities:** `EntryType` (one type has many entries), `Entry` (the main entity, belongs to one type and has many notes) and `Note` (belongs to one entry). `Entry` and `Note` inherit `AuditableEntity`, which stores UTC `CreatedOn` and `ModifiedOn` values.
-- **Identity:** `ApplicationUser` extends `IdentityUser` with a display name. The application seeds `User` and `Administrator` roles, and newly registered users receive the `User` role.
+- **Entities:** `EntryType` (one type has many entries), `Entry` (belongs to one type and one world, and has many notes), `Note` (belongs to one entry), `World` and `WorldMember`. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
+- **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
 - **Services and dependency injection:** `IEntryService`, `IEntryTypeService` and `INoteService` are registered with `AddScoped`. Controllers depend only on these interfaces and never use the `DbContext` directly.
 - **View models:** services return view models, so entities never reach the views.
-- **Delete behavior:** deleting an entry also deletes its notes (cascade). Entry types cannot be deleted while entries use them (restrict), and the application has no screen for deleting types.
+- **Access and delete behavior:** entry and note queries are limited to the current user's worlds. Reader memberships are read-only; Author and Owner memberships can mutate entries and notes. Deleting an entry also deletes its notes (cascade); entry types cannot be deleted while entries use them (restrict), and the application has no screen for deleting types.
 - **Validation:**
   - Data annotations with shared length limits from the `EntityValidation` constants class
   - A custom `MustContainLetter` attribute, with matching server-side and client-side checks, so names like `123` or `!!!` are rejected
@@ -151,11 +153,13 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The 42-test suite covers home controller behavior, audit timestamps, domain exception filtering, Identity role/administrator seeding, and the entry, entry-type and note services.
+Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The 47-test suite covers home controller behavior, audit timestamps, database and Identity seeding, domain exception filtering, and the entry, entry-type and note services, including cross-world isolation and read-only membership checks.
+
+
 
 ## Possible future features
 
-- Authorization policies and ownership, so worldbuilders have private Codexes
+- Explicit active-world selection and world-member invitation/management screens
 - Parent and child relations between entries
 - Paging on the entries list
 - Images and rich text for entries

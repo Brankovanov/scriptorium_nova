@@ -25,9 +25,14 @@ public sealed class IdentitySeederTests : IDisposable
 
     public void Dispose() => connection.Dispose();
 
-    private ServiceProvider BuildServices(string? email, string? password)
+    private ServiceProvider BuildServices(string? email, string? password, bool demoUsers = false)
     {
         Dictionary<string, string?> settings = new();
+
+        if (demoUsers)
+        {
+            settings["Seed:DemoUsers"] = "true";
+        }
 
         if (email != null)
         {
@@ -93,6 +98,8 @@ public sealed class IdentitySeederTests : IDisposable
 
         Assert.Equal(2, await context.Roles.CountAsync());
         Assert.Equal(1, await context.Users.CountAsync());
+        Assert.Equal(1, await context.Worlds.CountAsync());
+        Assert.Equal(1, await context.WorldMembers.CountAsync());
     }
 
     [Fact]
@@ -111,8 +118,37 @@ public sealed class IdentitySeederTests : IDisposable
 
         Assert.Contains(RoleNames.Administrator, roles);
         Assert.Contains(RoleNames.User, roles);
+        Assert.True(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+            .Worlds.AnyAsync(world => world.OwnerId == admin.Id));
         Assert.NotEqual(AdminPassword, admin.PasswordHash);
         Assert.False(string.IsNullOrWhiteSpace(admin.DisplayName));
+    }
+
+    [Fact]
+    public async Task SeedAsync_ExistingUsersReceiveAnOwnedWorld()
+    {
+        await using ServiceProvider provider = BuildServices(null, null);
+        await using (AsyncServiceScope scope = provider.CreateAsyncScope())
+        {
+            ApplicationDbContext context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            context.Users.Add(new ApplicationUser
+            {
+                Id = "existing-user",
+                UserName = "existing-user@test.local",
+                Email = "existing-user@test.local",
+                DisplayName = "Existing User"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        ApplicationDbContext verifyContext = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        World world = await verifyContext.Worlds.SingleAsync();
+
+        Assert.Equal("existing-user", world.OwnerId);
+        Assert.Equal(WorldRole.Owner, (await verifyContext.WorldMembers.SingleAsync()).Role);
     }
 
     [Fact]
@@ -134,5 +170,31 @@ public sealed class IdentitySeederTests : IDisposable
         await using ServiceProvider provider = BuildServices(AdminEmail, "abc");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => SeedAsync(provider));
+    }
+
+    [Fact]
+    public async Task SeedAsync_DemoUsersEnabled_CreatesDemoOwner()
+    {
+        await using ServiceProvider provider = BuildServices(null, null, demoUsers: true);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        Assert.NotNull(await users.FindByEmailAsync(IdentitySeeder.DemoOwnerEmail));
+    }
+
+    [Fact]
+    public async Task SeedAsync_DemoUsersDisabled_CreatesNoDemoOwner()
+    {
+        await using ServiceProvider provider = BuildServices(null, null);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        Assert.Null(await users.FindByEmailAsync(IdentitySeeder.DemoOwnerEmail));
     }
 }

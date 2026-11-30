@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Data;
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
 using Scriptorium_Nova.Web.ViewModels.Entries;
@@ -9,10 +10,12 @@ namespace Scriptorium_Nova.Web.Services.Implementations;
 public class EntryTypeService : IEntryTypeService
 {
     private readonly ApplicationDbContext context;
+    private readonly ICurrentUserService currentUser;
 
-    public EntryTypeService(ApplicationDbContext context)
+    public EntryTypeService(ApplicationDbContext context, ICurrentUserService currentUser)
     {
         this.context = context;
+        this.currentUser = currentUser;
     }
 
     public async Task<IEnumerable<EntryTypeSelectViewModel>> GetAllAsync()
@@ -43,7 +46,8 @@ public class EntryTypeService : IEntryTypeService
                 Id = t.Id,
                 Name = t.Name,
                 Description = t.Description,
-                EntriesCount = t.Entries.Count
+                EntriesCount = context.Entries.Count(e => e.EntryTypeId == t.Id &&
+                    context.WorldMembers.Any(m => m.WorldId == e.WorldId && m.UserId == currentUser.UserId))
             })
             .ToListAsync();
     }
@@ -61,7 +65,7 @@ public class EntryTypeService : IEntryTypeService
             return null;
         }
 
-        IEnumerable<EntryListItemViewModel> entries = await context.Entries
+        IEnumerable<EntryListItemViewModel> entries = await GetAccessibleEntries()
             .AsNoTracking()
             .Where(e => e.EntryTypeId == id)
             .OrderBy(e => e.Name)
@@ -82,5 +86,17 @@ public class EntryTypeService : IEntryTypeService
             Description = entryType.Description,
             Entries = entries
         };
+    }
+
+    private IQueryable<Entry> GetAccessibleEntries()
+    {
+        string? userId = currentUser.UserId;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return context.Entries.Where(_ => false);
+        }
+
+        return context.Entries.Where(entry => context.WorldMembers.Any(member =>
+            member.WorldId == entry.WorldId && member.UserId == userId));
     }
 }

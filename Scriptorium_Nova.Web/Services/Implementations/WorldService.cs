@@ -1,0 +1,158 @@
+using Microsoft.EntityFrameworkCore;
+using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Exceptions;
+using Scriptorium_Nova.Web.Data;
+using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.Services.Interfaces;
+using Scriptorium_Nova.Web.ViewModels.Worlds;
+
+namespace Scriptorium_Nova.Web.Services.Implementations;
+
+public class WorldService : IWorldService
+{
+    private readonly ApplicationDbContext context;
+    private readonly ICurrentUserService currentUser;
+    private readonly IWorldAccessService worldAccess;
+
+    public WorldService(
+        ApplicationDbContext context,
+        ICurrentUserService currentUser,
+        IWorldAccessService worldAccess)
+    {
+        this.context = context;
+        this.currentUser = currentUser;
+        this.worldAccess = worldAccess;
+    }
+
+    public async Task<IEnumerable<WorldListItemViewModel>> GetMineAsync()
+    {
+        string userId = currentUser.GetRequiredUserId();
+
+        return await context.WorldMembers
+            .AsNoTracking()
+            .Where(m => m.UserId == userId)
+            .OrderBy(m => m.World.Name)
+            .Select(m => new WorldListItemViewModel
+            {
+                Id = m.WorldId,
+                Name = m.World.Name,
+                Description = m.World.Description,
+                Role = m.Role,
+                EntryCount = m.World.Entries.Count,
+                MemberCount = m.World.Members.Count
+            })
+            .ToListAsync();
+    }
+
+    public async Task<int> CreateAsync(WorldFormViewModel model)
+    {
+        string userId = currentUser.GetRequiredUserId();
+
+        World world = new World
+        {
+            Name = model.Name.Trim(),
+            Description = NormalizeOptional(model.Description),
+            OwnerId = userId
+        };
+
+        // Added through the navigation, so the world and its Owner membership
+        // are saved in the same transaction.
+        world.Members.Add(new WorldMember { UserId = userId, Role = WorldRole.Owner });
+
+        await context.Worlds.AddAsync(world);
+        await context.SaveChangesAsync();
+
+        return world.Id;
+    }
+
+    public async Task<WorldDetailsViewModel> GetDetailsAsync(int worldId)
+    {
+        WorldRole role = await worldAccess.RequireRoleAsync(worldId, WorldRole.Reader);
+
+        WorldDetailsViewModel model = await context.Worlds
+            .AsNoTracking()
+            .Where(w => w.Id == worldId)
+            .Select(w => new WorldDetailsViewModel
+            {
+                Id = w.Id,
+                Name = w.Name,
+                Description = w.Description,
+                OwnerName = w.Owner.DisplayName,
+                CreatedOn = w.CreatedOn,
+                EntryCount = w.Entries.Count,
+                MemberCount = w.Members.Count
+            })
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException(NotFoundMessage(worldId));
+
+        model.Role = role;
+        model.CanManage = role == WorldRole.Owner;
+
+        return model;
+    }
+
+    public async Task<WorldFormViewModel> GetForEditAsync(int worldId)
+    {
+        await worldAccess.RequireRoleAsync(worldId, WorldRole.Owner);
+
+        return await context.Worlds
+            .AsNoTracking()
+            .Where(w => w.Id == worldId)
+            .Select(w => new WorldFormViewModel
+            {
+                Id = w.Id,
+                Name = w.Name,
+                Description = w.Description
+            })
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException(NotFoundMessage(worldId));
+    }
+
+    public async Task EditAsync(int worldId, WorldFormViewModel model)
+    {
+        await worldAccess.RequireRoleAsync(worldId, WorldRole.Owner);
+
+        World world = await context.Worlds.FindAsync(worldId)
+            ?? throw new NotFoundException(NotFoundMessage(worldId));
+
+        world.Name = model.Name.Trim();
+        world.Description = NormalizeOptional(model.Description);
+
+        await context.SaveChangesAsync();
+    }
+
+    public async Task<WorldDeleteViewModel> GetForDeleteAsync(int worldId)
+    {
+        await worldAccess.RequireRoleAsync(worldId, WorldRole.Owner);
+
+        return await context.Worlds
+            .AsNoTracking()
+            .Where(w => w.Id == worldId)
+            .Select(w => new WorldDeleteViewModel
+            {
+                Id = w.Id,
+                Name = w.Name,
+                EntryCount = w.Entries.Count,
+                MemberCount = w.Members.Count
+            })
+            .FirstOrDefaultAsync()
+            ?? throw new NotFoundException(NotFoundMessage(worldId));
+    }
+
+    public async Task DeleteAsync(int worldId)
+    {
+        await worldAccess.RequireRoleAsync(worldId, WorldRole.Owner);
+
+        World world = await context.Worlds.FindAsync(worldId)
+            ?? throw new NotFoundException(NotFoundMessage(worldId));
+
+        // The database cascades to members, entries and (through entries) notes.
+        context.Worlds.Remove(world);
+        await context.SaveChangesAsync();
+    }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string NotFoundMessage(int worldId) => $"World {worldId} was not found.";
+}
