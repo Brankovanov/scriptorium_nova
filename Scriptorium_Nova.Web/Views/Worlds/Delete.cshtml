@@ -1,0 +1,17 @@
+@model WorldDeleteViewModel
+
+@{
+    ViewData["Title"] = "Delete World";
+}
+
+<h1>Delete World</h1>
+
+<div class="alert alert-warning">
+    Are you sure you want to delete <strong>@Model.Name</strong>?
+    This will permanently delete its @Model.EntryCount entries (with their notes) and remove its @Model.MemberCount member(s).
+</div>
+
+<form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Cancel</a>
+</form>
