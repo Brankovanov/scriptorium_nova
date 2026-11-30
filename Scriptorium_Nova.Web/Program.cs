@@ -54,6 +54,8 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IEntryTypeService, EntryTypeService>();
 builder.Services.AddScoped<IEntryService, EntryService>();
 builder.Services.AddScoped<INoteService, NoteService>();
+builder.Services.AddScoped<IWorldAccessService, WorldAccessService>();
+builder.Services.AddScoped<IWorldService, WorldService>();
 
 var app = builder.Build();
 

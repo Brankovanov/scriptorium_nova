@@ -1,9 +1,10 @@
 using System.Security.Claims;
+using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Services.Interfaces;
 
 namespace Scriptorium_Nova.Web.Services.Implementations;
 
-public sealed class CurrentUserService : ICurrentUserService
+public class CurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor httpContextAccessor;
 
@@ -12,12 +13,12 @@ public sealed class CurrentUserService : ICurrentUserService
         this.httpContextAccessor = httpContextAccessor;
     }
 
-    public string? UserId => IsAuthenticated
-        ? httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier)
-        : null;
+    public string? UserId =>
+        httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-    public bool IsAuthenticated => httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true;
+    public bool IsAuthenticated =>
+        httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated ?? false;
 
-    public string GetRequiredUserId() => UserId
-        ?? throw new InvalidOperationException("An authenticated user is required for this operation.");
+    public string GetRequiredUserId() =>
+        UserId ?? throw new ForbiddenException("You must be signed in to do that.");
 }
