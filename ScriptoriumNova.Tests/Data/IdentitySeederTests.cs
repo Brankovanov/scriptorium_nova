@@ -25,9 +25,14 @@ public sealed class IdentitySeederTests : IDisposable
 
     public void Dispose() => connection.Dispose();
 
-    private ServiceProvider BuildServices(string? email, string? password)
+    private ServiceProvider BuildServices(string? email, string? password, bool demoUsers = false)
     {
         Dictionary<string, string?> settings = new();
+
+        if (demoUsers)
+        {
+            settings["Seed:DemoUsers"] = "true";
+        }
 
         if (email != null)
         {
@@ -165,5 +170,31 @@ public sealed class IdentitySeederTests : IDisposable
         await using ServiceProvider provider = BuildServices(AdminEmail, "abc");
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => SeedAsync(provider));
+    }
+
+    [Fact]
+    public async Task SeedAsync_DemoUsersEnabled_CreatesDemoOwner()
+    {
+        await using ServiceProvider provider = BuildServices(null, null, demoUsers: true);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        Assert.NotNull(await users.FindByEmailAsync(IdentitySeeder.DemoOwnerEmail));
+    }
+
+    [Fact]
+    public async Task SeedAsync_DemoUsersDisabled_CreatesNoDemoOwner()
+    {
+        await using ServiceProvider provider = BuildServices(null, null);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        Assert.Null(await users.FindByEmailAsync(IdentitySeeder.DemoOwnerEmail));
     }
 }

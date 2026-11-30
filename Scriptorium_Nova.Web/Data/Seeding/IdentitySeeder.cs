@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 
@@ -7,9 +6,15 @@ namespace Scriptorium_Nova.Web.Data.Seeding;
 
 public static class IdentitySeeder
 {
+    // Public demo credentials, seeded only when 'Seed:DemoUsers' is true (Development).
+    public const string DemoOwnerEmail = "owner@scriptorium.demo";
+    public const string DemoPassword = "Demo-Passw0rd!";
+
     private const string AdminEmailKey = "Seed:AdminEmail";
     private const string AdminPasswordKey = "Seed:AdminPassword";
+    private const string DemoUsersKey = "Seed:DemoUsers";
     private const string AdminDisplayName = "Administrator";
+    private const string DemoOwnerDisplayName = "Demo Owner";
 
     public static async Task SeedAsync(IServiceProvider services)
     {
@@ -20,11 +25,15 @@ public static class IdentitySeeder
         IConfiguration configuration = services.GetRequiredService<IConfiguration>();
         ILogger logger = services.GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(IdentitySeeder));
-        ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
 
         await EnsureRolesAsync(roleManager);
         await EnsureAdminAsync(userManager, configuration, logger);
-        await EnsureUserWorldsAsync(context);
+
+        if (configuration.GetValue<bool>(DemoUsersKey))
+        {
+            await EnsureUserAsync(
+                userManager, DemoOwnerEmail, DemoPassword, DemoOwnerDisplayName, RoleNames.User);
+        }
     }
 
     private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -58,58 +67,46 @@ public static class IdentitySeeder
             return;
         }
 
-        ApplicationUser? admin = await userManager.FindByEmailAsync(email);
+        await EnsureUserAsync(
+            userManager, email, password, AdminDisplayName, RoleNames.Administrator, RoleNames.User);
+    }
 
-        if (admin == null)
+    private static async Task EnsureUserAsync(
+        UserManager<ApplicationUser> userManager,
+        string email,
+        string password,
+        string displayName,
+        params string[] roleNames)
+    {
+        ApplicationUser? user = await userManager.FindByEmailAsync(email);
+
+        if (user == null)
         {
-            admin = new ApplicationUser
+            user = new ApplicationUser
             {
                 UserName = email,
                 Email = email,
                 EmailConfirmed = true,
-                DisplayName = AdminDisplayName
+                DisplayName = displayName
             };
 
-            IdentityResult created = await userManager.CreateAsync(admin, password);
-            EnsureSucceeded(created, "create the admin account");
+            IdentityResult created = await userManager.CreateAsync(user, password);
+            EnsureSucceeded(created, $"create the account '{email}'");
         }
 
-        foreach (string roleName in new[] { RoleNames.Administrator, RoleNames.User })
+        foreach (string roleName in roleNames)
         {
-            if (await userManager.IsInRoleAsync(admin, roleName))
+            if (await userManager.IsInRoleAsync(user, roleName))
             {
                 continue;
             }
 
-            IdentityResult added = await userManager.AddToRoleAsync(admin, roleName);
-            EnsureSucceeded(added, $"add the admin to role '{roleName}'");
+            IdentityResult added = await userManager.AddToRoleAsync(user, roleName);
+            EnsureSucceeded(added, $"add '{email}' to role '{roleName}'");
         }
+    }
 
-        }
-
-        private static async Task EnsureUserWorldsAsync(ApplicationDbContext context)
-        {
-            List<ApplicationUser> users = await context.Users.ToListAsync();
-            foreach (ApplicationUser user in users)
-            {
-                if (await context.Worlds.AnyAsync(world => world.OwnerId == user.Id))
-                {
-                    continue;
-                }
-
-                World world = new()
-                {
-                    Name = $"{user.DisplayName}'s World",
-                    OwnerId = user.Id
-                };
-                world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });
-                context.Worlds.Add(world);
-            }
-
-            await context.SaveChangesAsync();
-        }
-
-        private static void EnsureSucceeded(IdentityResult result, string action)
+    private static void EnsureSucceeded(IdentityResult result, string action)
     {
         if (result.Succeeded)
         {
