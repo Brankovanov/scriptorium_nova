@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Scriptorium_Nova.Web.Migrations
 {
     /// <inheritdoc />
-    public partial class AddWorldOwnership : Migration
+    public partial class AddWorldsAndScopeEntries : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -19,19 +19,22 @@ namespace Scriptorium_Nova.Web.Migrations
                 name: "AuthorId",
                 table: "Notes",
                 type: "nvarchar(450)",
-                nullable: true);
+                nullable: false,
+                defaultValue: "");
 
             migrationBuilder.AddColumn<string>(
                 name: "CreatedById",
                 table: "Entries",
                 type: "nvarchar(450)",
-                nullable: true);
+                nullable: false,
+                defaultValue: "");
 
             migrationBuilder.AddColumn<int>(
                 name: "WorldId",
                 table: "Entries",
                 type: "int",
-                nullable: true);
+                nullable: false,
+                defaultValue: 0);
 
             migrationBuilder.CreateTable(
                 name: "Worlds",
@@ -81,67 +84,6 @@ namespace Scriptorium_Nova.Web.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
-
-            migrationBuilder.Sql(@"
-                IF EXISTS (SELECT 1 FROM [Entries])
-                BEGIN
-                    IF NOT EXISTS (SELECT 1 FROM [AspNetUsers] WHERE [Id] = N'legacy-import')
-                    BEGIN
-                        INSERT INTO [AspNetUsers]
-                            ([Id], [UserName], [NormalizedUserName], [Email], [NormalizedEmail], [EmailConfirmed],
-                             [PasswordHash], [SecurityStamp], [ConcurrencyStamp], [PhoneNumber], [PhoneNumberConfirmed],
-                             [TwoFactorEnabled], [LockoutEnd], [LockoutEnabled], [AccessFailedCount], [DisplayName])
-                        VALUES
-                            (N'legacy-import', N'legacy-import@scriptorium.invalid', N'LEGACY-IMPORT@SCRIPTORIUM.INVALID',
-                             N'legacy-import@scriptorium.invalid', N'LEGACY-IMPORT@SCRIPTORIUM.INVALID', 1,
-                             NULL, CONVERT(nvarchar(36), NEWID()), CONVERT(nvarchar(36), NEWID()), NULL, 0, 0, NULL, 1, 0,
-                             N'Legacy import');
-                    END;
-
-                    DECLARE @OwnerId nvarchar(450) = N'legacy-import';
-                    DECLARE @WorldId int;
-
-                    INSERT INTO [Worlds] ([Name], [OwnerId], [CreatedOn])
-                    VALUES (N'Imported World', @OwnerId, SYSUTCDATETIME());
-                    SET @WorldId = CONVERT(int, SCOPE_IDENTITY());
-
-                    INSERT INTO [WorldMembers] ([WorldId], [UserId], [Role], [AddedOn])
-                    SELECT @WorldId, [Id], CASE WHEN [Id] = @OwnerId THEN 3 ELSE 2 END, SYSUTCDATETIME()
-                    FROM [AspNetUsers];
-
-                    UPDATE [Entries]
-                    SET [WorldId] = @WorldId, [CreatedById] = @OwnerId;
-
-                    UPDATE [Notes]
-                    SET [AuthorId] = @OwnerId;
-                END;");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AuthorId",
-                table: "Notes",
-                type: "nvarchar(450)",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(450)",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedById",
-                table: "Entries",
-                type: "nvarchar(450)",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(450)",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<int>(
-                name: "WorldId",
-                table: "Entries",
-                type: "int",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "int",
-                oldNullable: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Notes_AuthorId",
@@ -219,13 +161,6 @@ namespace Scriptorium_Nova.Web.Migrations
 
             migrationBuilder.DropTable(
                 name: "Worlds");
-
-            migrationBuilder.Sql(@"
-                DELETE FROM [AspNetUsers]
-                WHERE [Id] = N'legacy-import'
-                  AND [Email] = N'legacy-import@scriptorium.invalid'
-                  AND [DisplayName] = N'Legacy import'
-                  AND [PasswordHash] IS NULL;");
 
             migrationBuilder.DropIndex(
                 name: "IX_Notes_AuthorId",

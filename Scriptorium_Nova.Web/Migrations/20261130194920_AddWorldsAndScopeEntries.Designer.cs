@@ -12,8 +12,8 @@ using Scriptorium_Nova.Web.Data;
 namespace Scriptorium_Nova.Web.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261129203845_AddWorldOwnership")]
-    partial class AddWorldOwnership
+    [Migration("20261130194920_AddWorldsAndScopeEntries")]
+    partial class AddWorldsAndScopeEntries
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
