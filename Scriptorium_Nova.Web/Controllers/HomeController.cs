@@ -21,6 +21,11 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return View(new HomeIndexViewModel());
+        }
+
         HomeIndexViewModel model = new HomeIndexViewModel
         {
             RecentEntries = await entryService.GetRecentAsync(RecentEntriesCount),
