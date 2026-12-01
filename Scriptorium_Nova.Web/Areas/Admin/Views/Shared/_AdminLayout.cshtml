@@ -1,0 +1,24 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+
+    string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string name) => controller == name ? "active" : string.Empty;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <ul class="nav nav-pills">
+        <li class="nav-item"><a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index">Users</a></li>
+        <li class="nav-item"><a class="nav-link @Active("EntryTypes")" asp-area="Admin" asp-controller="EntryTypes" asp-action="Index">Entry types</a></li>
+        <li class="nav-item"><a class="nav-link @Active("Worlds")" asp-area="Admin" asp-controller="Worlds" asp-action="Index">Worlds</a></li>
+    </ul>
+    <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary">Back to site</a>
+</div>
+
+<partial name="_StatusMessage" />
+
+@RenderBody()
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

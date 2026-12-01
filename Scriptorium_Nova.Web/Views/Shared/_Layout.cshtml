@@ -2,6 +2,7 @@
     string? area = ViewContext.RouteData.Values["area"]?.ToString();
     string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
     string? action = ViewContext.RouteData.Values["action"]?.ToString();
+    string AdminActive() => inAdmin ? "active" : string.Empty;
 
     bool inAdmin = area == "Admin";
     bool signedIn = User.Identity?.IsAuthenticated == true;
@@ -48,6 +49,13 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @TypesActive()" asp-area="" asp-controller="EntryTypes" asp-action="Index">Types</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole(RoleNames.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @AdminActive()" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
                             </li>
                         }
                     </ul>
