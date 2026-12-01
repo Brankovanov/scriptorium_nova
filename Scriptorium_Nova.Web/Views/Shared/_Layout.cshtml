@@ -2,11 +2,11 @@
     string? area = ViewContext.RouteData.Values["area"]?.ToString();
     string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
     string? action = ViewContext.RouteData.Values["action"]?.ToString();
-    string AdminActive() => inAdmin ? "active" : string.Empty;
 
     bool inAdmin = area == "Admin";
     bool signedIn = User.Identity?.IsAuthenticated == true;
 
+    string AdminActive() => inAdmin ? "active" : string.Empty;
     string HomeActive() => !inAdmin && controller == "Home" && action == "Index" ? "active" : string.Empty;
     string EntriesActive() => !inAdmin && controller == "Entries" && action != "Create" ? "active" : string.Empty;
     string CreateActive() => !inAdmin && controller == "Entries" && action == "Create" ? "active" : string.Empty;
