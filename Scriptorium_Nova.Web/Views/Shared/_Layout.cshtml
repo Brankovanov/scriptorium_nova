@@ -1,12 +1,17 @@
 ﻿@{
+    string? area = ViewContext.RouteData.Values["area"]?.ToString();
     string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
     string? action = ViewContext.RouteData.Values["action"]?.ToString();
+    string AdminActive() => inAdmin ? "active" : string.Empty;
 
-    string HomeActive() => controller == "Home" && action == "Index" ? "active" : string.Empty;
-    string EntriesActive() => controller == "Entries" && action != "Create" ? "active" : string.Empty;
-    string CreateActive() => controller == "Entries" && action == "Create" ? "active" : string.Empty;
-    string TypesActive() => controller == "EntryTypes" ? "active" : string.Empty;
-    string WorldsActive() => controller == "Worlds" ? "active" : string.Empty;
+    bool inAdmin = area == "Admin";
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+
+    string HomeActive() => !inAdmin && controller == "Home" && action == "Index" ? "active" : string.Empty;
+    string EntriesActive() => !inAdmin && controller == "Entries" && action != "Create" ? "active" : string.Empty;
+    string CreateActive() => !inAdmin && controller == "Entries" && action == "Create" ? "active" : string.Empty;
+    string TypesActive() => !inAdmin && controller == "EntryTypes" ? "active" : string.Empty;
+    string WorldsActive() => !inAdmin && controller == "Worlds" ? "active" : string.Empty;
 }
 
 <!DOCTYPE html>
@@ -24,7 +29,7 @@
     <header>
         <nav class="navbar navbar-expand-md navbar-codex mb-4">
             <div class="container">
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">Scriptorium Nova</a>
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Scriptorium Nova</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                         aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -32,19 +37,32 @@
                 <div class="collapse navbar-collapse" id="mainNav">
                     <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link @HomeActive()" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link @HomeActive()" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link @WorldsActive()" asp-controller="Worlds" asp-action="Index">Worlds</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @EntriesActive()" asp-controller="Entries" asp-action="Index">Entries</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link @TypesActive()" asp-controller="EntryTypes" asp-action="Index">Types</a>
-                        </li>
+                        @if (signedIn)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @WorldsActive()" asp-area="" asp-controller="Worlds" asp-action="Index">Worlds</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @EntriesActive()" asp-area="" asp-controller="Entries" asp-action="Index">Entries</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @TypesActive()" asp-area="" asp-controller="EntryTypes" asp-action="Index">Types</a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole(RoleNames.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @AdminActive()" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
+                            </li>
+                        }
                     </ul>
-                    <a class="btn btn-sm btn-outline-light @CreateActive()" asp-controller="Entries" asp-action="Create">Create Entry</a>
+                    @if (signedIn)
+                    {
+                        <a class="btn btn-sm btn-outline-light @CreateActive()" asp-area="" asp-controller="Entries" asp-action="Create">Create Entry</a>
+                    }
                     <partial name="_LoginPartial" />
                 </div>
             </div>

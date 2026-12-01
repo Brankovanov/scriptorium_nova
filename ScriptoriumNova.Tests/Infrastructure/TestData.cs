@@ -70,11 +70,12 @@ public static class TestData
         return entry;
     }
 
-    public static ICurrentUserService CurrentUser(string userId)
+    public static ICurrentUserService CurrentUser(string userId, bool isAdministrator = false)
     {
         ICurrentUserService currentUser = Substitute.For<ICurrentUserService>();
         currentUser.UserId.Returns(userId);
         currentUser.GetRequiredUserId().Returns(userId);
+        currentUser.IsInRole(RoleNames.Administrator).Returns(isAdministrator);
 
         return currentUser;
     }

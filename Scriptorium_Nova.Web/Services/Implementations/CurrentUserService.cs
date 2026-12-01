@@ -21,4 +21,7 @@ public class CurrentUserService : ICurrentUserService
 
     public string GetRequiredUserId() =>
         UserId ?? throw new ForbiddenException("You must be signed in to do that.");
+
+    public bool IsInRole(string role) =>
+    httpContextAccessor.HttpContext?.User.IsInRole(role) ?? false;
 }
