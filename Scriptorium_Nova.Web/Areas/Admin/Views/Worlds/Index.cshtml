@@ -1,0 +1,37 @@
+@model IEnumerable<AdminWorldListItemViewModel>
+
+@{
+    ViewData["Title"] = "Worlds";
+}
+
+<h1 class="mb-3">Worlds</h1>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Owner</th>
+                <th>Members</th>
+                <th>Entries</th>
+                <th>Created</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (AdminWorldListItemViewModel world in Model)
+            {
+                <tr>
+                    <td>@world.Name</td>
+                    <td>@world.OwnerName <span class="text-muted small">@world.OwnerEmail</span></td>
+                    <td>@world.MembersCount</td>
+                    <td>@world.EntriesCount</td>
+                    <td>@world.CreatedOn.ToString("d MMM yyyy")</td>
+                    <td class="text-end">
+                        <a asp-action="Delete" asp-route-id="@world.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

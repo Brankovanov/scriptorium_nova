@@ -17,8 +17,6 @@ builder.Services.AddControllersWithViews(options =>
 });
 
 builder.Services.AddRazorPages();
-builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
-builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -46,6 +44,12 @@ builder.Services
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    // Locks and role changes made by an administrator apply within a minute.
+    options.ValidationInterval = TimeSpan.FromMinutes(1);
+});
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.AccessDeniedPath = "/Home/AccessDenied";
@@ -58,6 +62,10 @@ builder.Services.AddScoped<IEntryService, EntryService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<IWorldAccessService, WorldAccessService>();
 builder.Services.AddScoped<IWorldService, WorldService>();
+builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
+builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+builder.Services.AddScoped<IAdminEntryTypeService, AdminEntryTypeService>();
+builder.Services.AddScoped<IAdminWorldService, AdminWorldService>();
 
 var app = builder.Build();
 

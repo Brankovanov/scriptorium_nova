@@ -298,6 +298,9 @@ namespace Scriptorium_Nova.Web.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Name")
+                        .IsUnique();
+
                     b.ToTable("EntryTypes");
 
                     b.HasData(
