@@ -8,6 +8,8 @@ public class EntryTypeConfiguration : IEntityTypeConfiguration<EntryType>
 {
     public void Configure(EntityTypeBuilder<EntryType> builder)
     {
+        builder.HasIndex(t => t.Name).IsUnique();
+
         builder.HasData(
             new EntryType { Id = 1, Name = "Faction" },
             new EntryType { Id = 2, Name = "Location" },
