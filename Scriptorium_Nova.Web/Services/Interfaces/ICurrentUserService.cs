@@ -7,4 +7,6 @@ public interface ICurrentUserService
     bool IsAuthenticated { get; }
 
     string GetRequiredUserId();
+
+    bool IsInRole(string role);
 }
