@@ -1,0 +1,26 @@
+@model AdminEntryTypeDeleteViewModel
+
+@{
+    ViewData["Title"] = "Delete entry type";
+}
+
+<h1>Delete entry type</h1>
+
+@if (Model.EntriesCount > 0)
+{
+    <div class="alert alert-danger">
+        <strong>@Model.Name</strong> is used by @Model.EntriesCount entries, so it cannot be deleted.
+    </div>
+    <a asp-action="Index" class="btn btn-link ps-0">Back to the list</a>
+}
+else
+{
+    <div class="alert alert-warning">
+        Are you sure you want to delete <strong>@Model.Name</strong>?
+    </div>
+
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-action="Index" class="btn btn-link">Cancel</a>
+    </form>
+}

@@ -1,0 +1,90 @@
+@model IEnumerable<AdminUserListItemViewModel>
+
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1 class="mb-3">Users</h1>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Display name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Worlds</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (AdminUserListItemViewModel user in Model)
+            {
+                <tr>
+                    <td>
+                        @user.DisplayName
+                        @if (user.IsCurrentUser)
+                        {
+                            <span class="badge bg-info text-dark ms-1">you</span>
+                        }
+                    </td>
+                    <td>@user.Email</td>
+                    <td>
+                        @if (user.IsAdministrator)
+                        {
+                            <span class="badge bg-danger">Administrator</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">User</span>
+                        }
+                    </td>
+                    <td>@user.WorldsCount</td>
+                    <td>
+                        @if (user.IsLocked)
+                        {
+                            <span class="badge bg-warning text-dark">Locked</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (!user.IsCurrentUser)
+                        {
+                            <div class="d-inline-flex gap-1">
+                                @if (user.IsLocked)
+                                {
+                                    <form asp-action="Unlock" asp-route-id="@user.Id" method="post">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Unlock</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Lock" asp-route-id="@user.Id" method="post">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">Lock</button>
+                                    </form>
+                                }
+
+                                @if (user.IsAdministrator)
+                                {
+                                    <form asp-action="RemoveAdministrator" asp-route-id="@user.Id" method="post">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Remove admin</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="MakeAdministrator" asp-route-id="@user.Id" method="post">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Make admin</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

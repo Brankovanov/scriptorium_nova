@@ -1,0 +1,17 @@
+@model AdminEntryTypeFormViewModel
+
+@{
+    ViewData["Title"] = "Create entry type";
+}
+
+<h1>Create entry type</h1>
+
+<form asp-action="Create" method="post">
+    <partial name="_EntryTypeFormFields" model="Model" />
+    <button type="submit" class="btn btn-primary">Create</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
