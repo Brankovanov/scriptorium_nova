@@ -1,51 +1,90 @@
-﻿@using Scriptorium_Nova.Web.ViewModels.Home
+@using Scriptorium_Nova.Web.ViewModels.Home
 @model HomeIndexViewModel
 
 @{
     ViewData["Title"] = "Home";
+    bool signedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<section class="hero p-4 p-md-5 mb-4 text-center">
-    <h1 class="display-5">Scriptorium Nova</h1>
-    <p class="lead mb-4">
-        Keep your fictional universe organized: factions, locations, characters, artifacts and events,
-        each with notes attached.
-    </p>
-    <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
-        <a asp-controller="Entries" asp-action="Index" class="btn btn-primary btn-lg">Browse entries</a>
-        <a asp-controller="Entries" asp-action="Create" class="btn btn-outline-light btn-lg">Create an entry</a>
-    </div>
-</section>
+@if (!signedIn)
+{
+    <section class="hero p-4 p-md-5 mb-4 text-center">
+        <h1 class="display-5">Scriptorium Nova</h1>
+        <p class="lead mb-4">
+            Keep your fictional universe organized: factions, locations, characters, artifacts and events,
+            each with notes attached, in worlds that belong to you.
+        </p>
+        <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+            <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary btn-lg">Create an account</a>
+            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-light btn-lg">Log in</a>
+        </div>
+    </section>
 
-<section class="mb-4">
-    <h2 class="h4 mb-3">Browse by type</h2>
-    <div class="d-flex flex-wrap gap-2">
-        @foreach (EntryTypeListItemViewModel type in Model.EntryTypes)
-        {
-            <a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@type.Id"
-               class="btn btn-outline-secondary type-pill">
-                @type.Name <span class="badge bg-secondary ms-1">@type.EntriesCount</span>
-            </a>
-        }
-    </div>
-</section>
+    <section class="row g-3">
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Organize</h2>
+                <p class="card-text mb-0">Sort everything about your setting into factions, locations, characters, artifacts and events.</p>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Annotate</h2>
+                <p class="card-text mb-0">Attach notes to every entry so loose ideas never get lost.</p>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Keep it private</h2>
+                <p class="card-text mb-0">Your worlds are only visible to you and the people with access.</p>
+            </div></div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="hero p-4 p-md-5 mb-4 text-center">
+        <h1 class="display-5">Scriptorium Nova</h1>
+        <p class="lead mb-4">
+            Keep your fictional universe organized: factions, locations, characters, artifacts and events,
+            each with notes attached.
+        </p>
+        <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+            <a asp-controller="Entries" asp-action="Index" class="btn btn-primary btn-lg">Browse entries</a>
+            <a asp-controller="Entries" asp-action="Create" class="btn btn-outline-light btn-lg">Create an entry</a>
+        </div>
+    </section>
 
-<section>
-    <h2 class="h4 mb-3">Recently added</h2>
-
-    @if (!Model.RecentEntries.Any())
-    {
-        <p class="text-muted">The Codex is empty. Start by <a asp-controller="Entries" asp-action="Create">creating your first entry</a>.</p>
-    }
-    else
-    {
-        <div class="row">
-            @foreach (EntryListItemViewModel entry in Model.RecentEntries)
+    <section class="mb-4">
+        <h2 class="h4 mb-3">Browse by type</h2>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (EntryTypeListItemViewModel type in Model.EntryTypes)
             {
-                <div class="col-md-6 col-lg-4 mb-3">
-                    <partial name="_EntryCard" model="entry" />
-                </div>
+                <a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@type.Id"
+                   class="btn btn-outline-secondary type-pill">
+                    @type.Name <span class="badge bg-secondary ms-1">@type.EntriesCount</span>
+                </a>
             }
         </div>
-    }
-</section>
+    </section>
+
+    <section>
+        <h2 class="h4 mb-3">Recently added</h2>
+
+        @if (!Model.RecentEntries.Any())
+        {
+            <p class="text-muted">The Codex is empty. Start by <a asp-controller="Entries" asp-action="Create">creating your first entry</a>.</p>
+        }
+        else
+        {
+            <div class="row">
+                @foreach (EntryListItemViewModel entry in Model.RecentEntries)
+                {
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <partial name="_EntryCard" model="entry" />
+                    </div>
+                }
+            </div>
+        }
+    </section>
+}

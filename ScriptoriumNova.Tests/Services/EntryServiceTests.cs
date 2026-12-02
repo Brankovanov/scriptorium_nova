@@ -49,6 +49,12 @@ public sealed class EntryServiceTests : IDisposable
 
     private EntryType AddType(ApplicationDbContext context, string name = "Faction")
     {
+        EntryType? existingType = context.EntryTypes.SingleOrDefault(type => type.Name == name);
+        if (existingType is not null)
+        {
+            return existingType;
+        }
+
         EntryType type = new() { Name = name, Description = $"{name} description" };
         context.EntryTypes.Add(type);
         context.SaveChanges();
