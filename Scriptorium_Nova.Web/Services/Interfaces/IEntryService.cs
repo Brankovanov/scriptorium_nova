@@ -1,9 +1,12 @@
 ﻿using Scriptorium_Nova.Web.ViewModels.Entries;
+using Scriptorium_Nova.Web.Common;
 
 namespace Scriptorium_Nova.Web.Services.Interfaces;
 
 public interface IEntryService
 {
+    Task<PagedResult<EntryListItemViewModel>> GetPagedAsync(EntryQuery query);
+
     Task<IEnumerable<EntryListItemViewModel>> GetAllAsync(string? searchTerm = null, int? entryTypeId = null);
 
     Task<EntryDetailsViewModel?> GetDetailsAsync(int id);

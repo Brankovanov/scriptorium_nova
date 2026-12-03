@@ -48,6 +48,53 @@ public class EntryService : IEntryService
             .ToListAsync();
     }
 
+    public async Task<PagedResult<EntryListItemViewModel>> GetPagedAsync(EntryQuery query)
+    {
+        IQueryable<Entry> entries = GetAccessibleEntries().AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(query.SearchTerm))
+        {
+            string term = query.SearchTerm.Trim().ToLower();
+            entries = entries.Where(e => e.Name.ToLower().Contains(term));
+        }
+
+        if (query.EntryTypeId.HasValue)
+        {
+            entries = entries.Where(e => e.EntryTypeId == query.EntryTypeId.Value);
+        }
+
+        int pageSize = Math.Clamp(query.PageSize, 1, Paging.MaxPageSize);
+        int totalCount = await entries.CountAsync();
+        int totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        int page = Math.Clamp(query.Page, 1, Math.Max(totalPages, 1));
+
+        // A unique tie-breaker (Id) keeps the order stable, so pages never overlap or skip rows.
+        IOrderedQueryable<Entry> ordered = query.Sort == EntrySortOrder.Newest
+            ? entries.OrderByDescending(e => e.CreatedOn).ThenByDescending(e => e.Id)
+            : entries.OrderBy(e => e.Name).ThenBy(e => e.Id);
+
+        List<EntryListItemViewModel> items = await ordered
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(e => new EntryListItemViewModel
+            {
+                Id = e.Id,
+                Name = e.Name,
+                Summary = e.Summary,
+                EntryTypeName = e.EntryType.Name,
+                CreatedOn = e.CreatedOn
+            })
+            .ToListAsync();
+
+        return new PagedResult<EntryListItemViewModel>
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount
+        };
+    }
+
     public async Task<EntryDetailsViewModel?> GetDetailsAsync(int id)
     {
         return await GetAccessibleEntries()
