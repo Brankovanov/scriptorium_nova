@@ -6,8 +6,9 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 ## Features
 
-- Browse entries as cards with **search by name, filter by type, sorting and pagination** (6 per page, filters kept while paging)
-- Create, view, edit and delete entries (full CRUD)
+- Browse entries as cards with **search by name, filter by world and type, sorting and pagination** (6 per page, filters kept while paging)
+- See each entry's world on cards, details and delete confirmation; follow world links to browse its contents
+- Create, view, edit and delete entries (full CRUD), with explicit world selection
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
 - Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
@@ -24,7 +25,9 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - **Global roles:** `User` (assigned at registration) and `Administrator`.
 - **World roles:** `Owner`, `Author` and `Reader`, stored per world. Readers can view; Authors and Owners can create, edit and delete.
 - Private controllers use `[Authorize]`. Services also check membership and role, so a non-member of a world gets a 404, and a member without enough rights gets a 403.
-- New entries are created in the signed-in user's first owned world. There is no active-world switcher yet.
+- Entry creation and editing require an explicit world selection. Only worlds where the user is an Author or Owner are offered, and services enforce destination permissions. Moving an entry requires write access to both worlds; its notes move with it.
+- World details show an entry preview and a link to the full paginated list. World-scoped creation links preselect that world, and entry filters retain the world while paging.
+- Entry types are shared classifications, not world-owned entities. Notes belong to their entry and therefore to its world. No active-world session switcher is required.
 
 ## Administration area
 
