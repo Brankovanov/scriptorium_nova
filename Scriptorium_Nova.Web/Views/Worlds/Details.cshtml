@@ -27,4 +27,29 @@
 
 <p>This world has @Model.EntryCount entries and @Model.MemberCount members.</p>
 
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Entries in @Model.Name</h2>
+    @if (Model.Role >= WorldRole.Author)
+    {
+        <a asp-controller="Entries" asp-action="Create" asp-route-worldId="@Model.Id" class="btn btn-primary">Create Entry</a>
+    }
+</div>
+
+@if (Model.EntryCount == 0)
+{
+    <p class="text-muted">This world has no entries yet.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (EntryListItemViewModel entry in Model.Entries)
+        {
+            <div class="col-md-6 col-lg-4 mb-3">
+                <partial name="_EntryCard" model="entry" />
+            </div>
+        }
+    </div>
+    <a asp-controller="Entries" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-primary mb-3">Browse all @Model.EntryCount entries</a>
+}
+
 <a asp-action="Index" class="btn btn-link ps-0">Back to my worlds</a>

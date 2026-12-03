@@ -14,6 +14,7 @@
     }
 </div>
 
+<p>World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
 <p>@Model.Summary</p>
 
 <form asp-action="Delete" method="post">

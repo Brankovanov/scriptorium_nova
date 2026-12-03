@@ -7,6 +7,7 @@
 <div class="mb-4">
     <span class="badge bg-secondary">@Model.EntryTypeName</span>
     <h1>@Model.Name</h1>
+    <p>World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
     <p class="lead">@Model.Summary</p>
     <p class="text-muted">Created on @Model.CreatedOn.ToString("dd MMM yyyy")</p>
 
@@ -18,7 +19,7 @@
     <div class="d-flex gap-2">
         <a asp-controller="Entries" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
         <a asp-controller="Entries" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
-        <a asp-controller="Entries" asp-action="Index" class="btn btn-link">Back to entries</a>
+        <a asp-controller="Entries" asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-link">More entries in this world</a>
     </div>
 </div>
 

@@ -4,6 +4,7 @@
     <div class="card-body">
         <span class="badge bg-secondary mb-2">@Model.EntryTypeName</span>
         <h5 class="card-title">@Model.Name</h5>
+        <p class="small">World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
         <p class="card-text">@Model.Summary</p>
     </div>
     <div class="card-footer d-flex gap-2">

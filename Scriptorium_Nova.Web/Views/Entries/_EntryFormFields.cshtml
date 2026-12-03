@@ -3,6 +3,19 @@
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
 <div class="mb-3">
+    <label asp-for="WorldId" class="form-label"></label>
+    <select asp-for="WorldId" class="form-select"
+            asp-items="@(new SelectList(Model.Worlds, "Id", "Name"))">
+        <option value="0">-- Select a world --</option>
+    </select>
+    <span asp-validation-for="WorldId" class="text-danger"></span>
+    @if (!Model.Worlds.Any())
+    {
+        <p class="text-muted">You have no worlds you can write in. <a asp-controller="Worlds" asp-action="Create">Create a world</a> to get started.</p>
+    }
+</div>
+
+<div class="mb-3">
     <label asp-for="Name" class="form-label"></label>
     <input asp-for="Name" class="form-control" />
     <span asp-validation-for="Name" class="text-danger"></span>
