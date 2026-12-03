@@ -85,17 +85,74 @@ ScriptoriumNova.Tests/
   - Service-layer checks for selected entry types, per-world/type entry-name uniqueness, and a maximum of 20 notes per entry
   - A unique database index on `(WorldId, EntryTypeId, Name)`
 
+## Data model
+
+```mermaid
+erDiagram
+    ApplicationUser ||--o{ World : owns
+    ApplicationUser ||--o{ WorldMember : "is a member"
+    ApplicationUser ||--o{ Entry : creates
+    ApplicationUser ||--o{ Note : writes
+    World ||--o{ WorldMember : has
+    World ||--o{ Entry : contains
+    EntryType ||--o{ Entry : classifies
+    Entry ||--o{ Note : has
+
+    ApplicationUser {
+        string Id PK
+        string Email
+        string DisplayName
+    }
+    World {
+        int Id PK
+        string Name
+        string Description
+        string OwnerId FK
+        datetime CreatedOn
+        datetime ModifiedOn
+    }
+    WorldMember {
+        int WorldId PK, FK
+        string UserId PK, FK
+        int Role
+        datetime AddedOn
+    }
+    EntryType {
+        int Id PK
+        string Name
+        string Description
+    }
+    Entry {
+        int Id PK
+        string Name
+        string Summary
+        string Details
+        int EntryTypeId FK
+        int WorldId FK
+        string CreatedById FK
+        datetime CreatedOn
+        datetime ModifiedOn
+    }
+    Note {
+        int Id PK
+        string Title
+        string Text
+        int EntryId FK
+        string AuthorId FK
+        datetime CreatedOn
+        datetime ModifiedOn
+    }
+```
+
+All foreign keys that point to users use `Restrict`, so users are locked rather than deleted. Deleting a world cascades to its members, entries and notes. Deleting an entry type is blocked while entries use it.
+
 ## Getting started
 
 ### Prerequisites
 
 - [.NET SDK 10 or newer](https://dotnet.microsoft.com/download) (`global.json` pins 10.0.100 and rolls forward to a newer SDK)
 - SQL Server LocalDB (installed with the Visual Studio ".NET desktop" or "ASP.NET and web development" workloads), or any other SQL Server instance
-- The EF Core command-line tool:
-
-  ```
-  dotnet tool install --global dotnet-ef
-  ```
+- The repository's local .NET tools (restored as part of setup)
 
 ### Run the project
 
@@ -112,21 +169,27 @@ ScriptoriumNova.Tests/
    dotnet restore
    ```
 
-3. Create the database by applying the migrations:
+3. Restore the local tools (Entity Framework CLI and the coverage report generator):
+
+   ```
+   dotnet tool restore
+   ```
+
+4. Create the database by applying the migrations:
 
    ```
    dotnet ef database update --project Scriptorium_Nova.Web
    ```
 
-4. Start the application:
+5. Start the application:
 
    ```
    dotnet run --project Scriptorium_Nova.Web
    ```
 
-5. Open the address printed in the console. With the default launch profile it is `http://localhost:5137` (or `https://localhost:7041` when you use the `https` profile).
+6. Open the address printed in the console. With the default launch profile it is `http://localhost:5137` (or `https://localhost:7041` when you use the `https` profile).
 
-The application applies pending migrations on startup, so step 3 is a safe way to create the database in advance rather than a requirement. In Development, demo data is added only when `Seed:DemoUsers` is true; see [Seed data and demo accounts](#seed-data-and-demo-accounts).
+The application applies pending migrations on startup, so step 4 is a safe way to create the database in advance rather than a requirement. In Development, demo data is added only when `Seed:DemoUsers` is true; see [Seed data and demo accounts](#seed-data-and-demo-accounts).
 
 ## Configuration
 
@@ -184,9 +247,39 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database for EF Core scenarios. The current suite has 66 tests covering home controller behavior, audit timestamps, database and Identity seeding, domain exception filtering, and entry, entry-type, note, world and world-access services, including cross-world isolation and role checks. Coverage has not yet been measured.
+The tests use xUnit, NSubstitute and an in-memory SQLite database. They cover the service layer (entries, notes, entry types, worlds, access rules, administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling.
 
+### Coverage
 
+```powershell
+./scripts/coverage.ps1
+```
+
+Measured coverage (migrations, scaffolded Identity pages and `Program.cs` excluded):
+
+| Scope | Line coverage |
+|---|---|
+| Service layer (`Scriptorium_Nova.Web.Services.*`) | Not measured |
+| Whole application | Not measured |
+
+Coverage figures are pending a complete successful test run. Open `coverage-report/services/index.html` after running the script for the per-class report.
+
+## Browser support
+
+Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
+
+| Browser | Result |
+|---|---|
+| Chrome | OK |
+| Edge | OK |
+| Firefox | OK |
+
+## Known limitations
+
+- New entries are created in the signed-in user's first owned world. There is no active-world switcher.
+- There are no screens for inviting members or changing member roles, so the `Reader` and `Author` roles are enforced by the services and covered by tests, but cannot yet be assigned from the UI.
+- Notes are plain text, and entries have no Markdown rendering.
+- No automated end-to-end (browser) tests; the UI was checked manually.
 
 ## Possible future features
 
