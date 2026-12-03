@@ -59,6 +59,7 @@ public class EntryIndexViewModelTests
         {
             SearchTerm = "  north  ",
             EntryTypeId = 3,
+            WorldId = 7,
             Sort = EntrySortOrder.Newest
         };
 
@@ -66,6 +67,7 @@ public class EntryIndexViewModelTests
 
         Assert.Equal("north", values["searchTerm"]);
         Assert.Equal("3", values["entryTypeId"]);
+        Assert.Equal("7", values["worldId"]);
         Assert.Equal("Newest", values["sort"]);
     }
 }

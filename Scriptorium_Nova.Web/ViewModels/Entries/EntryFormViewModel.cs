@@ -2,6 +2,7 @@
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Attributes;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
+using Scriptorium_Nova.Web.ViewModels.Worlds;
 
 namespace Scriptorium_Nova.Web.ViewModels.Entries;
 
@@ -30,6 +31,12 @@ public class EntryFormViewModel
     [Display(Name = "Type")]
     [Range(1, int.MaxValue, ErrorMessage = "Please select a type.")]
     public int EntryTypeId { get; set; }
+
+    [Display(Name = "World")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a world.")]
+    public int WorldId { get; set; }
+
+    public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 
     public IEnumerable<EntryTypeSelectViewModel> EntryTypes { get; set; } = new List<EntryTypeSelectViewModel>();
 }

@@ -5,6 +5,7 @@ using Scriptorium_Nova.Web.Controllers;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
+using Scriptorium_Nova.Web.ViewModels.Worlds;
 
 namespace ScriptoriumNova.Tests.Controllers;
 
@@ -12,18 +13,24 @@ public class EntriesControllerTests
 {
     private readonly IEntryService entryService = Substitute.For<IEntryService>();
     private readonly IEntryTypeService entryTypeService = Substitute.For<IEntryTypeService>();
+    private readonly IWorldService worldService = Substitute.For<IWorldService>();
     private readonly EntriesController controller;
 
     public EntriesControllerTests()
     {
-        controller = new EntriesController(entryService, entryTypeService);
+        worldService.GetMineAsync().Returns(new[]
+        {
+            new WorldListItemViewModel { Id = 2, Name = "World", Role = WorldRole.Owner }
+        });
+        controller = new EntriesController(entryService, entryTypeService, worldService);
     }
 
     private static EntryFormViewModel ValidForm() => new()
     {
         Name = "North Watch",
         Summary = "A long enough summary.",
-        EntryTypeId = 1
+        EntryTypeId = 1,
+        WorldId = 2
     };
 
     private static List<EntryTypeSelectViewModel> Types() => new()
@@ -47,6 +54,7 @@ public class EntriesControllerTests
         {
             SearchTerm = "north",
             EntryTypeId = 3,
+            WorldId = 2,
             Sort = EntrySortOrder.Newest,
             Page = 2
         };
@@ -57,6 +65,8 @@ public class EntriesControllerTests
         Assert.Same(paged, model.Entries);
         Assert.Equal("north", model.SearchTerm);
         Assert.Equal(3, model.EntryTypeId);
+        Assert.Equal(2, model.WorldId);
+        Assert.Equal(2, Assert.Single(model.Worlds).Id);
         Assert.Equal(EntrySortOrder.Newest, model.Sort);
         await entryService.Received(1).GetPagedAsync(query);
     }
@@ -122,7 +132,7 @@ public class EntriesControllerTests
     public async Task Create_Post_DuplicateName_AddsAnErrorOnTheNameField()
     {
         entryTypeService.ExistsAsync(1).Returns(true);
-        entryService.NameExistsInTypeAsync("North Watch", 1).Returns(true);
+        entryService.NameExistsInTypeAsync("North Watch", 1, 2).Returns(true);
         entryTypeService.GetAllAsync().Returns(Types());
 
         IActionResult result = await controller.Create(ValidForm());
@@ -136,7 +146,7 @@ public class EntriesControllerTests
     public async Task Create_Post_ValidModel_CreatesTheEntryAndRedirectsToIt()
     {
         entryTypeService.ExistsAsync(1).Returns(true);
-        entryService.NameExistsInTypeAsync("North Watch", 1).Returns(false);
+        entryService.NameExistsInTypeAsync("North Watch", 1, 2).Returns(false);
         entryService.CreateAsync(Arg.Any<EntryFormViewModel>()).Returns(7);
 
         IActionResult result = await controller.Create(ValidForm());
@@ -158,7 +168,7 @@ public class EntriesControllerTests
     public async Task Edit_Post_DuplicateName_ExcludesTheEntryItself()
     {
         entryTypeService.ExistsAsync(1).Returns(true);
-        entryService.NameExistsInTypeAsync("North Watch", 1, 4).Returns(true);
+        entryService.NameExistsInTypeAsync("North Watch", 1, 2, 4).Returns(true);
         entryTypeService.GetAllAsync().Returns(Types());
 
         IActionResult result = await controller.Edit(4, ValidForm());
@@ -172,7 +182,7 @@ public class EntriesControllerTests
     public async Task Edit_Post_EntryNotEditable_ReturnsNotFound()
     {
         entryTypeService.ExistsAsync(1).Returns(true);
-        entryService.NameExistsInTypeAsync("North Watch", 1, 4).Returns(false);
+        entryService.NameExistsInTypeAsync("North Watch", 1, 2, 4).Returns(false);
         entryService.EditAsync(4, Arg.Any<EntryFormViewModel>()).Returns(false);
 
         Assert.IsType<NotFoundResult>(await controller.Edit(4, ValidForm()));
@@ -182,7 +192,7 @@ public class EntriesControllerTests
     public async Task Edit_Post_ValidModel_RedirectsToTheEntry()
     {
         entryTypeService.ExistsAsync(1).Returns(true);
-        entryService.NameExistsInTypeAsync("North Watch", 1, 4).Returns(false);
+        entryService.NameExistsInTypeAsync("North Watch", 1, 2, 4).Returns(false);
         entryService.EditAsync(4, Arg.Any<EntryFormViewModel>()).Returns(true);
 
         IActionResult result = await controller.Edit(4, ValidForm());
@@ -198,5 +208,57 @@ public class EntriesControllerTests
         entryService.GetForDeleteAsync(4).Returns((EntryDeleteViewModel?)null);
 
         Assert.IsType<NotFoundResult>(await controller.Delete(4));
+    }
+
+    [Fact]
+    public async Task Create_Get_PreselectsWorldAndOffersOnlyWritableMemberships()
+    {
+        worldService.GetMineAsync().Returns(new[]
+        {
+            new WorldListItemViewModel { Id = 2, Name = "Owned", Role = WorldRole.Owner },
+            new WorldListItemViewModel { Id = 3, Name = "Shared", Role = WorldRole.Author },
+            new WorldListItemViewModel { Id = 4, Name = "Read only", Role = WorldRole.Reader }
+        });
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Create(worldId: 3));
+        EntryFormViewModel model = Assert.IsType<EntryFormViewModel>(result.Model);
+
+        Assert.Equal(3, model.WorldId);
+        Assert.Equal(new[] { 2, 3 }, model.Worlds.Select(w => w.Id));
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 99)]
+    [InlineData(true, 99)]
+    public async Task Post_UnwritableWorld_AddsWorldErrorAndRetainsChoices(bool edit, int worldId)
+    {
+        entryTypeService.GetAllAsync().Returns(Types());
+        EntryFormViewModel form = ValidForm();
+        form.WorldId = worldId;
+
+        IActionResult result = edit ? await controller.Edit(4, form) : await controller.Create(form);
+
+        Assert.IsType<ViewResult>(result);
+        Assert.True(controller.ModelState.ContainsKey(nameof(form.WorldId)));
+        Assert.Single(form.Worlds);
+        Assert.Single(form.EntryTypes);
+        await entryService.DidNotReceive().CreateAsync(Arg.Any<EntryFormViewModel>());
+        await entryService.DidNotReceive().EditAsync(Arg.Any<int>(), Arg.Any<EntryFormViewModel>());
+    }
+
+    [Fact]
+    public async Task Edit_Get_PreservesExistingWorldAndPopulatesChoices()
+    {
+        EntryFormViewModel form = ValidForm();
+        entryService.GetForEditAsync(4).Returns(form);
+        entryTypeService.GetAllAsync().Returns(Types());
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Edit(4));
+
+        Assert.Same(form, result.Model);
+        Assert.Equal(2, form.WorldId);
+        Assert.Single(form.Worlds);
+        Assert.Single(form.EntryTypes);
     }
 }

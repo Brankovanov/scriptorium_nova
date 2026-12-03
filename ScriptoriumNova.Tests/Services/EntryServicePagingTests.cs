@@ -16,7 +16,7 @@ public sealed class EntryServicePagingTests : IDisposable
 	public void Dispose() => factory.Dispose();
 
 	private static EntryService CreateService(ApplicationDbContext context) =>
-		new(context, TestData.CurrentUser(UserId));
+		new(context, TestData.CurrentUser(UserId), new WorldAccessService(context, TestData.CurrentUser(UserId)));
 
 	private static Entry NewEntry(World world, string name, string ownerId = UserId, DateTime? createdOn = null) => new()
 	{

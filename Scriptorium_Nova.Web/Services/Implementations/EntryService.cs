@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
-using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -13,16 +12,24 @@ public class EntryService : IEntryService
 {
     private readonly ApplicationDbContext context;
     private readonly ICurrentUserService currentUser;
+    private readonly IWorldAccessService worldAccess;
 
-    public EntryService(ApplicationDbContext context, ICurrentUserService currentUser)
+    public EntryService(ApplicationDbContext context, ICurrentUserService currentUser, IWorldAccessService worldAccess)
     {
         this.context = context;
         this.currentUser = currentUser;
+        this.worldAccess = worldAccess;
     }
 
     public async Task<PagedResult<EntryListItemViewModel>> GetPagedAsync(EntryQuery query)
     {
         IQueryable<Entry> entries = GetAccessibleEntries().AsNoTracking();
+
+        if (query.WorldId.HasValue)
+        {
+            await worldAccess.RequireRoleAsync(query.WorldId.Value, WorldRole.Reader);
+            entries = entries.Where(e => e.WorldId == query.WorldId.Value);
+        }
 
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {
@@ -54,6 +61,8 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = e.EntryType.Name,
+                WorldId = e.WorldId,
+                WorldName = e.World.Name,
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();
@@ -81,6 +90,8 @@ public class EntryService : IEntryService
                 CreatedOn = e.CreatedOn,
                 EntryTypeId = e.EntryTypeId,
                 EntryTypeName = e.EntryType.Name,
+                WorldId = e.WorldId,
+                WorldName = e.World.Name,
                 NewNote = new NoteFormViewModel { EntryId = e.Id },
                 Notes = e.Notes
                     .OrderByDescending(n => n.CreatedOn)
@@ -106,7 +117,8 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 Details = e.Details,
-                EntryTypeId = e.EntryTypeId
+                EntryTypeId = e.EntryTypeId,
+                WorldId = e.WorldId
             })
             .FirstOrDefaultAsync();
     }
@@ -122,6 +134,8 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = e.EntryType.Name,
+                WorldId = e.WorldId,
+                WorldName = e.World.Name,
                 NotesCount = e.Notes.Count
             })
             .FirstOrDefaultAsync();
@@ -129,6 +143,7 @@ public class EntryService : IEntryService
 
     public async Task<int> CreateAsync(EntryFormViewModel model)
     {
+        await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         string name = model.Name.Trim();
         Entry entry = new Entry
         {
@@ -137,7 +152,7 @@ public class EntryService : IEntryService
             Summary = model.Summary.Trim(),
             Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim(),
             EntryTypeId = model.EntryTypeId,
-            WorldId = await GetDefaultWorldIdAsync(),
+            WorldId = model.WorldId,
             CreatedById = currentUser.GetRequiredUserId()
         };
 
@@ -156,11 +171,14 @@ public class EntryService : IEntryService
             return false;
         }
 
+        await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+
         entry.Name = model.Name.Trim();
         entry.NameNormalized = UniqueNameNormalizer.Normalize(entry.Name);
         entry.Summary = model.Summary.Trim();
         entry.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         entry.EntryTypeId = model.EntryTypeId;
+        entry.WorldId = model.WorldId;
 
         await context.SaveChangesAsync();
 
@@ -195,36 +213,17 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = e.EntryType.Name,
+                WorldId = e.WorldId,
+                WorldName = e.World.Name,
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();
     }
 
-    public async Task<bool> NameExistsInTypeAsync(string name, int entryTypeId, int? excludeEntryId = null)
+    public async Task<bool> NameExistsInTypeAsync(string name, int entryTypeId, int worldId, int? excludeEntryId = null)
     {
-        string trimmed = name.Trim();
-        int worldId;
-
-        if (excludeEntryId.HasValue)
-        {
-            int? existingWorldId = await GetWritableEntries()
-                .Where(e => e.Id == excludeEntryId.Value)
-                .Select(e => (int?)e.WorldId)
-                .FirstOrDefaultAsync();
-
-            if (!existingWorldId.HasValue)
-            {
-                return false;
-            }
-
-            worldId = existingWorldId.Value;
-        }
-        else
-        {
-            worldId = await GetDefaultWorldIdAsync();
-        }
-
-        string normalized = UniqueNameNormalizer.Normalize(trimmed);
+        await worldAccess.RequireRoleAsync(worldId, WorldRole.Author);
+        string normalized = UniqueNameNormalizer.Normalize(name.Trim());
         return await context.Entries.AnyAsync(e =>
             e.WorldId == worldId &&
             e.EntryTypeId == entryTypeId &&
@@ -254,18 +253,5 @@ public class EntryService : IEntryService
 
         return context.Entries.Where(entry => context.WorldMembers.Any(member =>
             member.WorldId == entry.WorldId && member.UserId == userId && member.Role >= WorldRole.Author));
-    }
-
-    private async Task<int> GetDefaultWorldIdAsync()
-    {
-        string userId = currentUser.GetRequiredUserId();
-        int? worldId = await context.WorldMembers
-            .Where(member => member.UserId == userId && member.Role >= WorldRole.Author)
-            .OrderByDescending(member => member.World.OwnerId == userId)
-            .ThenBy(member => member.WorldId)
-            .Select(member => (int?)member.WorldId)
-            .FirstOrDefaultAsync();
-
-        return worldId ?? throw new ForbiddenException("You do not have permission to create entries in a world.");
     }
 }

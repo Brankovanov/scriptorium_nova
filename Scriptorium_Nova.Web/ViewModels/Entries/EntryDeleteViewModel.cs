@@ -10,5 +10,9 @@ public class EntryDeleteViewModel
 
     public string EntryTypeName { get; set; } = null!;
 
+    public int WorldId { get; set; }
+
+    public string WorldName { get; set; } = null!;
+
     public int NotesCount { get; set; }
 }

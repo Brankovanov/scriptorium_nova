@@ -45,7 +45,7 @@ public sealed class EntryServiceTests : IDisposable
     };
 
     private static EntryService CreateService(ApplicationDbContext context) =>
-        new(context, TestData.CurrentUser(UserId));
+        new(context, TestData.CurrentUser(UserId), new WorldAccessService(context, TestData.CurrentUser(UserId)));
 
     private EntryType AddType(ApplicationDbContext context, string name = "Faction")
     {
@@ -158,11 +158,12 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        _ = AddWorkspace(context);
+        World world = AddWorkspace(context);
         EntryService service = CreateService(context);
 
         int id = await service.CreateAsync(new EntryFormViewModel
         {
+            WorldId = world.Id,
             Name = "  New Entry  ",
             Summary = "  A summary  ",
             Details = "  Details  ",
@@ -181,11 +182,12 @@ public sealed class EntryServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
-        _ = AddWorkspace(context);
+        World world = AddWorkspace(context);
         EntryService service = CreateService(context);
 
         int id = await service.CreateAsync(new EntryFormViewModel
         {
+            WorldId = world.Id,
             Name = "No Details",
             Summary = "A summary",
             Details = "   ",
@@ -209,6 +211,7 @@ public sealed class EntryServiceTests : IDisposable
         EntryService service = CreateService(context);
         bool edited = await service.EditAsync(entry.Id, new EntryFormViewModel
         {
+            WorldId = world.Id,
             Name = "  New  ",
             Summary = "  New summary  ",
             Details = "   ",
@@ -298,9 +301,9 @@ public sealed class EntryServiceTests : IDisposable
 
         EntryService service = CreateService(context);
 
-        Assert.True(await service.NameExistsInTypeAsync("  UNIQUE NAME  ", faction.Id));
-        Assert.False(await service.NameExistsInTypeAsync("unique name", faction.Id, entry.Id));
-        Assert.False(await service.NameExistsInTypeAsync("Missing", faction.Id));
+        Assert.True(await service.NameExistsInTypeAsync("  UNIQUE NAME  ", faction.Id, world.Id));
+        Assert.False(await service.NameExistsInTypeAsync("unique name", faction.Id, world.Id, entry.Id));
+        Assert.False(await service.NameExistsInTypeAsync("Missing", faction.Id, world.Id));
     }
 
     [Fact]
@@ -340,7 +343,7 @@ public sealed class EntryServiceTests : IDisposable
         const string readerId = "reader-user";
         TestData.AddUser(context, readerId);
         TestData.AddMember(context, world.Id, readerId, WorldRole.Reader);
-        EntryService service = new(context, TestData.CurrentUser(readerId));
+        EntryService service = new(context, TestData.CurrentUser(readerId), new WorldAccessService(context, TestData.CurrentUser(readerId)));
 
         Assert.NotNull(await service.GetDetailsAsync(entry.Id));
         Assert.Null(await service.GetForEditAsync(entry.Id));
@@ -353,6 +356,7 @@ public sealed class EntryServiceTests : IDisposable
         await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.ForbiddenException>(() =>
             service.CreateAsync(new EntryFormViewModel
             {
+                WorldId = world.Id,
                 Name = "Another Entry",
                 Summary = "A valid summary",
                 EntryTypeId = type.Id

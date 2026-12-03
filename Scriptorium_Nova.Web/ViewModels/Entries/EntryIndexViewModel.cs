@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
+using Scriptorium_Nova.Web.ViewModels.Worlds;
 
 namespace Scriptorium_Nova.Web.ViewModels.Entries;
 
@@ -13,6 +14,10 @@ public class EntryIndexViewModel
     public string? SearchTerm { get; set; }
 
     public int? EntryTypeId { get; set; }
+
+    public int? WorldId { get; set; }
+
+    public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 
     public EntrySortOrder Sort { get; set; } = EntrySortOrder.Name;
 
@@ -29,6 +34,11 @@ public class EntryIndexViewModel
         if (EntryTypeId.HasValue)
         {
             values["entryTypeId"] = EntryTypeId.Value.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (WorldId.HasValue)
+        {
+            values["worldId"] = WorldId.Value.ToString(CultureInfo.InvariantCulture);
         }
 
         if (Sort != EntrySortOrder.Name)

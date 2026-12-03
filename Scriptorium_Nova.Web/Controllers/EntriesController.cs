@@ -2,6 +2,7 @@
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Microsoft.AspNetCore.Authorization;
+using Scriptorium_Nova.Web.Common;
 
 namespace Scriptorium_Nova.Web.Controllers;
 
@@ -10,11 +11,13 @@ public class EntriesController : Controller
 {
     private readonly IEntryService entryService;
     private readonly IEntryTypeService entryTypeService;
+    private readonly IWorldService worldService;
 
-    public EntriesController(IEntryService entryService, IEntryTypeService entryTypeService)
+    public EntriesController(IEntryService entryService, IEntryTypeService entryTypeService, IWorldService worldService)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
+        this.worldService = worldService;
     }
 
     [HttpGet]
@@ -26,6 +29,8 @@ public class EntriesController : Controller
             EntryTypes = await entryTypeService.GetAllAsync(),
             SearchTerm = query.SearchTerm,
             EntryTypeId = query.EntryTypeId,
+            WorldId = query.WorldId,
+            Worlds = await worldService.GetMineAsync(),
             Sort = query.Sort
         };
 
@@ -46,12 +51,10 @@ public class EntriesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(int? worldId = null)
     {
-        EntryFormViewModel model = new EntryFormViewModel
-        {
-            EntryTypes = await entryTypeService.GetAllAsync()
-        };
+        EntryFormViewModel model = new EntryFormViewModel { WorldId = worldId ?? 0 };
+        await PopulateFormAsync(model);
 
         return View(model);
     }
@@ -60,21 +63,23 @@ public class EntriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(EntryFormViewModel model)
     {
+        await PopulateFormAsync(model);
+        ValidateWorld(model);
+
         if (ModelState.IsValid)
         {
             if (!await entryTypeService.ExistsAsync(model.EntryTypeId))
             {
                 ModelState.AddModelError(nameof(model.EntryTypeId), "The selected type does not exist.");
             }
-            else if (await entryService.NameExistsInTypeAsync(model.Name, model.EntryTypeId))
+            else if (await entryService.NameExistsInTypeAsync(model.Name, model.EntryTypeId, model.WorldId))
             {
-                ModelState.AddModelError(nameof(model.Name), "An entry with this name already exists in the selected type.");
+                ModelState.AddModelError(nameof(model.Name), "An entry with this name already exists in the selected world and type.");
             }
         }
 
         if (!ModelState.IsValid)
         {
-            model.EntryTypes = await entryTypeService.GetAllAsync();
             return View(model);
         }
 
@@ -93,7 +98,7 @@ public class EntriesController : Controller
             return NotFound();
         }
 
-        model.EntryTypes = await entryTypeService.GetAllAsync();
+        await PopulateFormAsync(model);
 
         return View(model);
     }
@@ -102,21 +107,23 @@ public class EntriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, EntryFormViewModel model)
     {
+        await PopulateFormAsync(model);
+        ValidateWorld(model);
+
         if (ModelState.IsValid)
         {
             if (!await entryTypeService.ExistsAsync(model.EntryTypeId))
             {
                 ModelState.AddModelError(nameof(model.EntryTypeId), "The selected type does not exist.");
             }
-            else if (await entryService.NameExistsInTypeAsync(model.Name, model.EntryTypeId, id))
+            else if (await entryService.NameExistsInTypeAsync(model.Name, model.EntryTypeId, model.WorldId, id))
             {
-                ModelState.AddModelError(nameof(model.Name), "An entry with this name already exists in the selected type.");
+                ModelState.AddModelError(nameof(model.Name), "An entry with this name already exists in the selected world and type.");
             }
         }
 
         if (!ModelState.IsValid)
         {
-            model.EntryTypes = await entryTypeService.GetAllAsync();
             return View(model);
         }
 
@@ -155,5 +162,21 @@ public class EntriesController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task PopulateFormAsync(EntryFormViewModel model)
+    {
+        model.EntryTypes = await entryTypeService.GetAllAsync();
+        model.Worlds = (await worldService.GetMineAsync())
+            .Where(world => world.Role >= WorldRole.Author)
+            .ToList();
+    }
+
+    private void ValidateWorld(EntryFormViewModel model)
+    {
+        if (!model.Worlds.Any(world => world.Id == model.WorldId))
+        {
+            ModelState.AddModelError(nameof(model.WorldId), "Please select a world you can write in.");
+        }
     }
 }

@@ -75,6 +75,8 @@ public class EntryTypeService : IEntryTypeService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = entryType.Name,
+                WorldId = e.WorldId,
+                WorldName = e.World.Name,
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();

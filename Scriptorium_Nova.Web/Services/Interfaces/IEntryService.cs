@@ -21,5 +21,5 @@ public interface IEntryService
 
     Task<IEnumerable<EntryListItemViewModel>> GetRecentAsync(int count);
 
-    Task<bool> NameExistsInTypeAsync(string name, int entryTypeId, int? excludeEntryId = null);
+    Task<bool> NameExistsInTypeAsync(string name, int entryTypeId, int worldId, int? excludeEntryId = null);
 }

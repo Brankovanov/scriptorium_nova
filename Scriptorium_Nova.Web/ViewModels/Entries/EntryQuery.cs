@@ -8,6 +8,8 @@ public class EntryQuery
 
 	public int? EntryTypeId { get; set; }
 
+	public int? WorldId { get; set; }
+
 	public EntrySortOrder Sort { get; set; } = EntrySortOrder.Name;
 
 	public int Page { get; set; } = 1;

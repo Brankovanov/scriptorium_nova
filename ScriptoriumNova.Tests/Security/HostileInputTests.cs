@@ -23,11 +23,12 @@ public sealed class HostileInputTests : IDisposable
 	public async Task CreateAsync_StoresHostileTextExactlyAsTyped(string payload)
 	{
 		await using ApplicationDbContext context = factory.CreateContext();
-		TestData.AddUserWithWorld(context, UserId);
-		EntryService service = new(context, TestData.CurrentUser(UserId));
+		World world = TestData.AddUserWithWorld(context, UserId);
+		EntryService service = new(context, TestData.CurrentUser(UserId), new WorldAccessService(context, TestData.CurrentUser(UserId)));
 
 		int id = await service.CreateAsync(new EntryFormViewModel
 		{
+			WorldId = world.Id,
 			Name = $"Evil {payload}",
 			Summary = $"Summary {payload}",
 			Details = $"Details {payload}",
