@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Scriptorium_Nova.Web.Data.Models;
 
 namespace Scriptorium_Nova.Web.Data.Seeding;
@@ -14,6 +16,14 @@ public static class DatabaseSeeder
 
     public static async Task SeedAsync(IServiceProvider services)
     {
+        IHostEnvironment environment = services.GetRequiredService<IHostEnvironment>();
+        IConfiguration configuration = services.GetRequiredService<IConfiguration>();
+
+        if (!environment.IsDevelopment() || !configuration.GetValue<bool>("Seed:DemoUsers"))
+        {
+            return;
+        }
+
         ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
 
         if (await context.Entries.AnyAsync())
@@ -42,6 +52,7 @@ public static class DatabaseSeeder
             new Entry
             {
                 Name = "The Ashen Court",
+                NameNormalized = "THE ASHEN COURT",
                 Summary = "A secretive council that rules the northern marches from the shadows.",
                 Details = "Founded after the collapse of the old kingdom, the Court trades in debts and favours rather than armies.",
                 EntryTypeId = FactionTypeId,
@@ -54,12 +65,14 @@ public static class DatabaseSeeder
             new Entry
             {
                 Name = "Salt Wardens",
+                NameNormalized = "SALT WARDENS",
                 Summary = "Coastal guild that controls every harbour toll on the western shore.",
                 EntryTypeId = FactionTypeId
             },
             new Entry
             {
                 Name = "Hollow Spire",
+                NameNormalized = "HOLLOW SPIRE",
                 Summary = "A broken tower on the cliffs where the old maps say the sky was anchored.",
                 Details = "Visible from three days away. Locals refuse to climb past the third landing.",
                 EntryTypeId = LocationTypeId,
@@ -71,12 +84,14 @@ public static class DatabaseSeeder
             new Entry
             {
                 Name = "Port Vael",
+                NameNormalized = "PORT VAEL",
                 Summary = "Crowded harbour city where every faction keeps a quiet embassy.",
                 EntryTypeId = LocationTypeId
             },
             new Entry
             {
                 Name = "Maren Duskwell",
+                NameNormalized = "MAREN DUSKWELL",
                 Summary = "A disgraced cartographer who knows where the Spire's missing floors went.",
                 Details = "Maren sells copies of her maps to anyone, and never tells the same lie twice.",
                 EntryTypeId = CharacterTypeId,
@@ -90,12 +105,14 @@ public static class DatabaseSeeder
             new Entry
             {
                 Name = "Captain Orrin Vale",
+                NameNormalized = "CAPTAIN ORRIN VALE",
                 Summary = "Veteran Salt Warden captain with a quiet grudge against the Court.",
                 EntryTypeId = CharacterTypeId
             },
             new Entry
             {
                 Name = "The Lantern of Thessaly",
+                NameNormalized = "THE LANTERN OF THESSALY",
                 Summary = "A brass lantern that shows the last place its holder felt safe.",
                 Details = "Its light is cold and does not cast shadows. Three known owners, all of whom disappeared.",
                 EntryTypeId = ArtifactTypeId
@@ -103,6 +120,7 @@ public static class DatabaseSeeder
             new Entry
             {
                 Name = "The Night of Open Doors",
+                NameNormalized = "THE NIGHT OF OPEN DOORS",
                 Summary = "The single night when every gate in Port Vael was found unlocked.",
                 Details = "No theft was reported. The cause was never found.",
                 EntryTypeId = EventTypeId,

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Data;
+using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
@@ -40,10 +41,19 @@ public class NoteService : INoteService
 
     public async Task AddAsync(NoteFormViewModel model)
     {
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+            await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
         Entry? entry = await GetWritableEntries().FirstOrDefaultAsync(e => e.Id == model.EntryId);
         if (entry == null)
         {
             throw new NotFoundException($"Entry {model.EntryId} not found.");
+        }
+
+        int noteCount = await context.Notes.CountAsync(n => n.EntryId == model.EntryId);
+        if (noteCount >= EntityValidation.Note.MaxNotesPerEntry)
+        {
+            throw new NoteLimitExceededException(EntityValidation.Note.MaxNotesPerEntry);
         }
 
         Note note = new Note
@@ -56,6 +66,7 @@ public class NoteService : INoteService
 
         await context.Notes.AddAsync(note);
         await context.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     public async Task<int?> DeleteAsync(int id)

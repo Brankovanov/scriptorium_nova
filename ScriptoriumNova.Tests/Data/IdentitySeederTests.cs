@@ -3,6 +3,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
@@ -25,7 +27,11 @@ public sealed class IdentitySeederTests : IDisposable
 
     public void Dispose() => connection.Dispose();
 
-    private ServiceProvider BuildServices(string? email, string? password, bool demoUsers = false)
+    private ServiceProvider BuildServices(
+        string? email,
+        string? password,
+        bool demoUsers = false,
+        string environmentName = "Production")
     {
         Dictionary<string, string?> settings = new();
 
@@ -51,6 +57,7 @@ public sealed class IdentitySeederTests : IDisposable
         ServiceCollection services = new();
         services.AddLogging();
         services.AddSingleton(configuration);
+        services.AddSingleton<IHostEnvironment>(new TestHostEnvironment(environmentName));
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
         services
             .AddIdentityCore<ApplicationUser>()
@@ -63,6 +70,19 @@ public sealed class IdentitySeederTests : IDisposable
         scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.EnsureCreated();
 
         return provider;
+    }
+
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public TestHostEnvironment(string environmentName)
+        {
+            EnvironmentName = environmentName;
+        }
+
+        public string EnvironmentName { get; set; }
+        public string ApplicationName { get; set; } = "ScriptoriumNova.Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private static async Task SeedAsync(ServiceProvider provider)
@@ -175,7 +195,8 @@ public sealed class IdentitySeederTests : IDisposable
     [Fact]
     public async Task SeedAsync_DemoUsersEnabled_CreatesDemoOwner()
     {
-        await using ServiceProvider provider = BuildServices(null, null, demoUsers: true);
+        await using ServiceProvider provider = BuildServices(
+            null, null, demoUsers: true, environmentName: Environments.Development);
 
         await SeedAsync(provider);
 
@@ -183,6 +204,20 @@ public sealed class IdentitySeederTests : IDisposable
         UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
         Assert.NotNull(await users.FindByEmailAsync(IdentitySeeder.DemoOwnerEmail));
+    }
+
+    [Fact]
+    public async Task SeedAsync_DemoUsersEnabledOutsideDevelopment_CreatesNoDemoOwner()
+    {
+        await using ServiceProvider provider = BuildServices(
+            null, null, demoUsers: true, environmentName: Environments.Production);
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        Assert.Null(await users.FindByEmailAsync(IdentitySeeder.DemoOwnerEmail));
     }
 
     [Fact]

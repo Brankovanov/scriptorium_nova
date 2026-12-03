@@ -27,7 +27,7 @@ public class EntryConfiguration : IEntityTypeConfiguration<Entry>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder
-            .HasIndex(e => new { e.WorldId, e.EntryTypeId, e.Name })
+            .HasIndex(e => new { e.WorldId, e.EntryTypeId, e.NameNormalized })
             .IsUnique();
     }
 }

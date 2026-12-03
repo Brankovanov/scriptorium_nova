@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Data.Seeding;
@@ -14,14 +17,36 @@ public sealed class DatabaseSeederTests : IDisposable
 
     public void Dispose() => factory.Dispose();
 
+    private sealed class TestHostEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Development;
+        public string ApplicationName { get; set; } = "ScriptoriumNova.Tests";
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    private static ServiceProvider BuildServices(ApplicationDbContext context)
+    {
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Seed:DemoUsers"] = "true"
+            })
+            .Build();
+
+        ServiceCollection services = new();
+        services.AddSingleton(context);
+        services.AddSingleton(configuration);
+        services.AddSingleton<IHostEnvironment>(new TestHostEnvironment());
+        return services.BuildServiceProvider();
+    }
+
     [Fact]
     public async Task SeedAsync_AssociatesSampleEntriesAndNotesWithWorldOwner_AndIsIdempotent()
     {
         await using ApplicationDbContext context = factory.CreateContext();
         var world = TestData.AddUserWithWorld(context, UserId);
-        ServiceCollection services = new();
-        services.AddSingleton(context);
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildServices(context);
 
         await DatabaseSeeder.SeedAsync(provider);
         await DatabaseSeeder.SeedAsync(provider);
@@ -60,9 +85,7 @@ public sealed class DatabaseSeederTests : IDisposable
         }
 
         await using ApplicationDbContext context = factory.CreateContext();
-        ServiceCollection services = new();
-        services.AddSingleton(context);
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildServices(context);
 
         await DatabaseSeeder.SeedAsync(provider);
 

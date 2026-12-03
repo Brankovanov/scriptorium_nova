@@ -129,9 +129,11 @@ public class EntryService : IEntryService
 
     public async Task<int> CreateAsync(EntryFormViewModel model)
     {
+        string name = model.Name.Trim();
         Entry entry = new Entry
         {
-            Name = model.Name.Trim(),
+            Name = name,
+            NameNormalized = UniqueNameNormalizer.Normalize(name),
             Summary = model.Summary.Trim(),
             Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim(),
             EntryTypeId = model.EntryTypeId,
@@ -155,6 +157,7 @@ public class EntryService : IEntryService
         }
 
         entry.Name = model.Name.Trim();
+        entry.NameNormalized = UniqueNameNormalizer.Normalize(entry.Name);
         entry.Summary = model.Summary.Trim();
         entry.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         entry.EntryTypeId = model.EntryTypeId;
@@ -221,10 +224,11 @@ public class EntryService : IEntryService
             worldId = await GetDefaultWorldIdAsync();
         }
 
+        string normalized = UniqueNameNormalizer.Normalize(trimmed);
         return await context.Entries.AnyAsync(e =>
             e.WorldId == worldId &&
             e.EntryTypeId == entryTypeId &&
-            e.Name == trimmed &&
+            e.NameNormalized == normalized &&
             (excludeEntryId == null || e.Id != excludeEntryId));
     }
 

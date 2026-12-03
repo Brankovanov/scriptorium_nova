@@ -5,6 +5,8 @@ namespace Scriptorium_Nova.Web.Data.Models;
 
 public class EntryType
 {
+    private string name = null!;
+
     public EntryType()
     {
         Entries = new HashSet<Entry>();
@@ -18,7 +20,19 @@ public class EntryType
         EntityValidation.EntryType.NameMaxLength,
         MinimumLength = EntityValidation.EntryType.NameMinLength,
         ErrorMessage = "Name must be between {2} and {1} characters.")]
-    public string Name { get; set; } = null!;
+    public string Name
+    {
+        get => this.name;
+        set
+        {
+            this.name = value;
+            this.NameNormalized = UniqueNameNormalizer.Normalize(value);
+        }
+    }
+
+    [Required]
+    [StringLength(EntityValidation.EntryType.NameMaxLength)]
+    public string NameNormalized { get; set; } = null!;
 
     [StringLength(
         EntityValidation.EntryType.DescriptionMaxLength,

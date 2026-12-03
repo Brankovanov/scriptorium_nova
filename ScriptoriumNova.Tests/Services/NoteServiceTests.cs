@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
@@ -73,6 +75,36 @@ public sealed class NoteServiceTests : IDisposable
         Assert.Equal("Important", note.Title);
         Assert.Equal("Note text", note.Text);
         Assert.Equal(entry.Id, note.EntryId);
+    }
+
+    [Fact]
+    public async Task AddAsync_RejectsMoreThanMaximumNotes()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        Entry entry = await AddEntryAsync(context);
+
+        context.Notes.AddRange(Enumerable.Range(1, EntityValidation.Note.MaxNotesPerEntry)
+            .Select(index => new Note
+            {
+                Title = $"Note {index}",
+                Text = "Text",
+                EntryId = entry.Id,
+                AuthorId = UserId
+            }));
+        await context.SaveChangesAsync();
+
+        NoteService service = CreateService(context);
+
+        NoteLimitExceededException exception = await Assert.ThrowsAsync<NoteLimitExceededException>(() =>
+            service.AddAsync(new NoteFormViewModel
+            {
+                EntryId = entry.Id,
+                Title = "Extra",
+                Text = "This note exceeds the limit"
+            }));
+
+        Assert.Contains(EntityValidation.Note.MaxNotesPerEntry.ToString(), exception.Message);
+        Assert.Equal(EntityValidation.Note.MaxNotesPerEntry, await context.Notes.CountAsync(n => n.EntryId == entry.Id));
     }
 
     [Fact]

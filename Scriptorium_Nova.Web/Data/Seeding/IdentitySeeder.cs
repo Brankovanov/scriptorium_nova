@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 
@@ -24,6 +25,7 @@ public static class IdentitySeeder
         UserManager<ApplicationUser> userManager =
             services.GetRequiredService<UserManager<ApplicationUser>>();
         IConfiguration configuration = services.GetRequiredService<IConfiguration>();
+        IHostEnvironment environment = services.GetRequiredService<IHostEnvironment>();
         ILogger logger = services.GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(IdentitySeeder));
         ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
@@ -31,7 +33,7 @@ public static class IdentitySeeder
         await EnsureRolesAsync(roleManager);
         await EnsureAdminAsync(userManager, configuration, logger);
 
-        if (configuration.GetValue<bool>(DemoUsersKey))
+        if (environment.IsDevelopment() && configuration.GetValue<bool>(DemoUsersKey))
         {
             await EnsureUserAsync(
                 userManager, DemoOwnerEmail, DemoPassword, DemoOwnerDisplayName, RoleNames.User);

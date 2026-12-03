@@ -66,6 +66,7 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 		context.EntryTypes.Add(new EntryType
 		{
 			Name = name,
+			NameNormalized = UniqueNameNormalizer.Normalize(name),
 			Description = NormalizeOptional(model.Description)
 		});
 
@@ -89,6 +90,7 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 		}
 
 		type.Name = name;
+		type.NameNormalized = UniqueNameNormalizer.Normalize(name);
 		type.Description = NormalizeOptional(model.Description);
 
 		await context.SaveChangesAsync();
@@ -136,10 +138,10 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 
 	private Task<bool> NameTakenAsync(string name, int? excludedId)
 	{
-		string normalized = name.ToLower();
+		string normalized = UniqueNameNormalizer.Normalize(name);
 
 		return context.EntryTypes.AnyAsync(t =>
-			t.Name.ToLower() == normalized && (excludedId == null || t.Id != excludedId));
+			t.NameNormalized == normalized && (excludedId == null || t.Id != excludedId));
 	}
 
 	private static string? NormalizeOptional(string? value) =>

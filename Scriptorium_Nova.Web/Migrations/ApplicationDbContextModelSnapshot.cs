@@ -259,6 +259,11 @@ namespace Scriptorium_Nova.Web.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -273,7 +278,7 @@ namespace Scriptorium_Nova.Web.Migrations
 
                     b.HasIndex("EntryTypeId");
 
-                    b.HasIndex("WorldId", "EntryTypeId", "Name")
+                    b.HasIndex("WorldId", "EntryTypeId", "NameNormalized")
                         .IsUnique();
 
                     b.ToTable("Entries");
@@ -296,9 +301,14 @@ namespace Scriptorium_Nova.Web.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("NameNormalized")
                         .IsUnique();
 
                     b.ToTable("EntryTypes");
@@ -307,27 +317,32 @@ namespace Scriptorium_Nova.Web.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "Faction"
+                            Name = "Faction",
+                            NameNormalized = "FACTION"
                         },
                         new
                         {
                             Id = 2,
-                            Name = "Location"
+                            Name = "Location",
+                            NameNormalized = "LOCATION"
                         },
                         new
                         {
                             Id = 3,
-                            Name = "Character"
+                            Name = "Character",
+                            NameNormalized = "CHARACTER"
                         },
                         new
                         {
                             Id = 4,
-                            Name = "Artifact"
+                            Name = "Artifact",
+                            NameNormalized = "ARTIFACT"
                         },
                         new
                         {
                             Id = 5,
-                            Name = "Event"
+                            Name = "Event",
+                            NameNormalized = "EVENT"
                         });
                 });
 

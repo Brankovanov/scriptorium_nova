@@ -6,6 +6,8 @@ namespace Scriptorium_Nova.Web.Data.Models;
 
 public class Entry : AuditableEntity
 {
+    private string name = null!;
+
     public Entry()
     {
         Notes = new HashSet<Note>();
@@ -19,7 +21,19 @@ public class Entry : AuditableEntity
         EntityValidation.Entry.NameMaxLength,
         MinimumLength = EntityValidation.Entry.NameMinLength,
         ErrorMessage = "Name must be between {2} and {1} characters.")]
-    public string Name { get; set; } = null!;
+    public string Name
+    {
+        get => this.name;
+        set
+        {
+            this.name = value;
+            this.NameNormalized = UniqueNameNormalizer.Normalize(value);
+        }
+    }
+
+    [Required]
+    [StringLength(EntityValidation.Entry.NameMaxLength)]
+    public string NameNormalized { get; set; } = null!;
 
     [Required]
     [StringLength(

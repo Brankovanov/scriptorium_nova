@@ -298,8 +298,8 @@ public sealed class EntryServiceTests : IDisposable
 
         EntryService service = CreateService(context);
 
-        Assert.True(await service.NameExistsInTypeAsync("  Unique Name  ", faction.Id));
-        Assert.False(await service.NameExistsInTypeAsync("Unique Name", faction.Id, entry.Id));
+        Assert.True(await service.NameExistsInTypeAsync("  UNIQUE NAME  ", faction.Id));
+        Assert.False(await service.NameExistsInTypeAsync("unique name", faction.Id, entry.Id));
         Assert.False(await service.NameExistsInTypeAsync("Missing", faction.Id));
     }
 

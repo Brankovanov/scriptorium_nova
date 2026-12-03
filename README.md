@@ -74,7 +74,7 @@ ScriptoriumNova.Tests/
   Infrastructure/  In-memory SQLite test database and Identity test host
 ```
 
-- **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
+- **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
 - **Services and dependency injection:** entry, entry-type, note, world-access and world services are registered with `AddScoped`. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
@@ -83,7 +83,8 @@ ScriptoriumNova.Tests/
   - Data annotations with shared length limits from the `EntityValidation` constants class
   - A custom `MustContainLetter` attribute with server-side and client-side validation
   - Service-layer checks for selected entry types, per-world/type entry-name uniqueness, and a maximum of 20 notes per entry
-  - A unique database index on `(WorldId, EntryTypeId, Name)`
+  - A unique database index on `(WorldId, EntryTypeId, NameNormalized)`
+  - The note limit is enforced by the note service before saving
 
 ## Data model
 

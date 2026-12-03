@@ -29,6 +29,12 @@ public class DomainExceptionFilter : IExceptionFilter
                 context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
                 context.ExceptionHandled = true;
                 break;
+
+            case DomainException ex:
+                _logger.LogInformation("Bad request: {Message}", ex.Message);
+                context.Result = new BadRequestObjectResult(ex.Message);
+                context.ExceptionHandled = true;
+                break;
         }
     }
 }
