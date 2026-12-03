@@ -21,7 +21,17 @@ public static class DatabaseSeeder
             return;
         }
 
-        World? world = await context.Worlds.OrderBy(world => world.Id).FirstOrDefaultAsync();
+        string? demoOwnerId = await context.Users
+             .Where(user => user.Email == IdentitySeeder.DemoOwnerEmail)
+             .Select(user => user.Id)
+             .FirstOrDefaultAsync();
+
+        // Prefer the demo owner's world; fall back to the lowest-id world.
+        World? world = await context.Worlds
+            .OrderByDescending(world => world.OwnerId == demoOwnerId)
+            .ThenBy(world => world.Id)
+            .FirstOrDefaultAsync();
+
         if (world == null)
         {
             return;

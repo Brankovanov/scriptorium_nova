@@ -34,4 +34,38 @@ public sealed class DatabaseSeederTests : IDisposable
             Assert.All(entry.Notes, note => Assert.Equal(UserId, note.AuthorId));
         });
     }
+
+    [Fact]
+    public async Task SeedAsync_PrefersTheDemoOwnersWorld()
+    {
+        using TestDbFactory factory = new();
+        int demoWorldId;
+
+        await using (ApplicationDbContext setup = factory.CreateContext())
+        {
+            TestData.AddUserWithWorld(setup, "someone-else", "First world");
+
+            ApplicationUser demoOwner = new()
+            {
+                Id = "demo-owner",
+                UserName = IdentitySeeder.DemoOwnerEmail,
+                Email = IdentitySeeder.DemoOwnerEmail,
+                DisplayName = "Demo Owner"
+            };
+            setup.Users.Add(demoOwner);
+            setup.SaveChanges();
+
+            demoWorldId = TestData.AddWorld(setup, demoOwner.Id, "Demo world").Id;
+        }
+
+        await using ApplicationDbContext context = factory.CreateContext();
+        ServiceCollection services = new();
+        services.AddSingleton(context);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+
+        await DatabaseSeeder.SeedAsync(provider);
+
+        Assert.True(await context.Entries.AnyAsync());
+        Assert.True(await context.Entries.AllAsync(entry => entry.WorldId == demoWorldId));
+    }
 }
