@@ -134,3 +134,23 @@ a {
     color: var(--codex-muted);
     border-top: 1px solid #e0d5bd;
 }
+
+/* Long or hostile text must never break the layout. */
+.card-title,
+.card-text,
+.table td,
+.lead,
+main h1,
+main h2 {
+    overflow-wrap: anywhere;
+}
+
+.pagination {
+    row-gap: 0.25rem;
+}
+
+@media (max-width: 575.98px) {
+    .hero .btn-lg {
+        width: 100%;
+    }
+}
