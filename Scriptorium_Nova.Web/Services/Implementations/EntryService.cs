@@ -20,34 +20,6 @@ public class EntryService : IEntryService
         this.currentUser = currentUser;
     }
 
-    public async Task<IEnumerable<EntryListItemViewModel>> GetAllAsync(string? searchTerm = null, int? entryTypeId = null)
-    {
-        IQueryable<Entry> query = GetAccessibleEntries().AsNoTracking();
-
-        if (!string.IsNullOrWhiteSpace(searchTerm))
-        {
-            string term = searchTerm.Trim().ToLower();
-            query = query.Where(e => e.Name.ToLower().Contains(term));
-        }
-
-        if (entryTypeId.HasValue)
-        {
-            query = query.Where(e => e.EntryTypeId == entryTypeId.Value);
-        }
-
-        return await query
-            .OrderBy(e => e.Name)
-            .Select(e => new EntryListItemViewModel
-            {
-                Id = e.Id,
-                Name = e.Name,
-                Summary = e.Summary,
-                EntryTypeName = e.EntryType.Name,
-                CreatedOn = e.CreatedOn
-            })
-            .ToListAsync();
-    }
-
     public async Task<PagedResult<EntryListItemViewModel>> GetPagedAsync(EntryQuery query)
     {
         IQueryable<Entry> entries = GetAccessibleEntries().AsNoTracking();

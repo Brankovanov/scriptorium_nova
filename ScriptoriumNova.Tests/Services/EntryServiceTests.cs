@@ -62,7 +62,7 @@ public sealed class EntryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetAllAsync_ReturnsAlphabeticalEntries()
+    public async Task GetPagedAsync_ReturnsAlphabeticalEntries()
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
@@ -73,14 +73,14 @@ public sealed class EntryServiceTests : IDisposable
         await context.SaveChangesAsync();
 
         EntryService service = CreateService(context);
-        var result = (await service.GetAllAsync()).ToList();
+        var result = (await service.GetPagedAsync(new EntryQuery())).Items.ToList();
 
         Assert.Equal(new[] { "Alpha", "Zephyr" }, result.Select(e => e.Name));
         Assert.All(result, entry => Assert.Equal(type.Name, entry.EntryTypeName));
     }
 
     [Fact]
-    public async Task GetAllAsync_FiltersBySearchTermAndType()
+    public async Task GetPagedAsync_FiltersBySearchTermAndType()
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType faction = AddType(context, "Faction");
@@ -93,7 +93,7 @@ public sealed class EntryServiceTests : IDisposable
         await context.SaveChangesAsync();
 
         EntryService service = CreateService(context);
-        var result = await service.GetAllAsync(" north ", faction.Id);
+        var result = (await service.GetPagedAsync(new EntryQuery { SearchTerm = " north ", EntryTypeId = faction.Id })).Items;
 
         Assert.Single(result);
         Assert.Equal("North Watch", result.Single().Name);
@@ -317,7 +317,7 @@ public sealed class EntryServiceTests : IDisposable
 
         EntryService service = CreateService(context);
 
-        Assert.Equal(new[] { "My Entry" }, (await service.GetAllAsync()).Select(entry => entry.Name));
+        Assert.Equal(new[] { "My Entry" }, (await service.GetPagedAsync(new EntryQuery())).Items.Select(entry => entry.Name));
         Assert.Null(await service.GetDetailsAsync(otherEntry.Id));
         Assert.False(await service.EditAsync(otherEntry.Id, new EntryFormViewModel
         {
