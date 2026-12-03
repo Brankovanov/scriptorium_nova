@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Scriptorium_Nova.Web.Data;
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Data.Seeding;
 using ScriptoriumNova.Tests.Infrastructure;
 
