@@ -1,0 +1,36 @@
+@model Scriptorium_Nova.Web.ViewModels.Shared.PagerViewModel
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Page navigation" class="mt-3">
+        <ul class="pagination justify-content-center flex-wrap">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : string.Empty)">
+                <a class="page-link" asp-controller="@Model.Controller" asp-action="@Model.Action"
+                   asp-all-route-data="@Model.RouteDataFor(Model.Page - 1)"
+                   aria-label="Previous page">Previous</a>
+            </li>
+
+            @foreach (int? number in Model.PageNumbers())
+            {
+                if (number is null)
+                {
+                    <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                }
+                else
+                {
+                    <li class="page-item @(number == Model.Page ? "active" : string.Empty)">
+                        <a class="page-link" asp-controller="@Model.Controller" asp-action="@Model.Action"
+                           asp-all-route-data="@Model.RouteDataFor(number.Value)"
+                           aria-current="@(number == Model.Page ? "page" : null)">@number</a>
+                    </li>
+                }
+            }
+
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : string.Empty)">
+                <a class="page-link" asp-controller="@Model.Controller" asp-action="@Model.Action"
+                   asp-all-route-data="@Model.RouteDataFor(Model.Page + 1)"
+                   aria-label="Next page">Next</a>
+            </li>
+        </ul>
+    </nav>
+}

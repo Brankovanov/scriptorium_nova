@@ -18,14 +18,15 @@ public class EntriesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? searchTerm, int? entryTypeId)
+    public async Task<IActionResult> Index([FromQuery] EntryQuery query)
     {
         EntryIndexViewModel model = new EntryIndexViewModel
         {
-            Entries = await entryService.GetAllAsync(searchTerm, entryTypeId),
+            Entries = await entryService.GetPagedAsync(query),
             EntryTypes = await entryTypeService.GetAllAsync(),
-            SearchTerm = searchTerm,
-            EntryTypeId = entryTypeId
+            SearchTerm = query.SearchTerm,
+            EntryTypeId = query.EntryTypeId,
+            Sort = query.Sort
         };
 
         return View(model);
