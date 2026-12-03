@@ -58,4 +58,23 @@ public class ViewSafetyTests
 
 		Assert.True(File.Exists(path), $"Missing status page view: {path}");
 	}
+
+	[Theory]
+	[InlineData("Views/Home/Index.cshtml", "HomeIndexViewModel")]
+	[InlineData("Views/Entries/Index.cshtml", "EntryIndexViewModel")]
+	[InlineData("Views/Entries/Create.cshtml", "EntryFormViewModel")]
+	[InlineData("Views/Entries/Edit.cshtml", "EntryFormViewModel")]
+	[InlineData("Views/Entries/Details.cshtml", "EntryDetailsViewModel")]
+	[InlineData("Views/EntryTypes/Index.cshtml", "IEnumerable<EntryTypeListItemViewModel>")]
+	[InlineData("Views/Worlds/Index.cshtml", "IEnumerable<WorldListItemViewModel>")]
+	public void View_DeclaresTheModelItsControllerPasses(string relativePath, string expectedModel)
+	{
+		string path = Path.Combine(
+			FindWebProjectDirectory(),
+			relativePath.Replace('/', Path.DirectorySeparatorChar));
+
+		string modelLine = File.ReadLines(path).First(line => line.Contains("@model", StringComparison.Ordinal));
+
+		Assert.EndsWith(expectedModel, modelLine.Trim());
+	}
 }
