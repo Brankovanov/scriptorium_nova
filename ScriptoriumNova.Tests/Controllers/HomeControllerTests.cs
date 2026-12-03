@@ -18,6 +18,7 @@ public class HomeControllerTests
     };
 
     [Theory]
+    [InlineData(400, "BadRequest")]
     [InlineData(404, "NotFound")]
     [InlineData(403, "Forbidden")]
     [InlineData(500, "Error")]

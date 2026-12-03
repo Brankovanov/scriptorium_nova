@@ -46,6 +46,7 @@ public class HomeController : Controller
     {
         return code switch
         {
+            StatusCodes.Status400BadRequest => View("BadRequest"),
             StatusCodes.Status404NotFound => View("NotFound"),
             StatusCodes.Status403Forbidden => View("Forbidden"),
             _ => View("Error", new ErrorViewModel
