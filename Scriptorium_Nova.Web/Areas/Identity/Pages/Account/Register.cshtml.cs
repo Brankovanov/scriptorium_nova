@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
-using Scriptorium_Nova.Web.Data.Seeding;
 
 namespace Scriptorium_Nova.Web.Areas.Identity.Pages.Account;
 
@@ -83,7 +82,6 @@ public class RegisterModel : PageModel
         world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });
         context.Worlds.Add(world);
         await context.SaveChangesAsync();
-        await DatabaseSeeder.SeedAsync(HttpContext.RequestServices);
         await transaction.CommitAsync();
 
         await signInManager.SignInAsync(user, isPersistent: false);
