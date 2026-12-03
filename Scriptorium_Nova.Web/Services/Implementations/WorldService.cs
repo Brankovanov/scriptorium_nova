@@ -4,6 +4,7 @@ using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
+using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.Worlds;
 
 namespace Scriptorium_Nova.Web.Services.Implementations;
@@ -84,6 +85,24 @@ public class WorldService : IWorldService
             })
             .FirstOrDefaultAsync()
             ?? throw new NotFoundException(NotFoundMessage(worldId));
+
+        model.Entries = await context.Entries
+            .AsNoTracking()
+            .Where(e => e.WorldId == worldId)
+            .OrderBy(e => e.Name)
+            .ThenBy(e => e.Id)
+            .Take(Paging.DefaultPageSize)
+            .Select(e => new EntryListItemViewModel
+            {
+                Id = e.Id,
+                Name = e.Name,
+                Summary = e.Summary,
+                EntryTypeName = e.EntryType.Name,
+                WorldId = e.WorldId,
+                WorldName = e.World.Name,
+                CreatedOn = e.CreatedOn
+            })
+            .ToListAsync();
 
         model.Role = role;
         model.CanManage = role == WorldRole.Owner;

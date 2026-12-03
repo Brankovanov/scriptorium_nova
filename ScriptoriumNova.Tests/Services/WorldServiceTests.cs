@@ -89,6 +89,35 @@ public sealed class WorldServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetDetailsAsync_ShowsBoundedWorldContentsAndFullCount()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        World world = TestData.AddUserWithWorld(context, "owner", "Visible world");
+        World other = TestData.AddWorld(context, "owner", "Other world");
+        for (int i = 0; i < Paging.DefaultPageSize + 2; i++)
+        {
+            TestData.AddEntry(context, world.Id, "owner", $"Entry {i:D2}");
+        }
+        TestData.AddEntry(context, other.Id, "owner", "Not in this world");
+        TestData.AddUser(context, "reader");
+        TestData.AddMember(context, world.Id, "reader", WorldRole.Reader);
+
+        WorldDetailsViewModel result = await CreateService(context, "reader").GetDetailsAsync(world.Id);
+
+        Assert.Equal(Paging.DefaultPageSize + 2, result.EntryCount);
+        Assert.Equal(Paging.DefaultPageSize, result.Entries.Count());
+        Assert.Equal("Entry 00", result.Entries.First().Name);
+        Assert.All(result.Entries, entry =>
+        {
+            Assert.Equal(world.Id, entry.WorldId);
+            Assert.Equal(world.Name, entry.WorldName);
+            Assert.NotEmpty(entry.EntryTypeName);
+        });
+        Assert.Equal(WorldRole.Reader, result.Role);
+        Assert.False(result.CanManage);
+    }
+
+    [Fact]
     public async Task EditAsync_Reader_ThrowsForbidden()
     {
         int worldId;

@@ -1,4 +1,5 @@
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.ViewModels.Entries;
 
 namespace Scriptorium_Nova.Web.ViewModels.Worlds;
 
@@ -21,4 +22,6 @@ public class WorldDetailsViewModel
     public int EntryCount { get; set; }
 
     public int MemberCount { get; set; }
+
+    public IEnumerable<EntryListItemViewModel> Entries { get; set; } = new List<EntryListItemViewModel>();
 }
