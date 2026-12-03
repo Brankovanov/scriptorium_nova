@@ -6,40 +6,40 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 ## Features
 
-- Browse all entries as cards, search them by name and filter them by type
+- Browse entries as cards with **search by name, filter by type, sorting and pagination** (6 per page, filters kept while paging)
 - Create, view, edit and delete entries (full CRUD)
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
-- Home page with entry counts per type and the most recently added entries
+- Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
 - ASP.NET Core Identity registration, login, logout and account lockout
-- A private world for each account, with world membership roles controlling entry and note access
+- A private world for each account, with world roles controlling entry and note access
+- An **Administration area** for the Administrator role: users, entry types and worlds
 - Audit timestamps for entries, notes and worlds
-- Friendly error, 404 and 403 pages
+- Friendly 400, 403, 404 and error pages
 - Responsive layout that works on phone screens
 - Client-side and server-side validation with friendly error messages
 
-Entry and note services enforce membership and role checks, and authenticated MVC controllers also use `[Authorize]`. Readers can view; Authors and Owners can create, edit and delete. New entries are assigned to the user's first writable world (preferring their owned world); there is not yet an active-world switcher, and entry/note routes and service methods do not yet take an explicit `worldId`.
+## Roles and access
 
-## Advanced plan status (30 Nov 2026)
+- **Global roles:** `User` (assigned at registration) and `Administrator`.
+- **World roles:** `Owner`, `Author` and `Reader`, stored per world. Readers can view; Authors and Owners can create, edit and delete.
+- Private controllers use `[Authorize]`. Services also check membership and role, so a non-member of a world gets a 404, and a member without enough rights gets a 403.
+- New entries are created in the signed-in user's first owned world. There is no active-world switcher yet.
 
-Audited on branch `advanced_main`. Status reflects repository code and history, not planned work.
+## Administration area
 
-| Plan area | Status | Verified state / remaining work |
-|---|---|---|
-| Baseline counts | Met | 6 application entity types, 5 MVC controllers and 26 MVC views. Identity is Razor Pages; there is no MVC Admin area yet. |
-| Stage 1: identity and worlds | Partial | Identity registration, roles, world/member models, world CRUD, membership checks, UTC audit fields, migrations, and SQLite service tests exist. Still needed: world-scoped entry/note routes and explicit `worldId` service parameters, a world switcher, and full Stage 1 verification. |
-| Stage 2: roles, comments, Admin | Partial | Reader/Author/Owner access checks exist in services, including 404 for non-members and 403 for insufficient roles. Member management, comments, and the MVC Admin area/tools are not implemented. |
-| Stage 3: relationships, tags, search, paging | Not started | Status, relationships, tags, query model, pagination, and dashboard described in the plan are absent. Current entry search is name-only and unpaged. |
-| Stage 4: content safety and hardening | Partial | Central domain-exception filtering, 403/404/500 handling, validation attribute, database constraints, and seed data exist. Markdown sanitization/cross-links, concurrency handling, hostile-input tests, and a distinct 400 page are outstanding. |
-| Stage 5: tests, docs, submission | In progress | Release build succeeds with zero warnings; all 66 tests pass. Coverage percentage, controller/helper test breadth, browser/device checks, clean-clone verification, screenshots/video, and final submission checks are not yet verified. |
-| Git history requirement | Partial | There are 39 commits beyond the merge-base with `main`, across 5 distinct dates. The 30-commit target is met, but the 7-day target is short by 2 dates. Keep commit dates honest. |
-| Growth roadmap and bonuses | Not started | No publishing/API, SignalR, Azure deployment, or demo video has been verified. |
+Available at `/Admin` to users in the `Administrator` role (an "Admin" link appears in the navbar):
 
-The immediate baseline gaps are explicit world scoping, the remaining Stage 2 surfaces, then the Stage 3 requirements. The roadmap after Stage 5 remains deferred. No coverage report or browser/clean-clone run was performed for this status update.
+- **Dashboard:** counts of users, worlds, entries and entry types.
+- **Users:** lock and unlock accounts, grant or remove the Administrator role. An administrator cannot lock themselves or remove their own role.
+- **Entry types:** create, edit and delete types. Names are unique (case-insensitive), and a type that has entries cannot be deleted.
+- **Worlds:** list all worlds and delete them. A user's only world cannot be deleted.
+
+Role and lock changes take effect for signed-in users within about a minute.
 
 ## Technologies
 
-- .NET 10 (`net10.0`) with the pinned .NET SDK 11.0.100, ASP.NET Core MVC and Razor Pages
+- .NET 10 (`net10.0`), ASP.NET Core MVC and Razor Pages
 - Entity Framework Core 10 (code first, migrations) with SQL Server
 - ASP.NET Core Identity, including custom `ApplicationUser`, `User` and `Administrator` roles
 - xUnit, NSubstitute and SQLite-backed test infrastructure
@@ -53,28 +53,32 @@ The solution is one web project, organized by responsibility:
 
 ```
 Scriptorium_Nova.Web/
-  Areas/Identity/  Registration and ASP.NET Core Identity Razor Pages (not an MVC area)
-  Common/          Validation constants, role names and exception/filter helpers
+  Areas/Admin/     MVC Administration area (controllers and views)
+  Areas/Identity/  Registration, login and ASP.NET Core Identity Razor Pages (not an MVC area)
+  Common/          Validation constants, role names, paging types, service result and exception filter
   Controllers/     Home, Entries, EntryTypes, Notes, Worlds
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
-  Services/        Service interfaces and implementations
+  Services/        Service interfaces and implementations (including the admin services)
   ViewModels/      View models, grouped by feature
   Views/           Razor views and shared partials
 
 ScriptoriumNova.Tests/
-  Controllers/     Controller behavior tests
-  Data/            Identity, audit and database seeding tests
+  Common/          Paging helper tests
+  Controllers/     Controller and authorization tests
+  Data/            Identity, audit and seeding tests
   Filters/         Exception filter tests
-  Services/        Entry, entry-type and note service tests
-  Infrastructure/  Reusable in-memory SQLite test database
+  Security/        View encoding guard and hostile-input tests
+  Services/        Entry, entry-type, note, world and admin service tests
+  ViewModels/      Pager and index view model tests
+  Infrastructure/  In-memory SQLite test database and Identity test host
 ```
 
 - **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
 - **Services and dependency injection:** entry, entry-type, note, world-access and world services are registered with `AddScoped`. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
-- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict), and there is no entry-type management screen yet.
+- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). Administrators can manage entry types in the Administration area.
 - **Validation:**
   - Data annotations with shared length limits from the `EntityValidation` constants class
   - A custom `MustContainLetter` attribute with server-side and client-side validation
@@ -85,7 +89,7 @@ ScriptoriumNova.Tests/
 
 ### Prerequisites
 
-- [.NET SDK 11.0.100](https://dotnet.microsoft.com/download) as pinned by `global.json` (the application itself targets .NET 10)
+- [.NET SDK 10 or newer](https://dotnet.microsoft.com/download) (`global.json` pins 10.0.100 and rolls forward to a newer SDK)
 - SQL Server LocalDB (installed with the Visual Studio ".NET desktop" or "ASP.NET and web development" workloads), or any other SQL Server instance
 - The EF Core command-line tool:
 
@@ -122,7 +126,7 @@ ScriptoriumNova.Tests/
 
 5. Open the address printed in the console. With the default launch profile it is `http://localhost:5137` (or `https://localhost:7041` when you use the `https` profile).
 
-The application also applies pending migrations and fills the database with sample data on startup, so step 3 is a safe way to create the database in advance rather than a requirement.
+The application applies pending migrations on startup, so step 3 is a safe way to create the database in advance rather than a requirement. In Development, demo data is added only when `Seed:DemoUsers` is true; see [Seed data and demo accounts](#seed-data-and-demo-accounts).
 
 ## Configuration
 
@@ -155,11 +159,22 @@ dotnet user-secrets set "Seed:AdminPassword" "A-strong-admin-password-123"
 
 The password must satisfy the configured Identity rules: at least 8 characters, including a digit and both lowercase and uppercase characters. The seeded account receives both roles and is marked as email-confirmed. Restart the application after adding or changing these values. Administrator credentials should be kept in user-secrets or a deployment secret store, never in `appsettings.json` or source control.
 
-## Seed data
+## Seed data and demo accounts
 
 - **Entry types** (added by the migration): Faction, Location, Character, Artifact and Event.
-- **Entries and notes:** on the first run, when the Entries table is empty, a seeder adds a set of sample entries spread across all five types, and a few of them also get notes, so the details page is never empty on a fresh database. Once the table contains data, the seeder does nothing, so restarting the application never creates duplicates.
-- **Identity roles and optional administrator:** on every startup, `IdentitySeeder` ensures both roles exist and creates or updates the configured administrator membership.
+- **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets (see above).
+- **Personal worlds:** every account gets an owned world, created at registration, and by the seeder for existing accounts.
+- **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is created, and sample entries and notes are added to its world once, when no entries exist. This is a public demo credential and is never seeded outside Development.
+- New accounts you register start with an empty world.
+
+## Security
+
+- Global antiforgery validation on every POST; a failed token shows the 400 page.
+- Only view models are bound; no entity binding.
+- Razor encodes all output, and a test fails the build if any view uses `Html.Raw`. Hostile text such as `<script>` is stored as typed and displayed as text.
+- Entity Framework Core only, no raw SQL.
+- Identity password policy and lockout (5 attempts, 10 minutes). Secrets live in user-secrets.
+- Authorization is enforced in services as well as on controllers.
 
 ## Testing
 
@@ -177,6 +192,5 @@ Tests use the `ScriptoriumNova.Tests` project and an in-memory SQLite database f
 
 - Explicit active-world selection and world-member invitation/management screens
 - Parent and child relations between entries
-- Paging on the entries list
 - Images and rich text for entries
 - Many-to-many tags
