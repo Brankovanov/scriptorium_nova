@@ -13,13 +13,19 @@ public sealed class AdminEntryTypeServiceTests : IDisposable
 {
 	private readonly TestDbFactory factory = new();
 
+	public AdminEntryTypeServiceTests()
+	{
+		using ApplicationDbContext context = factory.CreateContext();
+		TestData.AddUserWithWorld(context, "admin");
+	}
+
 	public void Dispose() => factory.Dispose();
 
 	private static AdminEntryTypeService CreateService(ApplicationDbContext context, bool isAdministrator = true) =>
 		new(context, TestData.CurrentUser("admin", isAdministrator));
 
 	private static AdminEntryTypeFormViewModel Form(string name, string? description = null) =>
-		new() { Name = name, Description = description };
+		new() { WorldId = 1, Name = name, Description = description };
 
 	[Fact]
 	public async Task CreateAsync_AddsTheType()
@@ -104,8 +110,8 @@ public sealed class AdminEntryTypeServiceTests : IDisposable
 	{
 		using (ApplicationDbContext setup = factory.CreateContext())
 		{
-			World world = TestData.AddUserWithWorld(setup, "owner");
-			TestData.AddEntry(setup, world.Id, "owner", entryTypeId: 1);
+			World world = setup.Worlds.Single(world => world.OwnerId == "admin");
+			TestData.AddEntry(setup, world.Id, "admin");
 		}
 
 		await using ApplicationDbContext context = factory.CreateContext();
@@ -118,21 +124,22 @@ public sealed class AdminEntryTypeServiceTests : IDisposable
 	}
 
 	[Fact]
-	public async Task GetAllAsync_CountsEntriesAcrossAllWorlds()
+	public async Task GetAllAsync_CountsEntriesSeparatelyInOwnedWorlds()
 	{
 		using (ApplicationDbContext setup = factory.CreateContext())
 		{
-			World a = TestData.AddUserWithWorld(setup, "a");
-			World b = TestData.AddUserWithWorld(setup, "b");
-			TestData.AddEntry(setup, a.Id, "a", entryTypeId: 1);
-			TestData.AddEntry(setup, b.Id, "b", entryTypeId: 1);
+			World a = setup.Worlds.Single(world => world.OwnerId == "admin");
+			World b = TestData.AddWorld(setup, "admin", "Second world");
+			TestData.AddEntry(setup, a.Id, "admin");
+			TestData.AddEntry(setup, b.Id, "admin");
 		}
 
 		await using ApplicationDbContext context = factory.CreateContext();
 
 		List<AdminEntryTypeListItemViewModel> list = (await CreateService(context).GetAllAsync()).ToList();
 
-		Assert.Equal(2, list.Single(t => t.Name == "Faction").EntriesCount);
-		Assert.Equal(0, list.Single(t => t.Name == "Event").EntriesCount);
+		Assert.Equal(2, list.Count(t => t.Name == "Faction"));
+		Assert.All(list.Where(t => t.Name == "Faction"), type => Assert.Equal(1, type.EntriesCount));
+		Assert.All(list.Where(t => t.Name == "Event"), type => Assert.Equal(0, type.EntriesCount));
 	}
 }

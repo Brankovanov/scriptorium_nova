@@ -38,7 +38,7 @@ Available at `/Admin` to users in the `Administrator` role (an "Admin" link appe
 
 - **Dashboard:** counts of users, worlds, entries and entry types.
 - **Users:** lock and unlock accounts, grant or remove the Administrator role. An administrator cannot lock themselves or remove their own role.
-- **Entry types:** create, edit and delete types. Names are unique (case-insensitive), and a type that has entries cannot be deleted.
+- **Entry types:** the transitional Administration pages list and manage types only in worlds owned by the signed-in administrator. Create requires an explicit owned world; editing cannot move a type. Names are unique within each world (case-insensitive), and a type that has entries cannot be deleted. Dedicated management pages for all world owners are the next implementation checkpoint.
 - **Worlds:** list all worlds and delete them. A user's only world cannot be deleted.
 
 Role and lock changes take effect for signed-in users within about a minute.
@@ -86,7 +86,7 @@ ScriptoriumNova.Tests/
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
 - **Services and dependency injection:** entry, entry-type, note, world-access, world and navigation services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
-- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). Administrators can manage entry types in the Administration area.
+- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). Administrators can currently manage entry types in their own worlds through the Administration area; administrator status alone does not permit changes to someone else's world types.
 - **Validation:**
   - Data annotations with shared length limits from the `EntityValidation` constants class
   - A custom `MustContainLetter` attribute with server-side and client-side validation

@@ -116,10 +116,17 @@ public class AdminEntryTypesControllerTests
 
 	public AdminEntryTypesControllerTests()
 	{
-		controller = new Scriptorium_Nova.Web.Areas.Admin.Controllers.EntryTypesController(service).WithTempData();
+		var worlds = Substitute.For<IWorldService>();
+		worlds.GetMineAsync().Returns(new[]
+		{
+			new Scriptorium_Nova.Web.ViewModels.Worlds.WorldListItemViewModel { Id = 1, Name = "World", Role = Scriptorium_Nova.Web.Common.WorldRole.Owner }
+		});
+		service.GetForEditAsync(Arg.Any<int>()).Returns(call =>
+			new AdminEntryTypeFormViewModel { Id = call.Arg<int>(), WorldId = 1, Name = "Spell" });
+		controller = new Scriptorium_Nova.Web.Areas.Admin.Controllers.EntryTypesController(service, worlds).WithTempData();
 	}
 
-	private static AdminEntryTypeFormViewModel Form() => new() { Name = "Spell", Description = "Magic." };
+	private static AdminEntryTypeFormViewModel Form() => new() { WorldId = 1, Name = "Spell", Description = "Magic." };
 
 	[Fact]
 	public async Task Create_InvalidModel_ReturnsTheFormWithoutSaving()
@@ -153,6 +160,21 @@ public class AdminEntryTypesControllerTests
 
 		Assert.Equal("Index", Assert.IsType<RedirectToActionResult>(result).ActionName);
 		Assert.NotNull(controller.TempData["Success"]);
+	}
+
+	[Fact]
+	public async Task Edit_InvalidModel_PreservesTheActualWorldAndReadonlyForm()
+	{
+		controller.ModelState.AddModelError("Name", "Please enter a name.");
+		var model = Form();
+		model.WorldId = 99;
+
+		var result = Assert.IsType<ViewResult>(await controller.Edit(2, model));
+		var returned = Assert.IsType<AdminEntryTypeFormViewModel>(result.Model);
+		Assert.Equal(2, returned.Id);
+		Assert.Equal(1, returned.WorldId);
+		Assert.Single(returned.Worlds);
+		await service.DidNotReceive().EditAsync(Arg.Any<int>(), Arg.Any<AdminEntryTypeFormViewModel>());
 	}
 
 	[Fact]

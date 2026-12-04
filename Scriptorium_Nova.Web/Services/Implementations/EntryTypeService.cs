@@ -21,7 +21,7 @@ public class EntryTypeService : IEntryTypeService
 
     public async Task<IEnumerable<EntryTypeSelectViewModel>> GetAllAsync()
     {
-        return await context.EntryTypes
+        return await GetAccessibleTypes()
             .AsNoTracking()
             .OrderBy(t => t.Name)
             .Select(t => new EntryTypeSelectViewModel
@@ -34,12 +34,12 @@ public class EntryTypeService : IEntryTypeService
 
     public async Task<bool> ExistsAsync(int id)
     {
-        return await context.EntryTypes.AnyAsync(t => t.Id == id);
+        return await GetAccessibleTypes().AnyAsync(t => t.Id == id);
     }
 
     public async Task<IEnumerable<EntryTypeListItemViewModel>> GetAllWithCountAsync()
     {
-        return await context.EntryTypes
+        return await GetAccessibleTypes()
             .AsNoTracking()
             .OrderBy(t => t.Name)
             .Select(t => new EntryTypeListItemViewModel
@@ -55,7 +55,7 @@ public class EntryTypeService : IEntryTypeService
 
     public async Task<EntryTypeDetailsViewModel?> GetDetailsAsync(int id)
     {
-        var entryType = await context.EntryTypes
+        var entryType = await GetAccessibleTypes()
             .AsNoTracking()
             .Where(t => t.Id == id)
             .Select(t => new { t.Id, t.Name, t.Description })
@@ -94,6 +94,9 @@ public class EntryTypeService : IEntryTypeService
             Entries = entries
         };
     }
+
+    private IQueryable<EntryType> GetAccessibleTypes() => context.EntryTypes.Where(type =>
+        context.WorldMembers.Any(member => member.WorldId == type.WorldId && member.UserId == currentUser.UserId));
 
     private IQueryable<Entry> GetAccessibleEntries()
     {

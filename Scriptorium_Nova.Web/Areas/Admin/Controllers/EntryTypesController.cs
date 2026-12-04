@@ -8,10 +8,12 @@ namespace Scriptorium_Nova.Web.Areas.Admin.Controllers;
 public class EntryTypesController : AdminController
 {
 	private readonly IAdminEntryTypeService entryTypeService;
+	private readonly IWorldService worldService;
 
-	public EntryTypesController(IAdminEntryTypeService entryTypeService)
+	public EntryTypesController(IAdminEntryTypeService entryTypeService, IWorldService worldService)
 	{
 		this.entryTypeService = entryTypeService;
+		this.worldService = worldService;
 	}
 
 	[HttpGet]
@@ -21,14 +23,21 @@ public class EntryTypesController : AdminController
 	}
 
 	[HttpGet]
-	public IActionResult Create()
+	public async Task<IActionResult> Create()
 	{
-		return View(new AdminEntryTypeFormViewModel());
+		var model = new AdminEntryTypeFormViewModel();
+		await PopulateWorldsAsync(model);
+		return View(model);
 	}
 
 	[HttpPost]
 	public async Task<IActionResult> Create(AdminEntryTypeFormViewModel model)
 	{
+		await PopulateWorldsAsync(model);
+		if (!model.Worlds.Any(world => world.Id == model.WorldId))
+		{
+			ModelState.AddModelError(nameof(model.WorldId), "Please select a world you own.");
+		}
 		if (!ModelState.IsValid)
 		{
 			return View(model);
@@ -50,12 +59,19 @@ public class EntryTypesController : AdminController
 	[HttpGet]
 	public async Task<IActionResult> Edit(int id)
 	{
-		return View(await entryTypeService.GetForEditAsync(id));
+		var model = await entryTypeService.GetForEditAsync(id);
+		await PopulateWorldsAsync(model);
+		return View(model);
 	}
 
 	[HttpPost]
 	public async Task<IActionResult> Edit(int id, AdminEntryTypeFormViewModel model)
 	{
+		var existing = await entryTypeService.GetForEditAsync(id);
+		model.Id = id;
+		model.WorldId = existing.WorldId;
+		ModelState.Remove(nameof(model.WorldId));
+		await PopulateWorldsAsync(model);
 		if (!ModelState.IsValid)
 		{
 			return View(model);
@@ -73,6 +89,9 @@ public class EntryTypesController : AdminController
 
 		return RedirectToAction(nameof(Index));
 	}
+
+	private async Task PopulateWorldsAsync(AdminEntryTypeFormViewModel model) =>
+		model.Worlds = (await worldService.GetMineAsync()).Where(world => world.Role == WorldRole.Owner).ToList();
 
 	[HttpGet]
 	public async Task<IActionResult> Delete(int id)

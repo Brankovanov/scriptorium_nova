@@ -99,7 +99,7 @@ public sealed class EntryPermissionTests : IDisposable
 
         Assert.Equal(3, paged.TotalCount);
         Assert.Equal(3, recent.Count);
-        Assert.Equal(3, type!.Entries.Count());
+        Assert.Single(type!.Entries);
         Assert.All(paged.Items.Concat(recent).Concat(type.Entries), entry =>
         {
             Assert.NotEqual(hidden.Id, entry.WorldId);
@@ -122,7 +122,7 @@ public sealed class EntryPermissionTests : IDisposable
         Assert.Empty((await service.GetPagedAsync(new EntryQuery())).Items);
         Assert.Empty(await service.GetRecentAsync(6));
         Assert.Null(await service.GetDetailsAsync(entry.Id));
-        Assert.Empty((await new EntryTypeService(context, user).GetDetailsAsync(entry.EntryTypeId))!.Entries);
+        Assert.Null(await new EntryTypeService(context, user).GetDetailsAsync(entry.EntryTypeId));
         await Assert.ThrowsAsync<NotFoundException>(() =>
             new WorldService(context, user, new WorldAccessService(context, user)).GetDetailsAsync(world.Id));
     }

@@ -3,6 +3,18 @@
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
 <div class="mb-3">
+    <label asp-for="WorldId" class="form-label">World</label>
+    <select asp-for="WorldId" class="form-select" asp-items="@(new SelectList(Model.Worlds, "Id", "Name"))" disabled="@(Model.Id > 0)">
+        <option value="0">-- Select a world --</option>
+    </select>
+    @if (Model.Id > 0)
+    {
+        <input asp-for="WorldId" type="hidden" />
+    }
+    <span asp-validation-for="WorldId" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
     <label asp-for="Name" class="form-label"></label>
     <input asp-for="Name" class="form-control" />
     <span asp-validation-for="Name" class="text-danger"></span>

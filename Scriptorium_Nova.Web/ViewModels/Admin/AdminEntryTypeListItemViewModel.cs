@@ -8,5 +8,7 @@ public class AdminEntryTypeListItemViewModel
 
 	public string? Description { get; set; }
 
+	public string WorldName { get; set; } = null!;
+
 	public int EntriesCount { get; set; }
 }

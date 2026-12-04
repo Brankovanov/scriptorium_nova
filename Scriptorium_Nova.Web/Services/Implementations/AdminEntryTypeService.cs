@@ -22,14 +22,15 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 	{
 		EnsureAdministrator();
 
-		return await context.EntryTypes
+		return await OwnedTypes()
 			.AsNoTracking()
-			.OrderBy(t => t.Name)
+			.OrderBy(t => t.World.Name).ThenBy(t => t.Name)
 			.Select(t => new AdminEntryTypeListItemViewModel
 			{
 				Id = t.Id,
 				Name = t.Name,
 				Description = t.Description,
+				WorldName = t.World.Name,
 				EntriesCount = t.Entries.Count
 			})
 			.ToListAsync();
@@ -39,13 +40,14 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 	{
 		EnsureAdministrator();
 
-		return await context.EntryTypes
+		return await OwnedTypes()
 			.AsNoTracking()
 			.Where(t => t.Id == id)
 			.Select(t => new AdminEntryTypeFormViewModel
 			{
 				Id = t.Id,
 				Name = t.Name,
+				WorldId = t.WorldId,
 				Description = t.Description
 			})
 			.FirstOrDefaultAsync()
@@ -56,9 +58,14 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 	{
 		EnsureAdministrator();
 
+		if (!await context.Worlds.AnyAsync(world => world.Id == model.WorldId && world.OwnerId == CurrentUserId))
+		{
+			throw new ForbiddenException("Only the world owner can manage its entry types.");
+		}
+
 		string name = model.Name.Trim();
 
-		if (await NameTakenAsync(name, excludedId: null))
+		if (await NameTakenAsync(name, model.WorldId, excludedId: null))
 		{
 			return ServiceResult.Failure($"An entry type named '{name}' already exists.");
 		}
@@ -67,6 +74,7 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 		{
 			Name = name,
 			NameNormalized = UniqueNameNormalizer.Normalize(name),
+			WorldId = model.WorldId,
 			Description = NormalizeOptional(model.Description)
 		});
 
@@ -79,12 +87,12 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 	{
 		EnsureAdministrator();
 
-		EntryType type = await context.EntryTypes.FindAsync(id)
+		EntryType type = await OwnedTypes().SingleOrDefaultAsync(type => type.Id == id)
 			?? throw new NotFoundException($"Entry type {id} was not found.");
 
 		string name = model.Name.Trim();
 
-		if (await NameTakenAsync(name, excludedId: id))
+		if (await NameTakenAsync(name, type.WorldId, excludedId: id))
 		{
 			return ServiceResult.Failure($"An entry type named '{name}' already exists.");
 		}
@@ -102,7 +110,7 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 	{
 		EnsureAdministrator();
 
-		return await context.EntryTypes
+		return await OwnedTypes()
 			.AsNoTracking()
 			.Where(t => t.Id == id)
 			.Select(t => new AdminEntryTypeDeleteViewModel
@@ -119,7 +127,7 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 	{
 		EnsureAdministrator();
 
-		EntryType type = await context.EntryTypes.FindAsync(id)
+		EntryType type = await OwnedTypes().SingleOrDefaultAsync(type => type.Id == id)
 			?? throw new NotFoundException($"Entry type {id} was not found.");
 
 		int usage = await context.Entries.CountAsync(e => e.EntryTypeId == id);
@@ -136,12 +144,14 @@ public class AdminEntryTypeService : AdminServiceBase, IAdminEntryTypeService
 		return ServiceResult.Success();
 	}
 
-	private Task<bool> NameTakenAsync(string name, int? excludedId)
+	private IQueryable<EntryType> OwnedTypes() => context.EntryTypes.Where(type => type.World.OwnerId == CurrentUserId);
+
+	private Task<bool> NameTakenAsync(string name, int worldId, int? excludedId)
 	{
 		string normalized = UniqueNameNormalizer.Normalize(name);
 
 		return context.EntryTypes.AnyAsync(t =>
-			t.NameNormalized == normalized && (excludedId == null || t.Id != excludedId));
+			t.WorldId == worldId && t.NameNormalized == normalized && (excludedId == null || t.Id != excludedId));
 	}
 
 	private static string? NormalizeOptional(string? value) =>
