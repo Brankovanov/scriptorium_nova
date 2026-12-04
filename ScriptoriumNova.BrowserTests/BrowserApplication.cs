@@ -63,9 +63,16 @@ public sealed class BrowserApplication : IAsyncLifetime
             }
             throw new TimeoutException($"Test server did not become ready: {LogText()}");
         }
-        catch
+        catch (Exception initializationError)
         {
-            await DisposeAsync();
+            try
+            {
+                await DisposeAsync();
+            }
+            catch (Exception cleanupError)
+            {
+                throw new AggregateException("Browser test initialization and cleanup both failed.", initializationError, cleanupError);
+            }
             throw;
         }
     }
@@ -97,9 +104,9 @@ public sealed class BrowserApplication : IAsyncLifetime
         lock (logs) logs.Add(line);
     }
 
-    private string LogText()
+    public string LogText()
     {
-        lock (logs) return string.Join(Environment.NewLine, logs.TakeLast(30));
+        lock (logs) return string.Join(Environment.NewLine, logs.TakeLast(100));
     }
 
     private static string FindRoot()

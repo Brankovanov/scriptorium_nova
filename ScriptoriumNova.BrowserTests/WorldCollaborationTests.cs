@@ -1,11 +1,18 @@
 using Microsoft.Playwright;
+using Xunit.Abstractions;
 
 namespace ScriptoriumNova.BrowserTests;
 
 public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
 {
     private readonly BrowserApplication app;
-    public WorldCollaborationTests(BrowserApplication app) => this.app = app;
+    private readonly ITestOutputHelper output;
+
+    public WorldCollaborationTests(BrowserApplication app, ITestOutputHelper output)
+    {
+        this.app = app;
+        this.output = output;
+    }
 
     [Fact]
     public async Task UsersCanCollaborateWithEnforcedWorldRoles()
@@ -115,6 +122,7 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
         }
         catch
         {
+            output.WriteLine("Recent test-server logs:\n{0}", app.LogText());
             string results = Path.Combine(app.Root, "TestResults", "browser");
             Directory.CreateDirectory(results);
             await ownerContext.Tracing.StopAsync(new() { Path = Path.Combine(results, "owner-trace.zip") });
