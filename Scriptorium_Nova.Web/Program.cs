@@ -91,6 +91,7 @@ builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<IWorldAccessService, WorldAccessService>();
 builder.Services.AddScoped<IWorldService, WorldService>();
 builder.Services.AddScoped<IWorldNavigationService, WorldNavigationService>();
+builder.Services.AddScoped<IWorldMembershipService, WorldMembershipService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IWorldEntryTypeService, WorldEntryTypeService>();
