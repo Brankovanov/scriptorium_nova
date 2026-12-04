@@ -3,7 +3,7 @@ using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
-using Scriptorium_Nova.Web.ViewModels.Admin;
+using Scriptorium_Nova.Web.ViewModels.EntryTypes;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using ScriptoriumNova.Tests.Infrastructure;
 
@@ -21,19 +21,20 @@ public sealed class WorldEntryTypeIsolationTests : IDisposable
         await using var context = factory.CreateContext();
         World first = TestData.AddUserWithWorld(context, "owner");
         World second = TestData.AddWorld(context, "owner", "Second world");
-        var service = new AdminEntryTypeService(context, TestData.CurrentUser("owner", isAdministrator: true));
+        var owner = TestData.CurrentUser("owner");
+        var service = new WorldEntryTypeService(context, owner, new WorldAccessService(context, owner));
         EntryType firstFaction = first.EntryTypes.Single(type => type.Name == "Faction");
         EntryType secondFaction = second.EntryTypes.Single(type => type.Name == "Faction");
 
-        Assert.True((await service.EditAsync(firstFaction.Id,
-            new AdminEntryTypeFormViewModel { WorldId = second.Id, Name = "Guild" })).Succeeded);
+        Assert.True((await service.EditAsync(first.Id, firstFaction.Id,
+            new EntryTypeFormViewModel { WorldId = second.Id, Name = "Guild" })).Succeeded);
         Assert.Equal(first.Id, firstFaction.WorldId);
         Assert.Equal("Faction", secondFaction.Name);
-        Assert.True((await service.CreateAsync(new AdminEntryTypeFormViewModel
-            { WorldId = first.Id, Name = "Spell" })).Succeeded);
-        Assert.True((await service.CreateAsync(new AdminEntryTypeFormViewModel
+        Assert.True((await service.CreateAsync(first.Id, new EntryTypeFormViewModel
             { WorldId = second.Id, Name = "Spell" })).Succeeded);
-        Assert.True((await service.DeleteAsync(first.EntryTypes.Single(type => type.Name == "Event").Id)).Succeeded);
+        Assert.True((await service.CreateAsync(second.Id, new EntryTypeFormViewModel
+            { Name = "Spell" })).Succeeded);
+        Assert.True((await service.DeleteAsync(first.Id, first.EntryTypes.Single(type => type.Name == "Event").Id)).Succeeded);
         Assert.True(await context.EntryTypes.AnyAsync(type => type.WorldId == second.Id && type.Name == "Event"));
         Assert.False(await context.EntryTypes.AnyAsync(type => type.WorldId == first.Id && type.Name == "Event"));
     }
@@ -99,15 +100,15 @@ public sealed class WorldEntryTypeIsolationTests : IDisposable
         World world = TestData.AddUserWithWorld(context, "owner");
         TestData.AddUser(context, "admin");
         var user = TestData.CurrentUser("admin", isAdministrator: true);
-        var admin = new AdminEntryTypeService(context, user);
+        var admin = new WorldEntryTypeService(context, user, new WorldAccessService(context, user));
         int typeId = world.EntryTypes.Single(type => type.Name == "Faction").Id;
 
-        Assert.Empty(await admin.GetAllAsync());
-        await Assert.ThrowsAsync<ForbiddenException>(() => admin.CreateAsync(
-            new AdminEntryTypeFormViewModel { WorldId = world.Id, Name = "Spell" }));
-        await Assert.ThrowsAsync<NotFoundException>(() => admin.EditAsync(typeId,
-            new AdminEntryTypeFormViewModel { WorldId = world.Id, Name = "Guild" }));
-        await Assert.ThrowsAsync<NotFoundException>(() => admin.DeleteAsync(typeId));
+        await Assert.ThrowsAsync<NotFoundException>(() => admin.GetAllAsync(world.Id));
+        await Assert.ThrowsAsync<NotFoundException>(() => admin.CreateAsync(world.Id,
+            new EntryTypeFormViewModel { Name = "Spell" }));
+        await Assert.ThrowsAsync<NotFoundException>(() => admin.EditAsync(world.Id, typeId,
+            new EntryTypeFormViewModel { Name = "Guild" }));
+        await Assert.ThrowsAsync<NotFoundException>(() => admin.DeleteAsync(world.Id, typeId));
         var readable = new EntryTypeService(context, user);
         Assert.Empty(await readable.GetAllAsync());
         Assert.Empty(await readable.GetAllWithCountAsync());
