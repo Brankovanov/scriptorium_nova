@@ -7,4 +7,5 @@ public interface IProfileService
 {
     Task<ProfileViewModel> GetAsync();
     Task<ServiceResult> UpdateDisplayNameAsync(string displayName);
+    Task<ServiceResult> ChangePasswordAsync(string currentPassword, string newPassword);
 }

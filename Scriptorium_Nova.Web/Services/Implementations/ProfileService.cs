@@ -46,6 +46,19 @@ public class ProfileService : IProfileService
             : ServiceResult.Failure(string.Join("; ", result.Errors.Select(error => error.Description)));
     }
 
+    public async Task<ServiceResult> ChangePasswordAsync(string currentPassword, string newPassword)
+    {
+        ApplicationUser user = await RequireUserAsync();
+        if (string.IsNullOrEmpty(currentPassword) || string.IsNullOrEmpty(newPassword) || newPassword.Length > 100)
+        {
+            return ServiceResult.Failure("Enter your current password and a new password of at most 100 characters.");
+        }
+
+        IdentityResult result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
+        return result.Succeeded ? ServiceResult.Success()
+            : ServiceResult.Failure(string.Join("; ", result.Errors.Select(error => error.Description)));
+    }
+
     private async Task<ApplicationUser> RequireUserAsync() =>
         await users.FindByIdAsync(currentUser.GetRequiredUserId())
         ?? throw new NotFoundException("Your account was not found.");

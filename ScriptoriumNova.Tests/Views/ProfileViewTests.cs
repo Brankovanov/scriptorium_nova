@@ -41,6 +41,22 @@ public sealed class ProfileViewTests : IAsyncLifetime
         Assert.DoesNotContain("<script>", html);
         Assert.DoesNotContain("name=\"Email\"", html);
         Assert.DoesNotContain("name=\"Roles\"", html);
+        Assert.Contains("href=\"/Profile/Password\"", html);
+    }
+
+    [Fact]
+    public async Task PasswordForm_UsesProtectedRouteAndPasswordInputsWithoutEchoingSecrets()
+    {
+        var errors = new ModelStateDictionary();
+        errors.AddModelError(string.Empty, "Incorrect current password");
+        string html = await renderer.RenderAsync("/Views/Profile/ChangePassword.cshtml", new ChangePasswordViewModel(), errors,
+            controllerName: "Profile", actionName: "ChangePassword");
+        Assert.Contains("action=\"/Profile/Password\"", html);
+        Assert.Contains("__RequestVerificationToken", html);
+        Assert.Contains("Incorrect current password", html);
+        Assert.Contains("autocomplete=\"current-password\"", html);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(html, "type=\"password\"").Count);
+        Assert.Contains("href=\"/Profile\"", html);
     }
 
     [Theory]

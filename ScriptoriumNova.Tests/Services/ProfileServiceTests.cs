@@ -1,6 +1,12 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NSubstitute;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
@@ -116,5 +122,85 @@ public sealed class ProfileServiceTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(result.Error));
         using IServiceScope verify = host.CreateScope();
         Assert.Equal("User me", (await Service(verify, "me").GetAsync()).DisplayName);
+    }
+
+    [Theory]
+    [InlineData("Wrong-Passw0rd!", "New-Passw0rd!", false)]
+    [InlineData("Test-Passw0rd!", "weak", false)]
+    [InlineData("Test-Passw0rd!", "lowercase123!", false)]
+    [InlineData("Test-Passw0rd!", "New-Passw0rd!", true)]
+    [InlineData("Test-Passw0rd!", " New-Passw0rd! ", true)]
+    public async Task PasswordChange_UsesIdentityPolicyAndChangesOnlyCurrentAccount(string current, string next, bool success)
+    {
+        string stamp;
+        using (IServiceScope scope = host.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            ApplicationUser me = await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "me", RoleNames.User);
+            ApplicationUser other = await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "other", RoleNames.User);
+            Assert.True((await users.AddPasswordAsync(me, "Test-Passw0rd!")).Succeeded);
+            Assert.True((await users.AddPasswordAsync(other, "Test-Passw0rd!")).Succeeded);
+            stamp = me.SecurityStamp!;
+            var result = await Service(scope, "me").ChangePasswordAsync(current, next);
+            Assert.Equal(success, result.Succeeded);
+            if (!success) Assert.False(string.IsNullOrWhiteSpace(result.Error));
+        }
+        using IServiceScope verify = host.CreateScope();
+        var verifyUsers = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser saved = (await verifyUsers.FindByIdAsync("me"))!;
+        Assert.True(await verifyUsers.CheckPasswordAsync(saved, success ? next : "Test-Passw0rd!"));
+        Assert.Equal(!success, await verifyUsers.CheckPasswordAsync(saved, "Test-Passw0rd!"));
+        Assert.Equal(success, stamp != saved.SecurityStamp);
+        Assert.Equal("me@test.local", saved.Email);
+        Assert.Equal("User me", saved.DisplayName);
+        Assert.True(await verifyUsers.CheckPasswordAsync((await verifyUsers.FindByIdAsync("other"))!, "Test-Passw0rd!"));
+    }
+
+    [Fact]
+    public async Task PasswordChange_MissingAndAnonymousAccountsAreRejected()
+    {
+        using IServiceScope scope = host.CreateScope();
+        await Assert.ThrowsAsync<NotFoundException>(() => Service(scope, "missing").ChangePasswordAsync("Old", "New"));
+        var anonymous = new ProfileService(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+            new CurrentUserService(new Microsoft.AspNetCore.Http.HttpContextAccessor()));
+        await Assert.ThrowsAsync<ForbiddenException>(() => anonymous.ChangePasswordAsync("Old", "New"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PasswordChange_RefreshPreservesPersistenceAndRejectsOldSession(bool persistent)
+    {
+        using IServiceScope scope = host.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser user = await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "me", RoleNames.User);
+        Assert.True((await users.AddPasswordAsync(user, "Test-Passw0rd!")).Succeeded);
+        var authentication = Substitute.For<IAuthenticationService>();
+        var httpServices = new ServiceCollection();
+        httpServices.AddSingleton(authentication);
+        using ServiceProvider httpProvider = httpServices.BuildServiceProvider();
+        var http = new DefaultHttpContext { RequestServices = httpProvider };
+        var accessor = new HttpContextAccessor { HttpContext = http };
+        var signIn = new SignInManager<ApplicationUser>(users, accessor,
+            scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>(),
+            Options.Create(new IdentityOptions()),
+            scope.ServiceProvider.GetRequiredService<ILogger<SignInManager<ApplicationUser>>>(),
+            Substitute.For<IAuthenticationSchemeProvider>(), new DefaultUserConfirmation<ApplicationUser>());
+        var oldPrincipal = await signIn.CreateUserPrincipalAsync(user);
+        http.User = oldPrincipal;
+        var properties = new AuthenticationProperties { IsPersistent = persistent };
+        authentication.AuthenticateAsync(http, IdentityConstants.ApplicationScheme).Returns(
+            AuthenticateResult.Success(new AuthenticationTicket(oldPrincipal, properties, IdentityConstants.ApplicationScheme)));
+        ClaimsPrincipal? refreshed = null;
+        AuthenticationProperties? refreshedProperties = null;
+        await authentication.SignInAsync(http, IdentityConstants.ApplicationScheme,
+            Arg.Do<ClaimsPrincipal>(principal => refreshed = principal),
+            Arg.Do<AuthenticationProperties>(value => refreshedProperties = value));
+        Assert.True((await Service(scope, "me").ChangePasswordAsync("Test-Passw0rd!", "New-Passw0rd!")).Succeeded);
+        await signIn.RefreshSignInAsync(user);
+        Assert.NotNull(refreshed);
+        Assert.Equal(persistent, refreshedProperties!.IsPersistent);
+        Assert.Null(await signIn.ValidateSecurityStampAsync(oldPrincipal));
+        Assert.NotNull(await signIn.ValidateSecurityStampAsync(refreshed));
     }
 }

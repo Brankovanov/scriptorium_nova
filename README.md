@@ -35,7 +35,9 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 ## User profile
 
-Signed-in users can open **My profile** from the navbar at `/Profile`. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Login email, verification status and global roles are read-only. The form cannot target another account or change its email, roles or password. Password changes and verified email changes are separate upcoming checkpoints.
+Signed-in users can open **My profile** from the navbar at `/Profile`. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Login email, verification status and global roles are read-only. Profile forms cannot target another account or change its email or roles. Verified email changes are an upcoming checkpoint.
+
+Select **Change password** to open `/Profile/Password`. The current password and matching new-password confirmation are required. The new password must satisfy Identity policy (8-100 characters, including a digit and both lowercase and uppercase letters). Passwords are not trimmed or echoed back on validation failures. Success refreshes the current sign-in while preserving its persistence setting; other sessions are invalidated at their next security-stamp check, within about a minute. Existing admin passwords are not reset on startup.
 
 ## World entry-type management
 

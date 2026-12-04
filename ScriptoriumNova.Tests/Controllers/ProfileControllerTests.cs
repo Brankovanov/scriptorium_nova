@@ -1,6 +1,14 @@
 using System.Reflection;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Scriptorium_Nova.Web.Data.Models;
+using ScriptoriumNova.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -13,15 +21,25 @@ using Scriptorium_Nova.Web.ViewModels.Profile;
 
 namespace ScriptoriumNova.Tests.Controllers;
 
-public class ProfileControllerTests
+public class ProfileControllerTests : IDisposable
 {
+    private readonly TestIdentityHost host = new();
+    private readonly IServiceScope scope;
     private readonly IProfileService service = Substitute.For<IProfileService>();
+    private readonly SignInManager<ApplicationUser> signIn;
     private readonly ProfileController controller;
 
     public ProfileControllerTests()
     {
-        controller = new ProfileController(service)
+        scope = host.CreateScope();
+        signIn = Substitute.For<SignInManager<ApplicationUser>>(
+            scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+            Substitute.For<IHttpContextAccessor>(), Substitute.For<IUserClaimsPrincipalFactory<ApplicationUser>>(),
+            Options.Create(new IdentityOptions()), Substitute.For<ILogger<SignInManager<ApplicationUser>>>(),
+            Substitute.For<IAuthenticationSchemeProvider>(), Substitute.For<IUserConfirmation<ApplicationUser>>());
+        controller = new ProfileController(service, signIn)
         {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
             TempData = new TempDataDictionary(new DefaultHttpContext(), Substitute.For<ITempDataProvider>())
         };
         service.GetAsync().Returns(new ProfileViewModel { DisplayName = "Original", Email = "me@test.local", Roles = [RoleNames.User] });
@@ -83,5 +101,71 @@ public class ProfileControllerTests
         service.GetAsync().Returns<Task<ProfileViewModel>>(_ => throw new NotFoundException("Missing account"));
         controller.ModelState.AddModelError("DisplayName", "Invalid name");
         await Assert.ThrowsAsync<NotFoundException>(() => controller.Index(new ProfileViewModel()));
+    }
+
+    public void Dispose()
+    {
+        scope.Dispose();
+        host.Dispose();
+    }
+
+    [Fact]
+    public async Task PasswordGet_ReturnsEmptyForm()
+    {
+        var result = Assert.IsType<ViewResult>(await controller.ChangePassword());
+        Assert.Empty(Assert.IsType<ChangePasswordViewModel>(result.Model).CurrentPassword);
+        Assert.NotNull(typeof(ProfileController).GetMethod("ChangePassword", [typeof(ChangePasswordViewModel)])!
+            .GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PasswordFailure_ClearsSecretsPreservesErrorsAndDoesNotRefresh(bool invalidForm)
+    {
+        var model = new ChangePasswordViewModel { CurrentPassword = "Old-secret", NewPassword = "New-secret", ConfirmPassword = "New-secret" };
+        controller.ModelState.SetModelValue("NewPassword", model.NewPassword, model.NewPassword);
+        if (invalidForm)
+        {
+            controller.ModelState.AddModelError("NewPassword", "Invalid password");
+        }
+        service.ChangePasswordAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(ServiceResult.Failure("Incorrect password"));
+        var result = Assert.IsType<ViewResult>(await controller.ChangePassword(model));
+        Assert.Same(model, result.Model);
+        Assert.Empty(model.CurrentPassword);
+        Assert.Empty(model.NewPassword);
+        Assert.Empty(model.ConfirmPassword);
+        Assert.Null(controller.ModelState["NewPassword"]!.AttemptedValue);
+        Assert.False(controller.ModelState.IsValid);
+        await signIn.DidNotReceive().RefreshSignInAsync(Arg.Any<ApplicationUser>());
+        if (invalidForm)
+        {
+            await service.DidNotReceive().ChangePasswordAsync(Arg.Any<string>(), Arg.Any<string>());
+        }
+    }
+
+    [Fact]
+    public async Task PasswordSuccess_RefreshesCurrentUserAndRedirectsToProfile()
+    {
+        ApplicationUser user = await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "me", RoleNames.User);
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id)], IdentityConstants.ApplicationScheme));
+        service.ChangePasswordAsync("Old", "New").Returns(ServiceResult.Success());
+        var result = Assert.IsType<RedirectToActionResult>(await controller.ChangePassword(
+            new ChangePasswordViewModel { CurrentPassword = "Old", NewPassword = "New", ConfirmPassword = "New" }));
+        await signIn.Received(1).RefreshSignInAsync(user);
+        Assert.Equal("Index", result.ActionName);
+        Assert.NotNull(controller.TempData["Success"]);
+    }
+
+    [Theory]
+    [InlineData("", "New-Passw0rd!", "New-Passw0rd!", false)]
+    [InlineData("Old", "New-Passw0rd!", "Mismatch", false)]
+    [InlineData("Old", "short", "short", false)]
+    [InlineData("Old", "New-Passw0rd!", "New-Passw0rd!", true)]
+    public void PasswordModel_RequiresCurrentPasswordAndMatchingConfirmation(string current, string next, string confirm, bool valid)
+    {
+        var model = new ChangePasswordViewModel { CurrentPassword = current, NewPassword = next, ConfirmPassword = confirm };
+        Assert.Equal(valid, System.ComponentModel.DataAnnotations.Validator.TryValidateObject(model,
+            new System.ComponentModel.DataAnnotations.ValidationContext(model), new List<System.ComponentModel.DataAnnotations.ValidationResult>(), true));
     }
 }
