@@ -391,6 +391,40 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("Worlds");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.WorldInvitation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId");
+
+                    b.HasIndex("WorldId", "RecipientId")
+                        .IsUnique();
+
+                    b.ToTable("WorldInvitations", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorldInvitations_Role", "[Role] IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.WorldMember", b =>
                 {
                     b.Property<int>("WorldId")
@@ -530,6 +564,25 @@ namespace Scriptorium_Nova.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.WorldInvitation", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany()
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recipient");
+
+                    b.Navigation("World");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.WorldMember", b =>

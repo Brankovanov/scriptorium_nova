@@ -17,6 +17,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Note> Notes { get; set; } = null!;
     public DbSet<World> Worlds { get; set; } = null!;
     public DbSet<WorldMember> WorldMembers { get; set; } = null!;
+    public DbSet<WorldInvitation> WorldInvitations { get; set; } = null!;
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
