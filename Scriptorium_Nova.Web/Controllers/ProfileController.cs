@@ -15,15 +15,22 @@ public class ProfileController : Controller
 {
     private readonly IProfileService profile;
     private readonly SignInManager<ApplicationUser> signIn;
+    private readonly IProfileEmailService emailService;
 
-    public ProfileController(IProfileService profile, SignInManager<ApplicationUser> signIn)
+    public ProfileController(IProfileService profile, SignInManager<ApplicationUser> signIn, IProfileEmailService emailService)
     {
         this.profile = profile;
         this.signIn = signIn;
+        this.emailService = emailService;
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index() => View(await profile.GetAsync());
+    public async Task<IActionResult> Index()
+    {
+        ProfileViewModel model = await profile.GetAsync();
+        model.CanChangeEmail = emailService.IsAvailable;
+        return View(model);
+    }
 
     [HttpPost("")]
     [ValidateAntiForgeryToken]
@@ -33,9 +40,11 @@ public class ProfileController : Controller
         model.Email = account.Email;
         model.EmailConfirmed = account.EmailConfirmed;
         model.Roles = account.Roles;
+        model.CanChangeEmail = emailService.IsAvailable;
         ModelState.Remove(nameof(model.Email));
         ModelState.Remove(nameof(model.EmailConfirmed));
         ModelState.Remove(nameof(model.Roles));
+        ModelState.Remove(nameof(model.CanChangeEmail));
         if (!ModelState.IsValid)
         {
             return View(model);

@@ -37,7 +37,7 @@ public class ProfileControllerTests : IDisposable
             Substitute.For<IHttpContextAccessor>(), Substitute.For<IUserClaimsPrincipalFactory<ApplicationUser>>(),
             Options.Create(new IdentityOptions()), Substitute.For<ILogger<SignInManager<ApplicationUser>>>(),
             Substitute.For<IAuthenticationSchemeProvider>(), Substitute.For<IUserConfirmation<ApplicationUser>>());
-        controller = new ProfileController(service, signIn)
+        controller = new ProfileController(service, signIn, Substitute.For<IProfileEmailService>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
             TempData = new TempDataDictionary(new DefaultHttpContext(), Substitute.For<ITempDataProvider>())

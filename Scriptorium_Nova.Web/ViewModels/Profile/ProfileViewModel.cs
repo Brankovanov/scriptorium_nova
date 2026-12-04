@@ -21,4 +21,7 @@ public class ProfileViewModel
 
     [BindNever]
     public IList<string> Roles { get; set; } = new List<string>();
+
+    [BindNever]
+    public bool CanChangeEmail { get; set; }
 }

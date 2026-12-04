@@ -35,9 +35,28 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 ## User profile
 
-Signed-in users can open **My profile** from the navbar at `/Profile`. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Login email, verification status and global roles are read-only. Profile forms cannot target another account or change its email or roles. Verified email changes are an upcoming checkpoint.
+Signed-in users can open **My profile** from the navbar at `/Profile`. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Global roles remain read-only. Profile forms can modify only the signed-in account.
 
 Select **Change password** to open `/Profile/Password`. The current password and matching new-password confirmation are required. The new password must satisfy Identity policy (8-100 characters, including a digit and both lowercase and uppercase letters). Passwords are not trimmed or echoed back on validation failures. Success refreshes the current sign-in while preserving its persistence setting; other sessions are invalidated at their next security-stamp check, within about a minute. Existing admin passwords are not reset on startup.
+
+### Verified login-email changes (optional local SMTP)
+
+Email changes are disabled until SMTP delivery is configured. Select **Change login email** at `/Profile/Email`, enter your current password and the new address, then open the delivered link while signed in to the same account and confirm. Merely opening the link does not change anything. Confirmation updates both email and login name atomically and marks the new email verified. The link expires after one day and becomes unusable after a successful change or a password reset/change. Invalid links, duplicate addresses and delivery errors are displayed; the original login stays usable until confirmation. Requests are limited to three per account per ten minutes (HTTP 429 when exceeded); counters reset when the app restarts. The current session is refreshed; other sessions expire at their next stamp check.
+
+For local testing, run a local SMTP mail catcher such as Mailpit separately (SMTP typically on port 1025 and inbox on port 8025). It captures messages locally, rather than delivering to external inboxes. From the repository root, configure user-secrets:
+
+```powershell
+dotnet user-secrets set --project Scriptorium_Nova.Web "Email:Smtp:Enabled" "true"
+dotnet user-secrets set --project Scriptorium_Nova.Web "Email:Smtp:Host" "localhost"
+dotnet user-secrets set --project Scriptorium_Nova.Web "Email:Smtp:Port" "1025"
+dotnet user-secrets set --project Scriptorium_Nova.Web "Email:Smtp:EnableSsl" "false"
+dotnet user-secrets set --project Scriptorium_Nova.Web "Email:Smtp:FromAddress" "noreply@scriptorium.local"
+dotnet user-secrets set --project Scriptorium_Nova.Web "Email:Smtp:PublicBaseUrl" "https://localhost:YOUR_APP_PORT"
+```
+
+Replace `YOUR_APP_PORT` with the app's actual HTTPS port and restart in Development. For a real SMTP server, use its host/port, enable STARTTLS (`EnableSsl=true`, usually port 587), and store `Email:Smtp:UserName` and `Email:Smtp:Password` in user-secrets or the deployment secret store. Implicit TLS on port 465 is not supported by this sender. Plain SMTP and HTTP confirmation URLs are allowed only on loopback in Development. Enabled but invalid settings fail startup; disabled SMTP leaves the rest of the app working normally. Confirmation links use `PublicBaseUrl`, never the request Host header; protect token-bearing URLs from request/access logs. No registration-email confirmation requirement is introduced by this feature.
+
+If a seeded administrator changes their email, update `Seed:AdminEmail` to the new address (or disable admin seeding by removing its keys) before the next restart, otherwise the old configured address will be seeded as another account.
 
 ## World entry-type management
 

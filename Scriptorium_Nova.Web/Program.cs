@@ -1,6 +1,10 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Scriptorium_Nova.Web.Services.Email;
 using Scriptorium_Nova.Web.Common.Filters;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
@@ -57,6 +61,27 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Home/AccessDenied";
 });
 
+builder.Services.AddOptions<SmtpEmailOptions>().BindConfiguration("Email:Smtp")
+    .Validate(options => options.IsValid(builder.Environment.IsDevelopment()),
+        "Enabled SMTP requires a valid host, port, sender, paired credentials and HTTPS public base URL. Plain SMTP/HTTP is allowed only for local Development.")
+    .ValidateOnStart();
+builder.Services.AddScoped<IProfileEmailSender, SmtpProfileEmailSender>();
+builder.Services.AddScoped<IProfileEmailService, ProfileEmailService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = (rejected, cancellation) =>
+    {
+        rejected.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        rejected.HttpContext.Response.Headers["Retry-After"] = "600";
+        return new ValueTask(rejected.HttpContext.Response.WriteAsync(
+            "Too many email-change requests. Wait up to ten minutes, then return to My profile and try again.", cancellation));
+    };
+    options.AddPolicy("email-change", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+});
+
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
@@ -96,6 +121,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

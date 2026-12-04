@@ -1,0 +1,13 @@
+@model Scriptorium_Nova.Web.ViewModels.Profile.ConfirmEmailChangeViewModel
+@{
+	ViewData["Title"] = "Confirm login email";
+}
+<h1>Confirm login email</h1>
+<p>Change the currently signed-in account's login email to <strong>@Model.Email</strong>? You must be signed in to the same account that requested this link.</p>
+<form asp-action="ConfirmPost" method="post">
+	<div asp-validation-summary="All" class="text-danger" role="alert"></div>
+	<input asp-for="Email" type="hidden" />
+	<input asp-for="Code" type="hidden" />
+	<button type="submit" class="btn btn-primary">Confirm email change</button>
+	<a asp-controller="Profile" asp-action="Index" class="btn btn-link">Cancel</a>
+</form>

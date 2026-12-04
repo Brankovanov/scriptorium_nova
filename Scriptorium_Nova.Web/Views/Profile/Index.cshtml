@@ -9,6 +9,10 @@
 {
 	<div class="alert alert-success" role="status">@success</div>
 }
+@if (TempData["Error"] is string error)
+{
+	<div class="alert alert-danger" role="alert">@error</div>
+}
 <div class="row">
 	<div class="col-md-6">
 		<form asp-action="Index" method="post">
@@ -33,6 +37,14 @@
 			<dd>@string.Join(", ", Model.Roles.OrderBy(role => role))</dd>
 		</dl>
 		<a asp-action="ChangePassword" class="btn btn-outline-secondary">Change password</a>
+		@if (Model.CanChangeEmail)
+		{
+			<a asp-controller="ProfileEmail" asp-action="Index" class="btn btn-outline-secondary">Change login email</a>
+		}
+		else
+		{
+			<p class="text-muted mt-2">Email changes are unavailable until email delivery is configured.</p>
+		}
 	</div>
 </div>
 

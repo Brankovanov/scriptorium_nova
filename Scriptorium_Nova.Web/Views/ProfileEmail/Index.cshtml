@@ -1,0 +1,28 @@
+@model Scriptorium_Nova.Web.ViewModels.Profile.ChangeEmailViewModel
+@{
+	ViewData["Title"] = "Change login email";
+}
+<h1>Change login email</h1>
+<p>Your login email stays unchanged until you confirm the link sent to the new address. The link expires after one day.</p>
+<div class="row">
+	<div class="col-md-6">
+		<form asp-action="Index" method="post">
+			<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+			<div class="mb-3">
+				<label asp-for="NewEmail" class="form-label"></label>
+				<input asp-for="NewEmail" class="form-control" autocomplete="email" />
+				<span asp-validation-for="NewEmail" class="text-danger"></span>
+			</div>
+			<div class="mb-3">
+				<label asp-for="CurrentPassword" class="form-label"></label>
+				<input asp-for="CurrentPassword" class="form-control" autocomplete="current-password" />
+				<span asp-validation-for="CurrentPassword" class="text-danger"></span>
+			</div>
+			<button type="submit" class="btn btn-primary">Send confirmation</button>
+			<a asp-controller="Profile" asp-action="Index" class="btn btn-link">Cancel</a>
+		</form>
+	</div>
+</div>
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

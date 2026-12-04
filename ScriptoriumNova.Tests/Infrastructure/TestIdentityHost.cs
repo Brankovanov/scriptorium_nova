@@ -12,18 +12,21 @@ public sealed class TestIdentityHost : IDisposable
 	private readonly SqliteConnection connection;
 	private readonly ServiceProvider provider;
 
-	public TestIdentityHost()
+	public TestIdentityHost(Action<IServiceCollection>? configureServices = null)
 	{
 		connection = new SqliteConnection("DataSource=:memory:");
 		connection.Open();
 
 		ServiceCollection services = new();
 		services.AddLogging();
+		services.AddDataProtection();
 		services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
 		services
-			.AddIdentityCore<ApplicationUser>()
+			.AddIdentityCore<ApplicationUser>(options => options.User.RequireUniqueEmail = true)
 			.AddRoles<IdentityRole>()
-			.AddEntityFrameworkStores<ApplicationDbContext>();
+			.AddEntityFrameworkStores<ApplicationDbContext>()
+			.AddDefaultTokenProviders();
+		configureServices?.Invoke(services);
 
 		provider = services.BuildServiceProvider();
 
