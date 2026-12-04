@@ -22,6 +22,12 @@ public class EntryDetailsViewModel
 
     public string WorldName { get; set; } = null!;
 
+    public bool CanEdit { get; set; }
+
+    public bool CanDelete { get; set; }
+
+    public bool CanAddNote { get; set; }
+
     public NoteFormViewModel NewNote { get; set; } = new NoteFormViewModel();
 
     public IEnumerable<NoteViewModel> Notes { get; set; } = new List<NoteViewModel>();

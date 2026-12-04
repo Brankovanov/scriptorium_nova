@@ -100,6 +100,8 @@ public class WorldService : IWorldService
                 EntryTypeName = e.EntryType.Name,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
+                CanEdit = role >= WorldRole.Author,
+                CanDelete = role >= WorldRole.Author,
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();

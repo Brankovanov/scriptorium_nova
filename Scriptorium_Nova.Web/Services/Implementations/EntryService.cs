@@ -63,6 +63,10 @@ public class EntryService : IEntryService
                 EntryTypeName = e.EntryType.Name,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
+                CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
+                CanDelete = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();
@@ -92,6 +96,12 @@ public class EntryService : IEntryService
                 EntryTypeName = e.EntryType.Name,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
+                CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
+                CanDelete = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
+                CanAddNote = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
                 NewNote = new NoteFormViewModel { EntryId = e.Id },
                 Notes = e.Notes
                     .OrderByDescending(n => n.CreatedOn)
@@ -100,6 +110,8 @@ public class EntryService : IEntryService
                         Id = n.Id,
                         Title = n.Title,
                         Text = n.Text,
+                        CanDelete = context.WorldMembers.Any(m => m.WorldId == n.Entry.WorldId &&
+                            m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
                         CreatedOn = n.CreatedOn
                     })
                     .ToList()
@@ -215,6 +227,10 @@ public class EntryService : IEntryService
                 EntryTypeName = e.EntryType.Name,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
+                CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
+                CanDelete = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();

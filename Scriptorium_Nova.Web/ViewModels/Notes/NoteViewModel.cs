@@ -8,5 +8,7 @@ public class NoteViewModel
 
     public string Text { get; set; } = null!;
 
+    public bool CanDelete { get; set; }
+
     public DateTime CreatedOn { get; set; }
 }

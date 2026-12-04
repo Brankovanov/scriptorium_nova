@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -77,6 +78,10 @@ public class EntryTypeService : IEntryTypeService
                 EntryTypeName = entryType.Name,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
+                CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
+                CanDelete = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();

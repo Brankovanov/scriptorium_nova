@@ -14,5 +14,9 @@ public class EntryListItemViewModel
 
     public string WorldName { get; set; } = null!;
 
+    public bool CanEdit { get; set; }
+
+    public bool CanDelete { get; set; }
+
     public DateTime CreatedOn { get; set; }
 }
