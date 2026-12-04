@@ -15,7 +15,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - ASP.NET Core Identity registration, login, logout and account lockout
 - A private world for each account, with world roles controlling entry and note access
 - World-specific entry-type management for every world owner
-- An **Administration area** for the Administrator role: users, entry types and worlds
+- An **Administration area** for the Administrator role: users and worlds
 - Audit timestamps for entries, notes and worlds
 - Friendly 400, 403, 404 and error pages
 - Responsive layout that works on phone screens
@@ -41,6 +41,7 @@ On an owned world's details page, select **Manage entry types** to open `/Worlds
 - Names are unique within the world, ignoring case. Identical names in different worlds are allowed.
 - A type used by entries cannot be deleted. Reassign or delete those entries first; the confirmation page links to them.
 - An empty type list offers creation; deleted defaults are not automatically restored on startup.
+- The former `/Admin/EntryTypes` editor has been removed. Use the world details page instead.
 
 ## Administration area
 
@@ -48,7 +49,7 @@ Available at `/Admin` to users in the `Administrator` role (an "Admin" link appe
 
 - **Dashboard:** counts of users, worlds, entries and entry types.
 - **Users:** lock and unlock accounts, grant or remove the Administrator role. An administrator cannot lock themselves or remove their own role.
-- **Entry types:** the transitional Administration pages list and manage types only in worlds owned by the signed-in administrator. Create requires an explicit owned world; editing cannot move a type. Names are unique within each world (case-insensitive), and a type that has entries cannot be deleted. Dedicated management pages for all world owners are the next implementation checkpoint.
+- **Entry types:** the dashboard shows the total count. Management is available from each owned world's details page, not from the Administration area.
 - **Worlds:** list all worlds and delete them. A user's only world cannot be deleted.
 
 Role and lock changes take effect for signed-in users within about a minute.
@@ -96,7 +97,7 @@ ScriptoriumNova.Tests/
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
 - **Services and dependency injection:** entry, entry-type, note, world-access, world and navigation services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
-- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). Administrators can currently manage entry types in their own worlds through the Administration area; administrator status alone does not permit changes to someone else's world types.
+- **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). All world owners manage entry types from their world details page; administrator status alone does not permit changes to someone else's world types.
 - **Validation:**
   - Data annotations with shared length limits from the `EntityValidation` constants class
   - A custom `MustContainLetter` attribute with server-side and client-side validation

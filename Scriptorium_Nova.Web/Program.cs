@@ -66,7 +66,6 @@ builder.Services.AddScoped<IWorldNavigationService, WorldNavigationService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IWorldEntryTypeService, WorldEntryTypeService>();
-builder.Services.AddScoped<IAdminEntryTypeService, AdminEntryTypeService>();
 builder.Services.AddScoped<IAdminWorldService, AdminWorldService>();
 
 var app = builder.Build();
