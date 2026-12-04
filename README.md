@@ -233,7 +233,7 @@ The password must satisfy the configured Identity rules: at least 8 characters, 
 
 ## Seed data and demo accounts
 
-- **Entry types** (added by the migration): Faction, Location, Character, Artifact and Event.
+- **Entry types** (added by the migration): Faction, Location, Character, Artifact and Event. Default definitions are shared by migration seeding and demo seeding; demo entries resolve types by normalized name rather than fixed database IDs. If a required type has been renamed or deleted, demo entry seeding logs a warning and leaves existing customization untouched.
 - **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets, and its password is synchronized to that configuration on startup (see above).
 - **Personal worlds:** every account gets an owned world, created at registration, and by the seeder for existing accounts.
 - **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is created, and sample entries and notes are added to its world once, when no entries exist. This is a public demo credential and is never seeded outside Development.

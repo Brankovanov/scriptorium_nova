@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Data.Seeding;
@@ -25,7 +27,7 @@ public sealed class DatabaseSeederTests : IDisposable
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
-    private static ServiceProvider BuildServices(ApplicationDbContext context)
+    private static ServiceProvider BuildServices(ApplicationDbContext context, ILoggerFactory? loggerFactory = null)
     {
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -35,6 +37,11 @@ public sealed class DatabaseSeederTests : IDisposable
             .Build();
 
         ServiceCollection services = new();
+        services.AddLogging();
+        if (loggerFactory != null)
+        {
+            services.AddSingleton(loggerFactory);
+        }
         services.AddSingleton(context);
         services.AddSingleton(configuration);
         services.AddSingleton<IHostEnvironment>(new TestHostEnvironment());
@@ -59,6 +66,62 @@ public sealed class DatabaseSeederTests : IDisposable
             Assert.Equal(UserId, entry.CreatedById);
             Assert.All(entry.Notes, note => Assert.Equal(UserId, note.AuthorId));
         });
+    }
+
+    [Fact]
+    public async Task SeedAsync_ResolvesDefaultsWithDifferentDatabaseIds()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        TestData.AddUserWithWorld(context, UserId);
+        context.EntryTypes.RemoveRange(context.EntryTypes);
+        await context.SaveChangesAsync();
+
+        List<EntryType> types = DefaultEntryTypes.Create();
+        for (int index = 0; index < types.Count; index++)
+        {
+            types[index].Id = 101 + index;
+        }
+        context.EntryTypes.AddRange(types);
+        context.EntryTypes.Add(new EntryType { Id = 1, Name = "Guild" });
+        await context.SaveChangesAsync();
+        await using ServiceProvider provider = BuildServices(context);
+
+        await DatabaseSeeder.SeedAsync(provider);
+        await DatabaseSeeder.SeedAsync(provider);
+
+        var entries = await context.Entries.ToListAsync();
+        Assert.Equal(8, entries.Count);
+        Assert.Equal(2, entries.Count(entry => entry.EntryTypeId == 101));
+        Assert.Equal(2, entries.Count(entry => entry.EntryTypeId == 102));
+        Assert.Equal(2, entries.Count(entry => entry.EntryTypeId == 103));
+        Assert.Single(entries, entry => entry.EntryTypeId == 104);
+        Assert.Single(entries, entry => entry.EntryTypeId == 105);
+        Assert.DoesNotContain(entries, entry => entry.EntryTypeId == 1);
+    }
+
+    [Fact]
+    public async Task SeedAsync_MissingDefaultLogsWarningWithoutCreatingPartialDemoData()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        TestData.AddUserWithWorld(context, UserId);
+        EntryType faction = await context.EntryTypes.SingleAsync(type => type.Name == DefaultEntryTypes.Faction);
+        faction.Name = "Guild";
+        await context.SaveChangesAsync();
+
+        ILogger logger = Substitute.For<ILogger>();
+        ILoggerFactory loggerFactory = Substitute.For<ILoggerFactory>();
+        loggerFactory.CreateLogger(nameof(DatabaseSeeder)).Returns(logger);
+        await using ServiceProvider provider = BuildServices(context, loggerFactory);
+
+        await DatabaseSeeder.SeedAsync(provider);
+
+        Assert.Empty(await context.Entries.ToListAsync());
+        Assert.Empty(await context.Notes.ToListAsync());
+        Assert.True(await context.EntryTypes.AnyAsync(type => type.Name == "Guild"));
+        var warning = Assert.Single(logger.ReceivedCalls(), call =>
+            call.GetMethodInfo().Name == nameof(ILogger.Log) &&
+            Equals(call.GetArguments()[0], LogLevel.Warning));
+        Assert.Contains(DefaultEntryTypes.Faction, warning.GetArguments()[2]?.ToString());
     }
 
     [Fact]
