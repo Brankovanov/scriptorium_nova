@@ -82,7 +82,7 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
             await owner.Locator("#Invitation_Email").FillAsync(readerEmail);
             await owner.Locator("#Invitation_Role").SelectOptionAsync("1");
             await owner.GetByRole(AriaRole.Button, new() { Name = "Send invitation" }).ClickAsync();
-            await Assertions.Expect(owner.GetByText("Invitation sent.")).ToBeVisibleAsync();
+            await Assertions.Expect(owner.GetByText("Invitation created.")).ToBeVisibleAsync();
             await reader.GotoAsync($"{app.BaseUrl}/Invitations");
             await reader.GetByRole(AriaRole.Button, new() { Name = "Accept" }).ClickAsync();
             await Assertions.Expect(reader.GetByText("Invitation accepted.")).ToBeVisibleAsync();

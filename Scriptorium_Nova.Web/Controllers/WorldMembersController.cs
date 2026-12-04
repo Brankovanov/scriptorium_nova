@@ -27,7 +27,7 @@ public sealed class WorldMembersController : Controller
             ServiceResult result = await memberships.InviteAsync(worldId, invitation.Email, invitation.Role!.Value);
             if (result.Succeeded)
             {
-                TempData["Success"] = "Invitation sent. The recipient can accept it from their invitations page.";
+                TempData["Success"] = "Invitation created. The recipient can accept it from their invitations page.";
                 return RedirectToAction(nameof(Index), new { worldId });
             }
             ModelState.AddModelError(string.Empty, result.Error!);

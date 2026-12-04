@@ -42,7 +42,7 @@ The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, prof
 
 ### World members and invitations
 
-A world owner can open **Manage members** on the world details page, enter an existing account's login email and invite that user as a Reader or Author. The invitation appears on the recipient's **Invitations** page; it does not send an email and does not grant access until accepted. The recipient can also decline it, and the owner can revoke a pending invitation. Only one invitation per world and recipient can be pending at a time.
+A world owner can open **Manage members** on the world details page, enter an existing account's login email and invite that user as a Reader or Author. The invitation appears on the recipient's **Invitations** page; it does not send an email and does not grant access until accepted. The recipient can also decline it, and the owner can revoke a pending invitation. Only one invitation per world and recipient can be pending at a time. Accepted, declined and revoked invitations are removed rather than retained as history.
 
 The owner can change a member between Reader and Author or remove them after confirmation. The owner's own membership cannot be changed or removed; ownership transfer is not supported. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
 

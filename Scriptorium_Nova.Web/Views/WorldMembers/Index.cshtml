@@ -8,7 +8,7 @@
 <partial name="~/Views/WorldEntryTypes/_StatusMessage.cshtml" />
 
 <h2 class="h4 mt-3">Invite a registered user</h2>
-<p>Enter the email address they use to sign in. They must accept the invitation.</p>
+<p>Enter their login email. The invitation appears in their Invitations page; no email is sent.</p>
 <form asp-action="Invite" asp-route-worldId="@Model.WorldId" method="post" class="mb-4">
 	<div asp-validation-summary="ModelOnly" class="text-danger"></div>
 	<div class="mb-3">
