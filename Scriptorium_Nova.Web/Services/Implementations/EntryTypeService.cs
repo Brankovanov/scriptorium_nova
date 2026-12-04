@@ -27,7 +27,9 @@ public class EntryTypeService : IEntryTypeService
             .Select(t => new EntryTypeSelectViewModel
             {
                 Id = t.Id,
-                Name = t.Name
+                Name = t.Name,
+                WorldId = t.WorldId,
+                WorldName = t.World.Name
             })
             .ToListAsync();
     }

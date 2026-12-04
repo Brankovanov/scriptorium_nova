@@ -23,6 +23,7 @@ public class EntriesControllerTests
         {
             new WorldListItemViewModel { Id = 2, Name = "World", Role = WorldRole.Owner }
         });
+        entryTypeService.GetAllAsync().Returns(Types());
         controller = new EntriesController(entryService, entryTypeService, worldService, new WorldNavigationService(worldService));
     }
 
@@ -36,7 +37,7 @@ public class EntriesControllerTests
 
     private static List<EntryTypeSelectViewModel> Types() => new()
     {
-        new EntryTypeSelectViewModel { Id = 1, Name = "Faction" }
+        new EntryTypeSelectViewModel { Id = 1, Name = "Faction", WorldId = 2, WorldName = "World" }
     };
 
     [Fact]
@@ -120,8 +121,7 @@ public class EntriesControllerTests
     [Fact]
     public async Task Create_Post_UnknownType_AddsAnErrorOnTheTypeField()
     {
-        entryTypeService.ExistsAsync(1).Returns(false);
-        entryTypeService.GetAllAsync().Returns(Types());
+        entryTypeService.GetAllAsync().Returns(new List<EntryTypeSelectViewModel>());
 
         IActionResult result = await controller.Create(ValidForm());
 

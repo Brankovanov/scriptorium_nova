@@ -22,7 +22,7 @@
     </div>
     <div class="col-md-3">
         <select name="entryTypeId" class="form-select"
-                asp-items="@(new SelectList(Model.EntryTypes, "Id", "Name", Model.EntryTypeId))">
+                asp-items="@(new SelectList(Model.EntryTypes.Where(type => !Model.WorldId.HasValue || type.WorldId == Model.WorldId), "Id", "DisplayName", Model.EntryTypeId))">
             <option value="">All types</option>
         </select>
     </div>

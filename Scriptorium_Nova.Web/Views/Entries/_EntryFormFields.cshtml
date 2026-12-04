@@ -4,7 +4,7 @@
 
 <div class="mb-3">
     <label asp-for="WorldId" class="form-label"></label>
-    <select asp-for="WorldId" class="form-select"
+    <select asp-for="WorldId" class="form-select" data-entry-world
             asp-items="@(new SelectList(Model.Worlds, "Id", "Name"))">
         <option value="0">-- Select a world --</option>
     </select>
@@ -23,9 +23,12 @@
 
 <div class="mb-3">
     <label asp-for="EntryTypeId" class="form-label"></label>
-    <select asp-for="EntryTypeId" class="form-select"
-            asp-items="@(new SelectList(Model.EntryTypes, "Id", "Name"))">
+    <select asp-for="EntryTypeId" class="form-select" data-entry-types>
         <option value="0">-- Select a type --</option>
+        @foreach (var type in Model.EntryTypes)
+        {
+            <option value="@type.Id" data-world-id="@type.WorldId">@type.DisplayName</option>
+        }
     </select>
     <span asp-validation-for="EntryTypeId" class="text-danger"></span>
 </div>

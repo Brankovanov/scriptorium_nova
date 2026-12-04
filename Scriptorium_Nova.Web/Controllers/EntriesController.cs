@@ -70,9 +70,9 @@ public class EntriesController : Controller
 
         if (ModelState.IsValid)
         {
-            if (!await entryTypeService.ExistsAsync(model.EntryTypeId))
+            if (!model.EntryTypes.Any(type => type.Id == model.EntryTypeId && type.WorldId == model.WorldId))
             {
-                ModelState.AddModelError(nameof(model.EntryTypeId), "The selected type does not exist.");
+                ModelState.AddModelError(nameof(model.EntryTypeId), "Please select a type belonging to the selected world.");
             }
             else if (await entryService.NameExistsInTypeAsync(model.Name, model.EntryTypeId, model.WorldId))
             {
@@ -114,9 +114,9 @@ public class EntriesController : Controller
 
         if (ModelState.IsValid)
         {
-            if (!await entryTypeService.ExistsAsync(model.EntryTypeId))
+            if (!model.EntryTypes.Any(type => type.Id == model.EntryTypeId && type.WorldId == model.WorldId))
             {
-                ModelState.AddModelError(nameof(model.EntryTypeId), "The selected type does not exist.");
+                ModelState.AddModelError(nameof(model.EntryTypeId), "Please select a type belonging to the selected world.");
             }
             else if (await entryService.NameExistsInTypeAsync(model.Name, model.EntryTypeId, model.WorldId, id))
             {
@@ -168,9 +168,11 @@ public class EntriesController : Controller
 
     private async Task PopulateFormAsync(EntryFormViewModel model)
     {
-        model.EntryTypes = await entryTypeService.GetAllAsync();
         model.Worlds = (await worldService.GetMineAsync())
             .Where(world => world.Role >= WorldRole.Author)
+            .ToList();
+        model.EntryTypes = (await entryTypeService.GetAllAsync())
+            .Where(type => model.Worlds.Any(world => world.Id == type.WorldId))
             .ToList();
     }
 

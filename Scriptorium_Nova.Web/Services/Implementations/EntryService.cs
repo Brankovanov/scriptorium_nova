@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -156,6 +157,7 @@ public class EntryService : IEntryService
     public async Task<int> CreateAsync(EntryFormViewModel model)
     {
         await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+        await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
         string name = model.Name.Trim();
         Entry entry = new Entry
         {
@@ -184,6 +186,7 @@ public class EntryService : IEntryService
         }
 
         await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+        await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
 
         entry.Name = model.Name.Trim();
         entry.NameNormalized = UniqueNameNormalizer.Normalize(entry.Name);
@@ -245,6 +248,14 @@ public class EntryService : IEntryService
             e.EntryTypeId == entryTypeId &&
             e.NameNormalized == normalized &&
             (excludeEntryId == null || e.Id != excludeEntryId));
+    }
+
+    private async Task RequireWorldTypeAsync(int worldId, int entryTypeId)
+    {
+        if (!await context.EntryTypes.AnyAsync(type => type.Id == entryTypeId && type.WorldId == worldId))
+        {
+            throw new NotFoundException("The selected entry type does not belong to this world.");
+        }
     }
 
     private IQueryable<Entry> GetAccessibleEntries()
