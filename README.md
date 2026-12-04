@@ -15,6 +15,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - ASP.NET Core Identity registration, login, logout and account lockout
 - The signed-in navbar links to the profile using the user's display name, not their login email
 - A private world for each account, with world roles controlling entry and note access
+- In-app invitations and owner-managed Reader/Author memberships for registered users
 - World-specific entry-type management for every world owner
 - An **Administration area** for the Administrator role: users and worlds
 - Profile management, password changes and optional verified login-email changes via SMTP
@@ -38,6 +39,12 @@ The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, prof
 - Entry cards and details hide Edit/Delete actions from Readers. Notes remain readable, but adding and removing notes is available only to Authors and Owners. These controls use world-scoped permission flags, not authorship or the global Administrator role, and do not replace service authorization.
 - Entry creation links are shown only when the relevant world is writable; global navigation and the home page offer world creation instead when no writable world exists. Direct access to the entry form remains available and explains when no writable world is available.
 - At the 20-note limit, writers see a limit message instead of the add-note form; note removal remains available. Validation errors remain visible when the form is hidden.
+
+### World members and invitations
+
+A world owner can open **Manage members** on the world details page, enter an existing account's login email and invite that user as a Reader or Author. The invitation appears on the recipient's **Invitations** page; it does not send an email and does not grant access until accepted. The recipient can also decline it, and the owner can revoke a pending invitation. Only one invitation per world and recipient can be pending at a time.
+
+The owner can change a member between Reader and Author or remove them after confirmation. The owner's own membership cannot be changed or removed; ownership transfer is not supported. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
 
 ## User profile
 
@@ -90,7 +97,7 @@ Role and lock changes take effect for signed-in users within about a minute.
 - .NET 10 (`net10.0`), ASP.NET Core MVC and Razor Pages
 - Entity Framework Core 10 (code first, migrations) with SQL Server
 - ASP.NET Core Identity, including custom `ApplicationUser`, `User` and `Administrator` roles
-- xUnit, NSubstitute and SQLite-backed test infrastructure
+- xUnit, NSubstitute and SQLite-backed test infrastructure; Playwright and SQL Server LocalDB for browser tests
 - Razor views with a shared layout, partial views and sections
 - Bootstrap 5, plus a custom theme in `wwwroot/css/site.css`
 - jQuery Validation and Unobtrusive Validation for client-side checks
@@ -104,7 +111,8 @@ Scriptorium_Nova.Web/
   Areas/Admin/     MVC Administration area (dashboard, user and world controllers/views)
   Areas/Identity/  Registration, login and ASP.NET Core Identity Razor Pages (not an MVC area)
   Common/          Validation constants, role names, paging types, service result and exception filter
-  Controllers/     Home, Entries, EntryTypes, WorldEntryTypes, Notes, Worlds, Profile and ProfileEmail
+  Controllers/     Home, Entries, EntryTypes, WorldEntryTypes, Notes, Worlds, WorldMembers,
+                   WorldInvitations, Profile and ProfileEmail
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
   Services/        Service interfaces and implementations for domain, profile/email and administration
@@ -122,11 +130,13 @@ ScriptoriumNova.Tests/
   ViewModels/      Pager and index view model tests
   Views/           Rendered Razor view and navigation tests
   Infrastructure/  SQLite test database, Identity host and Razor view renderer
+
+ScriptoriumNova.BrowserTests/  Playwright journeys and isolated LocalDB test host
 ```
 
-- **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
+- **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember`, `WorldInvitation` and `ApplicationUser`. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
-- **Services and dependency injection:** entry, entry-type, note, world-access, world, navigation, profile, profile-email and administration services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
+- **Services and dependency injection:** entry, entry-type, note, world-access, membership, world, navigation, profile, profile-email and administration services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
 - **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). All world owners manage entry types from their world details page; administrator status alone does not permit changes to someone else's world types.
 - **Validation:**
@@ -142,9 +152,12 @@ ScriptoriumNova.Tests/
 erDiagram
     ApplicationUser ||--o{ World : owns
     ApplicationUser ||--o{ WorldMember : "is a member"
+    ApplicationUser ||--o{ WorldInvitation : receives
     ApplicationUser ||--o{ Entry : creates
     ApplicationUser ||--o{ Note : writes
     World ||--o{ WorldMember : has
+    World ||--o{ WorldInvitation : has
+    World ||--o{ EntryType : defines
     World ||--o{ Entry : contains
     EntryType ||--o{ Entry : classifies
     Entry ||--o{ Note : has
@@ -168,8 +181,16 @@ erDiagram
         int Role
         datetime AddedOn
     }
+    WorldInvitation {
+        int Id PK
+        int WorldId FK
+        string RecipientId FK
+        int Role
+        datetime CreatedOn
+    }
     EntryType {
         int Id PK
+        int WorldId FK
         string Name
         string Description
     }
@@ -195,7 +216,7 @@ erDiagram
     }
 ```
 
-All foreign keys that point to users use `Restrict`, so users are locked rather than deleted. Deleting a world cascades to its members, entries and notes. Deleting an entry type is blocked while entries use it.
+All foreign keys that point to users use `Restrict`, so users are locked rather than deleted. Deleting a world cascades to its invitations, members, entries and notes. Deleting an entry type is blocked while entries use it.
 
 ## Getting started
 
@@ -303,13 +324,25 @@ The command uses the project's launch-profile environment (Development for local
 
 ## Testing
 
-Run the complete test suite from the repository root:
+Run the unit, service, controller, view and migration tests from the repository root:
 
 ```powershell
 dotnet test
 ```
 
-The current suite contains 393 tests, all passing on 4 December 2026. Tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category=SqlServer` migration tests additionally require SQL Server LocalDB and use disposable, uniquely named databases (never the application database). To run without LocalDB, use `dotnet test --filter "Category!=SqlServer"`. They cover the service layer (entries, notes, entry types, worlds, access rules, profiles and administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling. Rendered Razor view tests also check world-specific entry and note controls, creation navigation, profile display name in the navbar, note limits and validation messages.
+The suite contained 406 passing tests on 4 December 2026. Tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category=SqlServer` migration tests additionally require SQL Server LocalDB and use disposable, uniquely named databases (never the application database). To run without LocalDB, use `dotnet test --filter "Category!=SqlServer"`. Tests cover membership and invitation permissions, entries, notes, worlds, profiles, administration, authorization, validation and rendered views.
+
+### Browser tests
+
+The separate Playwright project requires Windows SQL Server LocalDB and Chromium's headless shell. From the repository root:
+
+```powershell
+dotnet build ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c Release
+.\ScriptoriumNova.BrowserTests\bin\Release\net10.0\playwright.ps1 install chromium --only-shell
+dotnet test ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c Release --no-build
+```
+
+The test starts its own application on a loopback port and applies migrations to a uniquely named disposable LocalDB database, which it drops after the run. It does not use the development database or seed demo/admin users. The Chromium journey covers registration/login, profile, world and entry creation, notes, search/pagination, invitations and role changes, validation and access denial. Failed journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution; it is not currently configured in CI.
 
 ### Coverage
 
@@ -317,14 +350,14 @@ The current suite contains 393 tests, all passing on 4 December 2026. Tests use 
 ./scripts/coverage.ps1
 ```
 
-Measured on 4 December 2026 using the complete test suite (migrations, scaffolded Identity pages and `Program.cs` excluded):
+Measured on 4 December 2026 in Release using the 406-test suite above (migrations, scaffolded Identity pages and `Program.cs` excluded; browser tests excluded):
 
 | Scope | Line coverage |
 |---|---:|
-| Service layer (`Scriptorium_Nova.Web.Services.*`) | 91.7% |
-| Whole application | 84.8% |
+| Service layer (`Scriptorium_Nova.Web.Services.*`) | 91.8% |
+| Whole application | 86.5% |
 
-The service layer exceeds the assignment's 65% business-logic coverage target. Rerun the script after code changes to refresh the reports; open `coverage-report/services/index.html` for per-class service coverage.
+The service layer exceeds the assignment's 65% business-logic coverage target. Rerun the script after code changes to refresh the reports; its default Debug configuration may produce different figures. Open `coverage-report/services/index.html` for per-class service coverage.
 
 ## Browser support
 
@@ -339,13 +372,13 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 ## Known limitations
 
 - There is no persistent active-world switcher; users select a world when creating or editing an entry and can filter entries by world.
-- There are no screens for inviting members or changing member roles, so the `Reader` and `Author` roles are enforced by the services and covered by tests, but cannot yet be assigned from the UI.
+- Invitations are in-app only, require an existing account and do not send email notifications; ownership transfer is not supported.
 - Notes are plain text, and entries have no Markdown rendering.
-- No automated end-to-end (browser) tests; the UI was checked manually.
+- Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
 
 ## Possible future features
 
-- Explicit active-world selection and world-member invitation/management screens
+- Explicit active-world selection and ownership transfer
 - Parent and child relations between entries
 - Images and rich text for entries
 - Many-to-many tags
