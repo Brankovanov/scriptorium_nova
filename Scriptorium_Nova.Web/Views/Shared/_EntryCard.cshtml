@@ -9,7 +9,13 @@
     </div>
     <div class="card-footer d-flex gap-2">
         <a asp-controller="Entries" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Details</a>
-        <a asp-controller="Entries" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
-        <a asp-controller="Entries" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+        @if (Model.CanEdit)
+        {
+            <a asp-controller="Entries" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+        }
+        @if (Model.CanDelete)
+        {
+            <a asp-controller="Entries" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+        }
     </div>
 </div>

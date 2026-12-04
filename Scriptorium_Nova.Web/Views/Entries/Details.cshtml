@@ -17,15 +17,32 @@
     }
 
     <div class="d-flex gap-2">
-        <a asp-controller="Entries" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
-        <a asp-controller="Entries" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
+        @if (Model.CanEdit)
+        {
+            <a asp-controller="Entries" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
+        }
+        @if (Model.CanDelete)
+        {
+            <a asp-controller="Entries" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
+        }
         <a asp-controller="Entries" asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-link">More entries in this world</a>
     </div>
 </div>
 
 <h2 id="notes">Notes (@Model.Notes.Count()/@EntityValidation.Note.MaxNotesPerEntry)</h2>
 
-<partial name="_NoteForm" model="Model.NewNote" />
+@if (Model.CanAddNote && Model.Notes.Count() < EntityValidation.Note.MaxNotesPerEntry)
+{
+    <partial name="_NoteForm" model="Model.NewNote" />
+}
+else
+{
+    <div asp-validation-summary="All" class="text-danger"></div>
+    @if (Model.CanAddNote)
+    {
+        <p class="text-muted">This entry has reached the limit of @EntityValidation.Note.MaxNotesPerEntry notes. Remove a note before adding another.</p>
+    }
+}
 
 @if (!Model.Notes.Any())
 {

@@ -28,7 +28,8 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Entry creation and editing require an explicit world selection. Only worlds where the user is an Author or Owner are offered, and services enforce destination permissions. Moving an entry requires write access to both worlds; its notes move with it.
 - World details show an entry preview and a link to the full paginated list. World-scoped creation links preselect that world, and entry filters retain the world while paging.
 - Entry types are shared classifications, not world-owned entities. Notes belong to their entry and therefore to its world. No active-world session switcher is required.
-- Entry and note read models expose world-scoped permission flags for UI controls. These reflect membership, not authorship or the global Administrator role, and do not replace service authorization. Wiring the controls to these flags is a separate implementation step.
+- Entry cards and details hide Edit/Delete actions from Readers. Notes remain readable, but adding and removing notes is available only to Authors and Owners. These controls use world-scoped permission flags, not authorship or the global Administrator role, and do not replace service authorization.
+- At the 20-note limit, writers see a limit message instead of the add-note form; note removal remains available. Validation errors remain visible when the form is hidden.
 
 ## Administration area
 
