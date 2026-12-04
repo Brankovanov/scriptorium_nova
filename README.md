@@ -42,9 +42,12 @@ The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, prof
 
 ### World members and invitations
 
-A world owner can open **Manage members** on the world details page, enter an existing account's login email and invite that user as a Reader or Author. The invitation appears on the recipient's **Invitations** page; it does not send an email and does not grant access until accepted. The recipient can also decline it, and the owner can revoke a pending invitation. Only one invitation per world and recipient can be pending at a time. Accepted, declined and revoked invitations are removed rather than retained as history.
+1. Sign in as the world owner, open **Worlds**, select the world, and choose **Manage members** (`/Worlds/{worldId}/Members`).
+2. Enter an existing account's login email, choose **Reader** or **Author**, and select **Send invitation**. Only one invitation per world and recipient can be pending at a time, and existing members cannot be invited again.
+3. The recipient signs in and opens **Invitations** (`/Invitations`) in the navbar to accept or decline. The invitation is in-app only: no email is sent, and access is granted only after acceptance. An accepted world appears under **Worlds**.
+4. From **Manage members**, the owner can revoke pending invitations, change a member between Reader and Author, or remove a member after confirmation. Accepted, declined and revoked invitations are removed rather than retained as history.
 
-The owner can change a member between Reader and Author or remove them after confirmation. The owner's own membership cannot be changed or removed; ownership transfer is not supported. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
+The owner's own membership cannot be changed or removed; ownership transfer is not supported. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
 
 ## User profile
 
@@ -144,6 +147,7 @@ ScriptoriumNova.BrowserTests/  Playwright journeys and isolated LocalDB test hos
   - A custom `MustContainLetter` attribute with server-side and client-side validation
   - Service-layer checks for selected entry types, per-world/type entry-name uniqueness, and a maximum of 20 notes per entry
   - A unique database index on `(WorldId, EntryTypeId, NameNormalized)`
+  - A unique invitation index on `(WorldId, RecipientId)` and a database constraint limiting invitation roles to Reader and Author
   - The note limit is enforced by the note service before saving
 
 ## Data model
@@ -261,7 +265,7 @@ All foreign keys that point to users use `Restrict`, so users are locked rather 
 
 6. Open the address printed in the console. With the default launch profile it is `http://localhost:5137` (or `https://localhost:7041` when you use the `https` profile).
 
-The application applies pending migrations on startup, so step 4 is a safe way to create the database in advance rather than a requirement. In Development, demo data is added only when `Seed:DemoUsers` is true; see [Seed data and demo accounts](#seed-data-and-demo-accounts).
+The application applies pending migrations on startup, so step 4 is a safe way to create the database in advance rather than a requirement. Back up an existing database before upgrading; the `AddWorldInvitations` migration creates the invitation table and its constraints. In Development, demo data is added only when `Seed:DemoUsers` is true; see [Seed data and demo accounts](#seed-data-and-demo-accounts).
 
 ## Configuration
 
@@ -334,7 +338,7 @@ The suite contained 406 passing tests on 4 December 2026. Tests use xUnit, NSubs
 
 ### Browser tests
 
-The separate Playwright project requires Windows SQL Server LocalDB and Chromium's headless shell. From the repository root:
+The separate Playwright project requires Windows SQL Server LocalDB, permission to create and drop a database, and Chromium's headless shell. From the repository root:
 
 ```powershell
 dotnet build ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c Release
@@ -342,7 +346,7 @@ dotnet build ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c
 dotnet test ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c Release --no-build
 ```
 
-The test starts its own application on a loopback port and applies migrations to a uniquely named disposable LocalDB database, which it drops after the run. It does not use the development database or seed demo/admin users. The Chromium journey covers registration/login, profile, world and entry creation, notes, search/pagination, invitations and role changes, validation and access denial. Failed journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution; it is not currently configured in CI.
+The test starts its own application on a loopback port and applies migrations to a uniquely named `ScriptoriumNova_BrowserTest_*` LocalDB database, which it drops during cleanup. It does not use the development database or seed demo/admin users. The Chromium journey covers registration/login, profile, world and entry creation, notes, search/pagination, invitations and role changes, validation and access denial. Failed journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution; it is not currently configured in CI.
 
 ### Coverage
 
