@@ -14,6 +14,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
 - ASP.NET Core Identity registration, login, logout and account lockout
 - A private world for each account, with world roles controlling entry and note access
+- World-specific entry-type management for every world owner
 - An **Administration area** for the Administrator role: users, entry types and worlds
 - Audit timestamps for entries, notes and worlds
 - Friendly 400, 403, 404 and error pages
@@ -31,6 +32,15 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Entry cards and details hide Edit/Delete actions from Readers. Notes remain readable, but adding and removing notes is available only to Authors and Owners. These controls use world-scoped permission flags, not authorship or the global Administrator role, and do not replace service authorization.
 - Entry creation links are shown only when the relevant world is writable; global navigation and the home page offer world creation instead when no writable world exists. Direct access to the entry form remains available and explains when no writable world is available.
 - At the 20-note limit, writers see a limit message instead of the add-note form; note removal remains available. Validation errors remain visible when the form is hidden.
+
+## World entry-type management
+
+On an owned world's details page, select **Manage entry types** to open `/Worlds/{worldId}/EntryTypes`. Any world owner can create, edit or delete that world's types without the Administrator role. Authors and Readers cannot manage types, and administrator status alone does not grant ownership.
+
+- Every form is tied to the world in its URL; a type cannot be moved to another world by editing it.
+- Names are unique within the world, ignoring case. Identical names in different worlds are allowed.
+- A type used by entries cannot be deleted. Reassign or delete those entries first; the confirmation page links to them.
+- An empty type list offers creation; deleted defaults are not automatically restored on startup.
 
 ## Administration area
 
@@ -62,7 +72,7 @@ Scriptorium_Nova.Web/
   Areas/Admin/     MVC Administration area (controllers and views)
   Areas/Identity/  Registration, login and ASP.NET Core Identity Razor Pages (not an MVC area)
   Common/          Validation constants, role names, paging types, service result and exception filter
-  Controllers/     Home, Entries, EntryTypes, Notes, Worlds
+  Controllers/     Home, Entries, EntryTypes, WorldEntryTypes, Notes, Worlds
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
   Services/        Service interfaces and implementations (including the admin services)

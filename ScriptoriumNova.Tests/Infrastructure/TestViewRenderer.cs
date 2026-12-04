@@ -25,13 +25,18 @@ public sealed class TestViewRenderer : IAsyncDisposable
             ApplicationName = typeof(EntriesController).Assembly.GetName().Name
         });
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(EntriesController).Assembly);
+        List<EndpointDataSource> sources = [];
+        // Publish attribute routes without starting a web server for view-only tests.
+        builder.Services.AddSingleton<EndpointDataSource>(_ => new CompositeEndpointDataSource(sources));
         configureServices?.Invoke(builder.Services);
         application = builder.Build();
         application.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+        sources.AddRange(((IEndpointRouteBuilder)application).DataSources);
     }
 
     public async Task<string> RenderAsync<TModel>(string viewPath, TModel model, ModelStateDictionary? modelState = null,
-        ClaimsPrincipal? user = null, bool isMainPage = false, int statusCode = StatusCodes.Status200OK)
+        ClaimsPrincipal? user = null, bool isMainPage = false, int statusCode = StatusCodes.Status200OK,
+        string controllerName = "Entries", string actionName = "Details")
     {
         using IServiceScope scope = application.Services.CreateScope();
         DefaultHttpContext httpContext = new() { RequestServices = scope.ServiceProvider };
@@ -44,8 +49,8 @@ public sealed class TestViewRenderer : IAsyncDisposable
         httpContext.Request.Host = new HostString("localhost");
         httpContext.SetEndpoint(new Endpoint(null, EndpointMetadataCollection.Empty, "View rendering"));
         RouteData routeData = new();
-        routeData.Values["controller"] = "Entries";
-        routeData.Values["action"] = "Details";
+        routeData.Values["controller"] = controllerName;
+        routeData.Values["action"] = actionName;
         ActionContext actionContext = new(httpContext, routeData, new ActionDescriptor(), modelState ?? new ModelStateDictionary());
         ICompositeViewEngine engine = scope.ServiceProvider.GetRequiredService<ICompositeViewEngine>();
         ViewEngineResult result = engine.GetView(null, viewPath, isMainPage);

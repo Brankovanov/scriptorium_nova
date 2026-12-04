@@ -1,0 +1,39 @@
+@model WorldEntryTypeIndexViewModel
+
+@{
+	ViewData["Title"] = $"Entry types in {Model.WorldName}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+	<h1 class="mb-0">Entry types in @Model.WorldName</h1>
+	<a asp-action="Create" asp-route-worldId="@Model.WorldId" class="btn btn-primary">Create entry type</a>
+</div>
+<p><a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId" class="btn btn-link ps-0">Back to @Model.WorldName</a></p>
+<partial name="_StatusMessage" />
+
+@if (!Model.EntryTypes.Any())
+{
+	<p class="text-muted">This world has no entry types. Create a type before adding entries.</p>
+}
+else
+{
+	<div class="table-responsive">
+		<table class="table align-middle">
+			<thead><tr><th>Name</th><th>Description</th><th>Entries</th><th class="text-end">Actions</th></tr></thead>
+			<tbody>
+				@foreach (var type in Model.EntryTypes)
+				{
+					<tr>
+						<td>@type.Name</td>
+						<td>@type.Description</td>
+						<td><a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@type.Id">@type.EntriesCount entries</a></td>
+						<td class="text-end">
+							<a asp-action="Edit" asp-route-worldId="@Model.WorldId" asp-route-id="@type.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+							<a asp-action="Delete" asp-route-worldId="@Model.WorldId" asp-route-id="@type.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

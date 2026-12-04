@@ -1,0 +1,21 @@
+@model EntryTypeDeleteViewModel
+
+@{
+	ViewData["Title"] = "Delete entry type";
+}
+
+<h1>Delete entry type</h1>
+<p>World: @Model.WorldName</p>
+@if (Model.EntriesCount > 0)
+{
+	<div class="alert alert-warning">@Model.Name is used by @Model.EntriesCount entries. Reassign or delete those entries before deleting this type.</div>
+	<a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">View entries</a>
+}
+else
+{
+	<p>Delete <strong>@Model.Name</strong> from this world? Other worlds will not be affected.</p>
+	<form asp-action="DeleteConfirmed" asp-route-worldId="@Model.WorldId" asp-route-id="@Model.Id" method="post">
+		<button type="submit" class="btn btn-danger">Delete</button>
+	</form>
+}
+<a asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-link ps-0">Back to types</a>

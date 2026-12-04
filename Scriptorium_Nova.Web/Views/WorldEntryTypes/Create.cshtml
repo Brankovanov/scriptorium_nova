@@ -1,0 +1,16 @@
+@model EntryTypeFormViewModel
+
+@{
+	ViewData["Title"] = "Create entry type";
+}
+
+<h1>Create entry type</h1>
+<p>World: @Model.WorldName</p>
+<form asp-action="Create" asp-route-worldId="@Model.WorldId" method="post">
+	<partial name="_EntryTypeFormFields" model="Model" />
+	<button type="submit" class="btn btn-primary">Create</button>
+	<a asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}
