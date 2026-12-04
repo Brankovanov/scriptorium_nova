@@ -6,6 +6,15 @@
     --codex-accent-dark: #5a2c14;
     --codex-gold: #b8893a;
     --codex-muted: #6e6254;
+    --codex-muted-dark: #51483d;
+    --codex-danger: #94382f;
+    --codex-danger-dark: #702a24;
+    --codex-success: #426443;
+    --codex-warning: #795413;
+    --bs-link-color: var(--codex-accent);
+    --bs-link-hover-color: var(--codex-accent-dark);
+    --bs-link-color-rgb: 122, 62, 29;
+    --bs-link-hover-color-rgb: 90, 44, 20;
 }
 
 body {
@@ -58,32 +67,132 @@ a {
         filter: invert(1);
     }
 
-    .navbar-codex .btn-outline-light.active {
-        background-color: var(--codex-gold);
-        border-color: var(--codex-gold);
-        color: var(--codex-ink);
+    /* Buttons share state tokens so no variant falls back to Bootstrap blue. */
+    .btn {
+        --codex-button: var(--codex-accent);
+        --codex-button-dark: var(--codex-accent-dark);
+        --codex-button-text: var(--codex-paper);
+        --codex-focus: var(--codex-ink);
+        --bs-btn-color: var(--codex-button-text);
+        --bs-btn-bg: var(--codex-button);
+        --bs-btn-border-color: var(--codex-button);
+        --bs-btn-hover-color: var(--codex-button-text);
+        --bs-btn-hover-bg: var(--codex-button-dark);
+        --bs-btn-hover-border-color: var(--codex-button-dark);
+        --bs-btn-active-color: var(--codex-button-text);
+        --bs-btn-active-bg: var(--codex-button-dark);
+        --bs-btn-active-border-color: var(--codex-button-dark);
+        --bs-btn-disabled-color: var(--codex-button-text);
+        --bs-btn-disabled-bg: var(--codex-button);
+        --bs-btn-disabled-border-color: var(--codex-button);
+        --bs-btn-focus-box-shadow: none;
+        overflow-wrap: anywhere;
     }
 
-/* Buttons */
-.btn-primary {
-    --bs-btn-bg: var(--codex-accent);
-    --bs-btn-border-color: var(--codex-accent);
-    --bs-btn-hover-bg: var(--codex-accent-dark);
-    --bs-btn-hover-border-color: var(--codex-accent-dark);
-    --bs-btn-active-bg: var(--codex-accent-dark);
-    --bs-btn-active-border-color: var(--codex-accent-dark);
-    --bs-btn-disabled-bg: var(--codex-accent);
-    --bs-btn-disabled-border-color: var(--codex-accent);
-}
+    .btn-primary,
+    .btn-outline-primary {
+        --codex-button: var(--codex-accent);
+        --codex-button-dark: var(--codex-accent-dark);
+    }
 
-.btn-outline-secondary {
-    --bs-btn-color: var(--codex-muted);
-    --bs-btn-border-color: var(--codex-muted);
-    --bs-btn-hover-bg: var(--codex-muted);
-    --bs-btn-hover-border-color: var(--codex-muted);
-}
+    .btn-outline-secondary {
+        --codex-button: var(--codex-muted);
+        --codex-button-dark: var(--codex-muted-dark);
+    }
 
-/* Cards */
+    .btn-danger,
+    .btn-outline-danger {
+        --codex-button: var(--codex-danger);
+        --codex-button-dark: var(--codex-danger-dark);
+    }
+
+    .btn-outline-success {
+        --codex-button: var(--codex-success);
+        --codex-button-dark: var(--codex-success);
+    }
+
+    .btn-outline-warning {
+        --codex-button: var(--codex-warning);
+        --codex-button-dark: var(--codex-warning);
+    }
+
+    .btn-outline-light {
+        --codex-button: var(--codex-parchment);
+        --codex-button-dark: var(--codex-gold);
+        --codex-button-text: var(--codex-ink);
+    }
+
+    .btn-outline-primary,
+    .btn-outline-secondary,
+    .btn-outline-danger,
+    .btn-outline-success,
+    .btn-outline-warning,
+    .btn-outline-light {
+        --bs-btn-color: var(--codex-button);
+        --bs-btn-bg: transparent;
+        --bs-btn-disabled-color: var(--codex-button);
+        --bs-btn-disabled-bg: transparent;
+    }
+
+    .btn-link {
+        --bs-btn-color: var(--codex-accent);
+        --bs-btn-bg: transparent;
+        --bs-btn-border-color: transparent;
+        --bs-btn-hover-color: var(--codex-accent-dark);
+        --bs-btn-hover-bg: transparent;
+        --bs-btn-hover-border-color: transparent;
+        --bs-btn-active-color: var(--codex-accent-dark);
+        --bs-btn-active-bg: transparent;
+        --bs-btn-active-border-color: transparent;
+        --bs-btn-disabled-color: var(--codex-muted);
+        --bs-btn-disabled-bg: transparent;
+        --bs-btn-disabled-border-color: transparent;
+    }
+
+    .btn:focus-visible,
+    .nav-link:focus-visible,
+    .navbar-toggler:focus-visible {
+        outline: 2px solid var(--codex-focus, var(--codex-ink));
+        outline-offset: 3px;
+        box-shadow: none;
+    }
+
+    .navbar-codex,
+    .hero {
+        --codex-focus: var(--codex-gold);
+    }
+
+    .navbar-codex .btn,
+    .hero .btn {
+        --codex-focus: var(--codex-gold);
+    }
+
+    .nav-pills {
+        --bs-nav-pills-link-active-bg: var(--codex-accent);
+        --bs-nav-pills-link-active-color: var(--codex-paper);
+    }
+
+    .pagination {
+        --bs-pagination-color: var(--codex-accent);
+        --bs-pagination-bg: var(--codex-paper);
+        --bs-pagination-hover-color: var(--codex-accent-dark);
+        --bs-pagination-hover-bg: var(--codex-parchment);
+        --bs-pagination-focus-color: var(--codex-accent-dark);
+        --bs-pagination-focus-bg: var(--codex-parchment);
+        --bs-pagination-active-color: var(--codex-paper);
+        --bs-pagination-active-bg: var(--codex-accent);
+        --bs-pagination-active-border-color: var(--codex-accent);
+        --bs-pagination-disabled-color: var(--codex-muted);
+        --bs-pagination-disabled-bg: var(--codex-parchment);
+    }
+
+    .page-link:focus-visible {
+        outline: 2px solid var(--codex-ink);
+        outline-offset: 2px;
+        box-shadow: none;
+    }
+
+    /* Cards */
 .card {
     background-color: var(--codex-paper);
     border: 1px solid #e0d5bd;

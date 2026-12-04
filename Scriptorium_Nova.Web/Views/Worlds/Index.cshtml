@@ -4,7 +4,7 @@
     ViewData["Title"] = "My Worlds";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="mb-0">My Worlds</h1>
     <a asp-action="Create" class="btn btn-primary">Create World</a>
 </div>
@@ -37,7 +37,7 @@ else
                             <p class="card-text">@world.Description</p>
                             <p class="small text-muted mb-0">@world.EntryCount entries, @world.MemberCount members</p>
                         </div>
-                        <div class="card-footer d-flex gap-2">
+                        <div class="card-footer d-flex flex-wrap gap-2">
                             <a asp-action="Details" asp-route-id="@world.Id" class="btn btn-sm btn-primary">Open</a>
                             @if (world.Role == WorldRole.Owner)
                             {

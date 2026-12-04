@@ -21,6 +21,10 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Responsive layout that works on phone screens
 - Client-side and server-side validation with friendly error messages
 
+## Theme and buttons
+
+The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, profile and Administration pages. Primary actions use brown; secondary actions use muted ink; destructive actions remain red, with green unlock and ochre lock actions. Outline, hover, active and disabled states use the same palette, including link buttons, dark-surface buttons, navigation pills and pagination. Keyboard focus has a visible contrasting outline on parchment and dark surfaces. Card actions and list headers wrap on narrow screens. Bootstrap still supplies component behavior and sizing; scoped layout CSS must not override the shared action colors.
+
 ## Roles and access
 
 - **Global roles:** `User` (assigned at registration) and `Administrator`.

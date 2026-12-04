@@ -7,7 +7,7 @@
         <p class="small">World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
         <p class="card-text">@Model.Summary</p>
     </div>
-    <div class="card-footer d-flex gap-2">
+    <div class="card-footer d-flex flex-wrap gap-2">
         <a asp-controller="Entries" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Details</a>
         @if (Model.CanEdit)
         {
