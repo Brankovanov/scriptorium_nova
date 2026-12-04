@@ -3,6 +3,7 @@ using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.Data.Seeding;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.Worlds;
@@ -53,7 +54,8 @@ public class WorldService : IWorldService
         {
             Name = model.Name.Trim(),
             Description = NormalizeOptional(model.Description),
-            OwnerId = userId
+            OwnerId = userId,
+            EntryTypes = DefaultEntryTypes.Create()
         };
 
         // Added through the navigation, so the world and its Owner membership

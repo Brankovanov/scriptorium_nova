@@ -139,7 +139,7 @@ public sealed class NoteServiceTests : IDisposable
         Entry ownEntry = await AddEntryAsync(context);
         World otherWorld = TestData.AddUserWithWorld(context, "other-note-user");
         Entry otherEntry = TestData.AddEntry(
-            context, otherWorld.Id, "other-note-user", "Other Entry", ownEntry.EntryTypeId);
+            context, otherWorld.Id, "other-note-user", "Other Entry");
         Note otherNote = new()
         {
             Title = "Other note",

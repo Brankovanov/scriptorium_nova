@@ -46,6 +46,9 @@ public sealed class WorldServiceTests : IDisposable
         WorldMember member = Assert.Single(world.Members);
         Assert.Equal("user-1", member.UserId);
         Assert.Equal(WorldRole.Owner, member.Role);
+        Assert.Equal(new[] { "Artifact", "Character", "Event", "Faction", "Location" },
+            await verify.EntryTypes.Where(type => type.WorldId == worldId)
+                .OrderBy(type => type.Name).Select(type => type.Name).ToArrayAsync());
     }
 
     [Fact]

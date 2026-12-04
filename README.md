@@ -233,7 +233,8 @@ The password must satisfy the configured Identity rules: at least 8 characters, 
 
 ## Seed data and demo accounts
 
-- **Entry types** (added by the migration): Faction, Location, Character, Artifact and Event. Default definitions are shared by migration seeding and demo seeding; demo entries resolve types by normalized name rather than fixed database IDs. If a required type has been renamed or deleted, demo entry seeding logs a warning and leaves existing customization untouched.
+- **Entry types:** Faction, Location, Character, Artifact and Event are created together with each new world (normal creation, registration and identity seeding). Defaults are not restored on startup after an owner edits or deletes them. Demo entries resolve types within their target world by normalized name rather than fixed database IDs. If a required type has been renamed or deleted, demo entry seeding logs a warning and leaves existing customization untouched.
+- **World-owned type migration:** existing shared types, including custom names and descriptions, are copied into each existing world and entries are remapped without changing entries or notes. Back up the database before restarting to apply this migration. Downgrading requires restoring the backup: world-specific customizations cannot be merged safely into a global type list.
 - **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets, and its password is synchronized to that configuration on startup (see above).
 - **Personal worlds:** every account gets an owned world, created at registration, and by the seeder for existing accounts.
 - **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is created, and sample entries and notes are added to its world once, when no entries exist. This is a public demo credential and is never seeded outside Development.
@@ -256,7 +257,7 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-The tests use xUnit, NSubstitute and an in-memory SQLite database. They cover the service layer (entries, notes, entry types, worlds, access rules, administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling. Rendered Razor view tests also check world-specific entry and note controls, creation navigation, note limits and validation messages.
+The tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category=SqlServer` migration tests additionally require SQL Server LocalDB and use disposable, uniquely named databases (never the application database). To run without LocalDB, use `dotnet test --filter "Category!=SqlServer"`. They cover the service layer (entries, notes, entry types, worlds, access rules, administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling. Rendered Razor view tests also check world-specific entry and note controls, creation navigation, note limits and validation messages.
 
 ### Coverage
 

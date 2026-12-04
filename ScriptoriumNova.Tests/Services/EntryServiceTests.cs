@@ -16,7 +16,8 @@ public sealed class EntryServiceTests : IDisposable
     public void Dispose() => factory.Dispose();
 
     private static World AddWorkspace(ApplicationDbContext context) =>
-        TestData.AddUserWithWorld(context, UserId);
+        context.Worlds.SingleOrDefault(world => world.OwnerId == UserId)
+        ?? TestData.AddUserWithWorld(context, UserId);
 
     private static Entry NewEntry(
         World world,
@@ -49,13 +50,14 @@ public sealed class EntryServiceTests : IDisposable
 
     private EntryType AddType(ApplicationDbContext context, string name = "Faction")
     {
-        EntryType? existingType = context.EntryTypes.SingleOrDefault(type => type.Name == name);
+        World world = AddWorkspace(context);
+        EntryType? existingType = context.EntryTypes.SingleOrDefault(type => type.WorldId == world.Id && type.Name == name);
         if (existingType is not null)
         {
             return existingType;
         }
 
-        EntryType type = new() { Name = name, Description = $"{name} description" };
+        EntryType type = new() { WorldId = world.Id, Name = name, Description = $"{name} description" };
         context.EntryTypes.Add(type);
         context.SaveChanges();
         return type;
@@ -315,7 +317,7 @@ public sealed class EntryServiceTests : IDisposable
         Entry ownEntry = NewEntry(ownWorld, type.Id, "My Entry", "A summary");
         context.Entries.Add(ownEntry);
         World otherWorld = TestData.AddUserWithWorld(context, "other-entry-user");
-        Entry otherEntry = TestData.AddEntry(context, otherWorld.Id, "other-entry-user", "Other Entry", type.Id);
+        Entry otherEntry = TestData.AddEntry(context, otherWorld.Id, "other-entry-user", "Other Entry");
         await context.SaveChangesAsync();
 
         EntryService service = CreateService(context);

@@ -72,7 +72,7 @@ public sealed class DatabaseSeederTests : IDisposable
     public async Task SeedAsync_ResolvesDefaultsWithDifferentDatabaseIds()
     {
         await using ApplicationDbContext context = factory.CreateContext();
-        TestData.AddUserWithWorld(context, UserId);
+        World world = TestData.AddUserWithWorld(context, UserId);
         context.EntryTypes.RemoveRange(context.EntryTypes);
         await context.SaveChangesAsync();
 
@@ -80,9 +80,10 @@ public sealed class DatabaseSeederTests : IDisposable
         for (int index = 0; index < types.Count; index++)
         {
             types[index].Id = 101 + index;
+            types[index].WorldId = world.Id;
         }
         context.EntryTypes.AddRange(types);
-        context.EntryTypes.Add(new EntryType { Id = 1, Name = "Guild" });
+        context.EntryTypes.Add(new EntryType { Id = 1, WorldId = world.Id, Name = "Guild" });
         await context.SaveChangesAsync();
         await using ServiceProvider provider = BuildServices(context);
 

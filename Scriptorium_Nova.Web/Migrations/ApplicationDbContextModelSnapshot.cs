@@ -276,7 +276,7 @@ namespace Scriptorium_Nova.Web.Migrations
 
                     b.HasIndex("CreatedById");
 
-                    b.HasIndex("EntryTypeId");
+                    b.HasIndex("EntryTypeId", "WorldId");
 
                     b.HasIndex("WorldId", "EntryTypeId", "NameNormalized")
                         .IsUnique();
@@ -306,44 +306,15 @@ namespace Scriptorium_Nova.Web.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("NameNormalized")
+                    b.HasIndex("WorldId", "NameNormalized")
                         .IsUnique();
 
                     b.ToTable("EntryTypes");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "Faction",
-                            NameNormalized = "FACTION"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "Location",
-                            NameNormalized = "LOCATION"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "Character",
-                            NameNormalized = "CHARACTER"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "Artifact",
-                            NameNormalized = "ARTIFACT"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Name = "Event",
-                            NameNormalized = "EVENT"
-                        });
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Note", b =>
@@ -500,21 +471,33 @@ namespace Scriptorium_Nova.Web.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Scriptorium_Nova.Web.Data.Models.EntryType", "EntryType")
-                        .WithMany("Entries")
-                        .HasForeignKey("EntryTypeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
                         .WithMany("Entries")
                         .HasForeignKey("WorldId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.EntryType", "EntryType")
+                        .WithMany("Entries")
+                        .HasForeignKey("EntryTypeId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("CreatedBy");
 
                     b.Navigation("EntryType");
+
+                    b.Navigation("World");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryType", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany("EntryTypes")
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("World");
                 });
@@ -581,6 +564,8 @@ namespace Scriptorium_Nova.Web.Migrations
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
                 {
                     b.Navigation("Entries");
+
+                    b.Navigation("EntryTypes");
 
                     b.Navigation("Members");
                 });

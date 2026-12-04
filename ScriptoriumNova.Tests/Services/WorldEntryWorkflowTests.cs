@@ -19,10 +19,10 @@ public sealed class WorldEntryWorkflowTests : IDisposable
     private static EntryService CreateService(ApplicationDbContext context, string userId = UserId) =>
         new(context, TestData.CurrentUser(userId), new WorldAccessService(context, TestData.CurrentUser(userId)));
 
-    private static EntryFormViewModel Form(int worldId, string name = "A character") => new()
+    private static EntryFormViewModel Form(int worldId, string name = "A character", int entryTypeId = 1) => new()
     {
         WorldId = worldId,
-        EntryTypeId = 1,
+        EntryTypeId = entryTypeId,
         Name = name,
         Summary = "A character in this world."
     };
@@ -34,7 +34,8 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         TestData.AddUserWithWorld(context, UserId, "First world");
         World selected = TestData.AddWorld(context, UserId, "Selected world");
 
-        int id = await CreateService(context).CreateAsync(Form(selected.Id));
+        int id = await CreateService(context).CreateAsync(Form(selected.Id,
+            entryTypeId: selected.EntryTypes.Single(type => type.Name == "Faction").Id));
 
         await using ApplicationDbContext verify = factory.CreateContext();
         Entry entry = await verify.Entries.SingleAsync(e => e.Id == id);
@@ -85,7 +86,7 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         {
             WorldId = second.Id,
             SearchTerm = "north",
-            EntryTypeId = 1,
+            EntryTypeId = second.EntryTypes.Single(type => type.Name == "Faction").Id,
             PageSize = 1,
             Page = 2
         });
@@ -119,10 +120,12 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         Entry entry = TestData.AddEntry(context, first.Id, UserId, "Shared name");
         EntryService service = CreateService(context);
 
-        Assert.True(await service.NameExistsInTypeAsync(" SHARED NAME ", 1, first.Id));
-        Assert.False(await service.NameExistsInTypeAsync("Shared name", 1, second.Id, entry.Id));
+        int firstTypeId = first.EntryTypes.Single(type => type.Name == "Faction").Id;
+        int secondTypeId = second.EntryTypes.Single(type => type.Name == "Faction").Id;
+        Assert.True(await service.NameExistsInTypeAsync(" SHARED NAME ", firstTypeId, first.Id));
+        Assert.False(await service.NameExistsInTypeAsync("Shared name", secondTypeId, second.Id, entry.Id));
         TestData.AddEntry(context, second.Id, UserId, "Shared name");
-        Assert.True(await service.NameExistsInTypeAsync("Shared name", 1, second.Id, entry.Id));
+        Assert.True(await service.NameExistsInTypeAsync("Shared name", secondTypeId, second.Id, entry.Id));
         Assert.False(await service.NameExistsInTypeAsync("Shared name", 1, first.Id, entry.Id));
     }
 
@@ -137,7 +140,8 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         context.Notes.Add(new Note { EntryId = entry.Id, AuthorId = UserId, Title = "A note", Text = "Note text" });
         await context.SaveChangesAsync();
 
-        Assert.True(await CreateService(context).EditAsync(entry.Id, Form(destination.Id, entry.Name)));
+        Assert.True(await CreateService(context).EditAsync(entry.Id, Form(destination.Id, entry.Name,
+            destination.EntryTypes.Single(type => type.Name == "Faction").Id)));
 
         await using ApplicationDbContext verify = factory.CreateContext();
         Assert.Equal(destination.Id, (await verify.Entries.SingleAsync(e => e.Id == entry.Id)).WorldId);

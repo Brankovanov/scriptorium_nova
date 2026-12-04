@@ -18,7 +18,8 @@ public sealed class EntryTypeServiceTests : IDisposable
         new(context, TestData.CurrentUser(UserId));
 
     private static World AddWorkspace(ApplicationDbContext context) =>
-        TestData.AddUserWithWorld(context, UserId);
+        context.Worlds.SingleOrDefault(world => world.OwnerId == UserId)
+        ?? TestData.AddUserWithWorld(context, UserId);
 
     private static Entry NewEntry(World world, EntryType type, string name, string summary) => new()
     {
@@ -31,6 +32,7 @@ public sealed class EntryTypeServiceTests : IDisposable
 
     private async Task ClearEntryTypesAsync(ApplicationDbContext context)
     {
+        AddWorkspace(context);
         context.Entries.RemoveRange(context.Entries);
         context.EntryTypes.RemoveRange(context.EntryTypes);
         await context.SaveChangesAsync();
@@ -43,8 +45,8 @@ public sealed class EntryTypeServiceTests : IDisposable
         await ClearEntryTypesAsync(context);
         _ = AddWorkspace(context);
         context.EntryTypes.AddRange(
-            new EntryType { Name = "Location", Description = "Places" },
-            new EntryType { Name = "Faction", Description = "Groups" });
+            new EntryType { WorldId = AddWorkspace(context).Id, Name = "Location", Description = "Places" },
+            new EntryType { WorldId = AddWorkspace(context).Id, Name = "Faction", Description = "Groups" });
         await context.SaveChangesAsync();
 
         EntryTypeService service = CreateService(context);
@@ -59,7 +61,7 @@ public sealed class EntryTypeServiceTests : IDisposable
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
         _ = AddWorkspace(context);
-        EntryType type = new() { Name = "Faction" };
+        EntryType type = new() { WorldId = AddWorkspace(context).Id, Name = "Faction" };
         context.EntryTypes.Add(type);
         await context.SaveChangesAsync();
 
@@ -74,8 +76,8 @@ public sealed class EntryTypeServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
-        EntryType faction = new() { Name = "Faction" };
-        EntryType location = new() { Name = "Location" };
+        EntryType faction = new() { WorldId = AddWorkspace(context).Id, Name = "Faction" };
+        EntryType location = new() { WorldId = AddWorkspace(context).Id, Name = "Location" };
         context.EntryTypes.AddRange(faction, location);
         await context.SaveChangesAsync();
         World world = AddWorkspace(context);
@@ -85,7 +87,7 @@ public sealed class EntryTypeServiceTests : IDisposable
             NewEntry(world, location, "Three", "Summary"));
         await context.SaveChangesAsync();
         World otherWorld = TestData.AddUserWithWorld(context, "other-count-user");
-        TestData.AddEntry(context, otherWorld.Id, "other-count-user", "Hidden", faction.Id);
+        TestData.AddEntry(context, otherWorld.Id, "other-count-user", "Hidden");
 
         EntryTypeService service = CreateService(context);
         var result = (await service.GetAllWithCountAsync()).ToList();
@@ -99,7 +101,7 @@ public sealed class EntryTypeServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
-        context.EntryTypes.Add(new EntryType { Name = "Artifact", Description = "Objects" });
+        context.EntryTypes.Add(new EntryType { WorldId = AddWorkspace(context).Id, Name = "Artifact", Description = "Objects" });
         await context.SaveChangesAsync();
         _ = AddWorkspace(context);
 
@@ -114,7 +116,7 @@ public sealed class EntryTypeServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
-        EntryType type = new() { Name = "Location", Description = "Places" };
+        EntryType type = new() { WorldId = AddWorkspace(context).Id, Name = "Location", Description = "Places" };
         context.EntryTypes.Add(type);
         await context.SaveChangesAsync();
         World world = AddWorkspace(context);
@@ -147,7 +149,7 @@ public sealed class EntryTypeServiceTests : IDisposable
     {
         await using ApplicationDbContext context = factory.CreateContext();
         await ClearEntryTypesAsync(context);
-        EntryType type = new() { Name = "Event" };
+        EntryType type = new() { WorldId = AddWorkspace(context).Id, Name = "Event" };
         context.EntryTypes.Add(type);
         await context.SaveChangesAsync();
 

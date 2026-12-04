@@ -2,6 +2,7 @@ using NSubstitute;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.Data.Seeding;
 using Scriptorium_Nova.Web.Services.Interfaces;
 
 namespace ScriptoriumNova.Tests.Infrastructure;
@@ -32,7 +33,7 @@ public static class TestData
 
     public static World AddWorld(ApplicationDbContext context, string ownerId, string name = "Test world")
     {
-        World world = new() { Name = name, OwnerId = ownerId };
+        World world = new() { Name = name, OwnerId = ownerId, EntryTypes = DefaultEntryTypes.Create() };
         world.Members.Add(new WorldMember { UserId = ownerId, Role = WorldRole.Owner });
 
         context.Worlds.Add(world);
@@ -52,14 +53,14 @@ public static class TestData
         int worldId,
         string userId,
         string name = "Test entry",
-        int entryTypeId = 1,
+        int? entryTypeId = null,
         string summary = "A test summary")
     {
         Entry entry = new()
         {
             Name = name,
             Summary = summary,
-            EntryTypeId = entryTypeId,
+            EntryTypeId = entryTypeId ?? context.EntryTypes.Single(type => type.WorldId == worldId && type.Name == DefaultEntryTypes.Faction).Id,
             WorldId = worldId,
             CreatedById = userId
         };

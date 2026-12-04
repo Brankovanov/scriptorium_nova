@@ -39,5 +39,9 @@ public class EntryType
         ErrorMessage = "Description cannot exceed {1} characters.")]
     public string? Description { get; set; }
 
+    public int WorldId { get; set; }
+
+    public virtual World World { get; set; } = null!;
+
     public virtual ICollection<Entry> Entries { get; set; }
 }

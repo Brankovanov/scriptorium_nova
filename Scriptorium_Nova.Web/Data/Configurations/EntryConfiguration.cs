@@ -11,7 +11,8 @@ public class EntryConfiguration : IEntityTypeConfiguration<Entry>
         builder
             .HasOne(e => e.EntryType)
             .WithMany(t => t.Entries)
-            .HasForeignKey(e => e.EntryTypeId)
+            .HasForeignKey(e => new { e.EntryTypeId, e.WorldId })
+            .HasPrincipalKey(t => new { t.Id, t.WorldId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder

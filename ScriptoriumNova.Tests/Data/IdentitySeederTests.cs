@@ -122,6 +122,9 @@ public sealed class IdentitySeederTests : IDisposable
         Assert.Equal(1, await context.Users.CountAsync());
         Assert.Equal(1, await context.Worlds.CountAsync());
         Assert.Equal(1, await context.WorldMembers.CountAsync());
+        Assert.Equal(5, await context.EntryTypes.CountAsync());
+        int worldId = (await context.Worlds.SingleAsync()).Id;
+        Assert.All(await context.EntryTypes.ToListAsync(), type => Assert.Equal(worldId, type.WorldId));
     }
 
     [Fact]
@@ -190,6 +193,29 @@ public sealed class IdentitySeederTests : IDisposable
 
         Assert.Equal("existing-user", world.OwnerId);
         Assert.Equal(WorldRole.Owner, (await verifyContext.WorldMembers.SingleAsync()).Role);
+    }
+
+    [Fact]
+    public async Task SeedAsync_DoesNotRestoreRenamedOrDeletedWorldTypes()
+    {
+        await using ServiceProvider provider = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(provider);
+        await using (AsyncServiceScope customize = provider.CreateAsyncScope())
+        {
+            var context = customize.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            EntryType faction = await context.EntryTypes.SingleAsync(type => type.Name == "Faction");
+            faction.Name = "Guild";
+            context.EntryTypes.Remove(await context.EntryTypes.SingleAsync(type => type.Name == "Event"));
+            await context.SaveChangesAsync();
+        }
+
+        await SeedAsync(provider);
+
+        await using AsyncServiceScope verify = provider.CreateAsyncScope();
+        var verifyContext = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Equal(4, await verifyContext.EntryTypes.CountAsync());
+        Assert.True(await verifyContext.EntryTypes.AnyAsync(type => type.Name == "Guild"));
+        Assert.False(await verifyContext.EntryTypes.AnyAsync(type => type.Name == "Faction" || type.Name == "Event"));
     }
 
     [Fact]

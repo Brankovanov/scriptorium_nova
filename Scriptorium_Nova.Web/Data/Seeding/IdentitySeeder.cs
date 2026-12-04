@@ -138,7 +138,8 @@ public static class IdentitySeeder
             World world = new()
             {
                 Name = $"{user.DisplayName}'s World",
-                OwnerId = user.Id
+                OwnerId = user.Id,
+                EntryTypes = DefaultEntryTypes.Create()
             };
 
             world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });

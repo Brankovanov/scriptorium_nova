@@ -32,7 +32,7 @@ public sealed class AdminDashboardServiceTests : IDisposable
 		Assert.Equal(2, summary.UsersCount);
 		Assert.Equal(2, summary.WorldsCount);
 		Assert.Equal(2, summary.EntriesCount);
-		Assert.Equal(5, summary.EntryTypesCount);
+		Assert.Equal(10, summary.EntryTypesCount);
 	}
 
 	[Fact]

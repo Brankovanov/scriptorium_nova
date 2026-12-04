@@ -22,7 +22,7 @@ public sealed class EntryServicePagingTests : IDisposable
 	{
 		Name = name,
 		Summary = "A test summary",
-		EntryTypeId = 1,
+		EntryTypeId = world.EntryTypes.Single(type => type.Name == "Faction").Id,
 		WorldId = world.Id,
 		CreatedById = ownerId,
 		CreatedOn = createdOn ?? DateTime.UtcNow

@@ -43,6 +43,7 @@ public static class DatabaseSeeder
 
         Dictionary<string, int> typeIds = await context.EntryTypes
             .AsNoTracking()
+            .Where(type => type.WorldId == world.Id)
             .ToDictionaryAsync(type => type.NameNormalized, type => type.Id);
         string[] missingTypes = DefaultEntryTypes.Create()
             .Where(type => !typeIds.ContainsKey(type.NameNormalized))
