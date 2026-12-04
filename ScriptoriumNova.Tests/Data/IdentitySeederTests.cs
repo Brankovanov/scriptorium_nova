@@ -56,13 +56,15 @@ public sealed class IdentitySeederTests : IDisposable
 
         ServiceCollection services = new();
         services.AddLogging();
+        services.AddDataProtection();
         services.AddSingleton(configuration);
         services.AddSingleton<IHostEnvironment>(new TestHostEnvironment(environmentName));
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
         services
             .AddIdentityCore<ApplicationUser>()
             .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<ApplicationDbContext>();
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
 
         ServiceProvider provider = services.BuildServiceProvider();
 
@@ -142,6 +144,25 @@ public sealed class IdentitySeederTests : IDisposable
             .Worlds.AnyAsync(world => world.OwnerId == admin.Id));
         Assert.NotEqual(AdminPassword, admin.PasswordHash);
         Assert.False(string.IsNullOrWhiteSpace(admin.DisplayName));
+    }
+
+    [Fact]
+    public async Task SeedAsync_UpdatesExistingAdminPasswordFromConfiguration()
+    {
+        await using ServiceProvider initialProvider = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(initialProvider);
+
+        const string updatedPassword = "New-Test-Passw0rd!";
+        await using ServiceProvider updatedProvider = BuildServices(AdminEmail, updatedPassword);
+        await SeedAsync(updatedProvider);
+
+        await using AsyncServiceScope verify = updatedProvider.CreateAsyncScope();
+        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser admin = await users.FindByEmailAsync(AdminEmail)
+            ?? throw new InvalidOperationException("Admin was not created.");
+
+        Assert.True(await users.CheckPasswordAsync(admin, updatedPassword));
+        Assert.False(await users.CheckPasswordAsync(admin, AdminPassword));
     }
 
     [Fact]

@@ -229,12 +229,12 @@ dotnet user-secrets set "Seed:AdminEmail" "admin@example.com"
 dotnet user-secrets set "Seed:AdminPassword" "A-strong-admin-password-123"
 ```
 
-The password must satisfy the configured Identity rules: at least 8 characters, including a digit and both lowercase and uppercase characters. The seeded account receives both roles and is marked as email-confirmed. Restart the application after adding or changing these values. Administrator credentials should be kept in user-secrets or a deployment secret store, never in `appsettings.json` or source control.
+The password must satisfy the configured Identity rules: at least 8 characters, including a digit and both lowercase and uppercase characters. The seeded account receives both roles and is marked as email-confirmed. On startup, the configured password is applied to the seeded administrator account, including when you change it; restart the application after adding or changing these values. Administrator credentials should be kept in user-secrets or a deployment secret store, never in `appsettings.json` or source control.
 
 ## Seed data and demo accounts
 
 - **Entry types** (added by the migration): Faction, Location, Character, Artifact and Event.
-- **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets (see above).
+- **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets, and its password is synchronized to that configuration on startup (see above).
 - **Personal worlds:** every account gets an owned world, created at registration, and by the seeder for existing accounts.
 - **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is created, and sample entries and notes are added to its world once, when no entries exist. This is a public demo credential and is never seeded outside Development.
 - New accounts you register start with an empty world.

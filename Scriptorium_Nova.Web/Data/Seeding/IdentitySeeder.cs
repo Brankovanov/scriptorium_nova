@@ -74,11 +74,18 @@ public static class IdentitySeeder
             return;
         }
 
-        await EnsureUserAsync(
+        ApplicationUser admin = await EnsureUserAsync(
             userManager, email, password, AdminDisplayName, RoleNames.Administrator, RoleNames.User);
+
+        if (!await userManager.CheckPasswordAsync(admin, password))
+        {
+            string resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
+            IdentityResult reset = await userManager.ResetPasswordAsync(admin, resetToken, password);
+            EnsureSucceeded(reset, $"update the password for '{email}'");
+        }
     }
 
-    private static async Task EnsureUserAsync(
+    private static async Task<ApplicationUser> EnsureUserAsync(
         UserManager<ApplicationUser> userManager,
         string email,
         string password,
@@ -111,6 +118,8 @@ public static class IdentitySeeder
             IdentityResult added = await userManager.AddToRoleAsync(user, roleName);
             EnsureSucceeded(added, $"add '{email}' to role '{roleName}'");
         }
+
+        return user;
     }
 
     private static async Task EnsureUserWorldsAsync(ApplicationDbContext context)
