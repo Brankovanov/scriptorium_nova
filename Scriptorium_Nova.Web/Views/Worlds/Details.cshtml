@@ -15,6 +15,7 @@
     {
         <div class="d-flex flex-wrap gap-2">
             <a asp-controller="WorldEntryTypes" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage entry types</a>
+            <a asp-controller="WorldMembers" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage members</a>
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
             <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
         </div>

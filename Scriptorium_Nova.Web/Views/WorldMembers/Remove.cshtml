@@ -1,0 +1,11 @@
+@model Scriptorium_Nova.Web.ViewModels.WorldMembers.RemoveWorldMemberViewModel
+@{
+	ViewData["Title"] = "Remove member";
+}
+<h1>Remove member</h1>
+<p>Remove @Model.DisplayName from @Model.WorldName? They will lose access to this world.</p>
+<form asp-action="RemoveConfirmed" asp-route-worldId="@Model.WorldId" method="post">
+	<input type="hidden" name="userId" value="@Model.UserId" />
+	<button type="submit" class="btn btn-danger">Remove member</button>
+	<a asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-outline-secondary">Cancel</a>
+</form>

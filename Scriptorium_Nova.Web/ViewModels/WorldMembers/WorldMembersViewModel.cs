@@ -9,10 +9,12 @@ public sealed class WorldMembersViewModel
     public string WorldName { get; set; } = string.Empty;
     public List<WorldMemberItem> Members { get; set; } = [];
     public List<WorldInvitationItem> Invitations { get; set; } = [];
+    public InviteWorldMemberViewModel Invitation { get; set; } = new();
 }
 
 public sealed record WorldMemberItem(string UserId, string DisplayName, string? Email, WorldRole Role, bool IsOwner);
 public sealed record WorldInvitationItem(int Id, int WorldId, string WorldName, string RecipientName, string? RecipientEmail, WorldRole Role);
+public sealed record RemoveWorldMemberViewModel(int WorldId, string WorldName, string UserId, string DisplayName);
 
 public sealed class InviteWorldMemberViewModel
 {

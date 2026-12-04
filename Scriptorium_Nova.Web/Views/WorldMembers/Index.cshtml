@@ -1,0 +1,80 @@
+@model Scriptorium_Nova.Web.ViewModels.WorldMembers.WorldMembersViewModel
+@{
+	ViewData["Title"] = $"Members of {Model.WorldName}";
+}
+
+<h1>Members of @Model.WorldName</h1>
+<a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId" class="btn btn-link ps-0">Back to world</a>
+<partial name="~/Views/WorldEntryTypes/_StatusMessage.cshtml" />
+
+<h2 class="h4 mt-3">Invite a registered user</h2>
+<p>Enter the email address they use to sign in. They must accept the invitation.</p>
+<form asp-action="Invite" asp-route-worldId="@Model.WorldId" method="post" class="mb-4">
+	<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+	<div class="mb-3">
+		<label asp-for="Invitation.Email" class="form-label"></label>
+		<input asp-for="Invitation.Email" class="form-control" autocomplete="email" />
+		<span asp-validation-for="Invitation.Email" class="text-danger"></span>
+	</div>
+	<div class="mb-3">
+		<label asp-for="Invitation.Role" class="form-label"></label>
+		<select asp-for="Invitation.Role" class="form-select">
+			<option value="">Choose a role</option>
+			<option value="1">Reader</option>
+			<option value="2">Author</option>
+		</select>
+		<span asp-validation-for="Invitation.Role" class="text-danger"></span>
+	</div>
+	<button type="submit" class="btn btn-primary">Send invitation</button>
+</form>
+
+<h2 class="h4">Members</h2>
+<div class="table-responsive">
+	<table class="table align-middle">
+		<thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+		<tbody>
+		@foreach (var member in Model.Members)
+		{
+			<tr>
+				<td>@member.DisplayName</td><td>@member.Email</td><td>@member.Role</td>
+				<td>
+					@if (!member.IsOwner)
+					{
+						<form asp-action="Role" asp-route-worldId="@Model.WorldId" method="post" class="d-inline-flex gap-2">
+							<input type="hidden" name="userId" value="@member.UserId" />
+							<select name="role" class="form-select form-select-sm" aria-label="Role for @member.DisplayName">
+								<option value="1" selected="@(member.Role == WorldRole.Reader)">Reader</option>
+								<option value="2" selected="@(member.Role == WorldRole.Author)">Author</option>
+							</select>
+							<button type="submit" class="btn btn-sm btn-outline-secondary">Save role</button>
+						</form>
+						<a asp-action="Remove" asp-route-worldId="@Model.WorldId" asp-route-userId="@member.UserId" class="btn btn-sm btn-outline-danger">Remove</a>
+					}
+				</td>
+			</tr>
+		}
+		</tbody>
+	</table>
+</div>
+
+<h2 class="h4">Pending invitations</h2>
+@if (!Model.Invitations.Any())
+{
+	<p>No pending invitations.</p>
+}
+else
+{
+	<ul class="list-group mb-3">
+		@foreach (var invitation in Model.Invitations)
+		{
+			<li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+				<span>@invitation.RecipientName (@invitation.RecipientEmail) - @invitation.Role</span>
+				<form asp-action="Revoke" asp-route-worldId="@Model.WorldId" method="post">
+					<input type="hidden" name="invitationId" value="@invitation.Id" />
+					<button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+				</form>
+			</li>
+		}
+	</ul>
+}
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
