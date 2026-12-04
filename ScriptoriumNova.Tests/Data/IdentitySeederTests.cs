@@ -150,22 +150,126 @@ public sealed class IdentitySeederTests : IDisposable
     }
 
     [Fact]
-    public async Task SeedAsync_UpdatesExistingAdminPasswordFromConfiguration()
+    public async Task SeedAsync_PreservesProfilePasswordAcrossRestarts()
     {
-        await using ServiceProvider initialProvider = BuildServices(AdminEmail, AdminPassword);
-        await SeedAsync(initialProvider);
+        await using ServiceProvider provider = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(provider);
+        const string profilePassword = "Profile-Passw0rd!";
+        string stamp;
+        await using (AsyncServiceScope change = provider.CreateAsyncScope())
+        {
+            var users = change.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            ApplicationUser admin = (await users.FindByEmailAsync(AdminEmail))!;
+            Assert.True((await users.ChangePasswordAsync(admin, AdminPassword, profilePassword)).Succeeded);
+            stamp = admin.SecurityStamp!;
+        }
 
-        const string updatedPassword = "New-Test-Passw0rd!";
-        await using ServiceProvider updatedProvider = BuildServices(AdminEmail, updatedPassword);
-        await SeedAsync(updatedProvider);
+        await SeedAsync(provider);
+        await using ServiceProvider changedConfig = BuildServices(AdminEmail, "Other-Passw0rd!");
+        await SeedAsync(changedConfig);
+        await using AsyncServiceScope verify = changedConfig.CreateAsyncScope();
+        var verifyUsers = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser saved = (await verifyUsers.FindByEmailAsync(AdminEmail))!;
+        Assert.True(await verifyUsers.CheckPasswordAsync(saved, profilePassword));
+        Assert.False(await verifyUsers.CheckPasswordAsync(saved, AdminPassword));
+        Assert.Equal(stamp, saved.SecurityStamp);
+    }
 
-        await using AsyncServiceScope verify = updatedProvider.CreateAsyncScope();
-        UserManager<ApplicationUser> users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        ApplicationUser admin = await users.FindByEmailAsync(AdminEmail)
-            ?? throw new InvalidOperationException("Admin was not created.");
+    [Fact]
+    public async Task Recovery_ResetsPasswordWithoutChangingProfileRolesOrWorlds()
+    {
+        await using ServiceProvider initial = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(initial);
+        string stamp;
+        await using (AsyncServiceScope customize = initial.CreateAsyncScope())
+        {
+            var users = customize.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            ApplicationUser admin = (await users.FindByEmailAsync(AdminEmail))!;
+            admin.DisplayName = "Custom name";
+            admin.LockoutEnd = DateTimeOffset.UtcNow.AddHours(1);
+            Assert.True((await users.UpdateAsync(admin)).Succeeded);
+            stamp = admin.SecurityStamp!;
+        }
 
-        Assert.True(await users.CheckPasswordAsync(admin, updatedPassword));
-        Assert.False(await users.CheckPasswordAsync(admin, AdminPassword));
+        const string recoveredPassword = "Recovered-Passw0rd!";
+        await using ServiceProvider recovery = BuildServices(AdminEmail, recoveredPassword);
+        await using (AsyncServiceScope scope = recovery.CreateAsyncScope())
+        {
+            await IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider);
+        }
+        await SeedAsync(initial);
+        await using AsyncServiceScope verify = recovery.CreateAsyncScope();
+        var verifyUsers = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser saved = (await verifyUsers.FindByEmailAsync(AdminEmail))!;
+        Assert.True(await verifyUsers.CheckPasswordAsync(saved, recoveredPassword));
+        Assert.False(await verifyUsers.CheckPasswordAsync(saved, AdminPassword));
+        Assert.NotEqual(stamp, saved.SecurityStamp);
+        Assert.Equal("Custom name", saved.DisplayName);
+        Assert.True(saved.EmailConfirmed);
+        Assert.True(await verifyUsers.IsLockedOutAsync(saved));
+        Assert.Equal(new[] { RoleNames.Administrator, RoleNames.User }, (await verifyUsers.GetRolesAsync(saved)).OrderBy(role => role));
+        var context = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Equal(1, await context.Worlds.CountAsync());
+        Assert.Equal(5, await context.EntryTypes.CountAsync());
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(AdminEmail, null)]
+    [InlineData(null, AdminPassword)]
+    [InlineData(" ", AdminPassword)]
+    [InlineData(AdminEmail, " ")]
+    public async Task Recovery_MissingConfigurationFailsWithoutCreatingAccounts(string? email, string? password)
+    {
+        await using ServiceProvider provider = BuildServices(email, password);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Empty(await context.Users.ToListAsync());
+        Assert.Empty(await context.Roles.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Recovery_MissingAccountFailsWithoutSeeding()
+    {
+        await using ServiceProvider provider = BuildServices(AdminEmail, AdminPassword);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider));
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Empty(await context.Users.ToListAsync());
+        Assert.Empty(await context.Roles.ToListAsync());
+        Assert.Empty(await context.Worlds.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Recovery_NonAdministratorFailsWithoutGrantingRoles()
+    {
+        await using ServiceProvider provider = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(provider);
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser admin = (await users.FindByEmailAsync(AdminEmail))!;
+        Assert.True((await users.RemoveFromRoleAsync(admin, RoleNames.Administrator)).Succeeded);
+        string stamp = admin.SecurityStamp!;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider));
+        Assert.False(await users.IsInRoleAsync(admin, RoleNames.Administrator));
+        Assert.Equal(stamp, admin.SecurityStamp);
+        Assert.True(await users.CheckPasswordAsync(admin, AdminPassword));
+    }
+
+    [Fact]
+    public async Task Recovery_WeakPasswordFailsAndPreservesExistingPassword()
+    {
+        await using ServiceProvider initial = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(initial);
+        await using ServiceProvider recovery = BuildServices(AdminEmail, "abc");
+        await using (AsyncServiceScope scope = recovery.CreateAsyncScope())
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider));
+        }
+        await using AsyncServiceScope verify = initial.CreateAsyncScope();
+        var users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.True(await users.CheckPasswordAsync((await users.FindByEmailAsync(AdminEmail))!, AdminPassword));
     }
 
     [Fact]

@@ -8,7 +8,9 @@ using Scriptorium_Nova.Web.Data.Seeding;
 using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.Services.Interfaces;
 
-var builder = WebApplication.CreateBuilder(args);
+const string adminRecoveryArgument = "--recover-admin-password";
+bool recoverAdminPassword = args.Contains(adminRecoveryArgument, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument != adminRecoveryArgument).ToArray());
 
 builder.Services.AddControllersWithViews(options =>
 {
@@ -69,6 +71,16 @@ builder.Services.AddScoped<IWorldEntryTypeService, WorldEntryTypeService>();
 builder.Services.AddScoped<IAdminWorldService, AdminWorldService>();
 
 var app = builder.Build();
+
+if (recoverAdminPassword)
+{
+    await using (app)
+    {
+        await using AsyncServiceScope scope = app.Services.CreateAsyncScope();
+        await IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider);
+    }
+    return;
+}
 
 if (!app.Environment.IsDevelopment())
 {

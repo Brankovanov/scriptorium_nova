@@ -240,13 +240,23 @@ dotnet user-secrets set "Seed:AdminEmail" "admin@example.com"
 dotnet user-secrets set "Seed:AdminPassword" "A-strong-admin-password-123"
 ```
 
-The password must satisfy the configured Identity rules: at least 8 characters, including a digit and both lowercase and uppercase characters. The seeded account receives both roles and is marked as email-confirmed. On startup, the configured password is applied to the seeded administrator account, including when you change it; restart the application after adding or changing these values. Administrator credentials should be kept in user-secrets or a deployment secret store, never in `appsettings.json` or source control.
+The password must satisfy the configured Identity rules: at least 8 characters, including a digit and both lowercase and uppercase characters. The seeded account receives both roles and is marked as email-confirmed. Normal startup uses the configured password only to create a missing account; it never replaces an existing password, including one changed through the profile page. Administrator credentials should be kept in user-secrets or a deployment secret store, never in `appsettings.json` or source control.
+
+### Explicit administrator password recovery
+
+To reset an existing administrator's password, set `Seed:AdminEmail` to that account and `Seed:AdminPassword` to the desired new password, then run this one-off command from the repository root:
+
+```powershell
+dotnet run --project Scriptorium_Nova.Web\Scriptorium_Nova.Web.csproj -- --recover-admin-password
+```
+
+The command uses the project's launch-profile environment (Development for local user-secrets). In deployment, use the appropriate environment and secret store. It resets only an existing account already in the Administrator role and exits without starting the web server, applying migrations or seeding data. Missing configuration, a missing/non-administrator account, or a rejected password fails the command. It does not unlock the account or change its email, roles or profile. Password recovery changes the security stamp, invalidating existing sessions at their next stamp check (within about a minute). Clear the recovery password from the secret store afterward if it is no longer needed; normal restarts will not reapply it.
 
 ## Seed data and demo accounts
 
 - **Entry types:** Faction, Location, Character, Artifact and Event are created together with each new world (normal creation, registration and identity seeding). Defaults are not restored on startup after an owner edits or deletes them. Demo entries resolve types within their target world by normalized name rather than fixed database IDs. If a required type has been renamed or deleted, demo entry seeding logs a warning and leaves existing customization untouched.
 - **World-owned type migration:** existing shared types, including custom names and descriptions, are copied into each existing world and entries are remapped without changing entries or notes. Back up the database before restarting to apply this migration. Downgrading requires restoring the backup: world-specific customizations cannot be merged safely into a global type list.
-- **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets, and its password is synchronized to that configuration on startup (see above).
+- **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets. Existing passwords are preserved; resetting one requires the explicit recovery command above.
 - **Personal worlds:** every account gets an owned world, created at registration, and by the seeder for existing accounts.
 - **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is created, and sample entries and notes are added to its world once, when no entries exist. This is a public demo credential and is never seeded outside Development.
 - New accounts you register start with an empty world.

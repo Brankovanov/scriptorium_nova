@@ -74,15 +74,34 @@ public static class IdentitySeeder
             return;
         }
 
-        ApplicationUser admin = await EnsureUserAsync(
+        await EnsureUserAsync(
             userManager, email, password, AdminDisplayName, RoleNames.Administrator, RoleNames.User);
+    }
 
-        if (!await userManager.CheckPasswordAsync(admin, password))
+    public static async Task RecoverAdminPasswordAsync(IServiceProvider services)
+    {
+        IConfiguration configuration = services.GetRequiredService<IConfiguration>();
+        string? email = configuration[AdminEmailKey];
+        string? password = configuration[AdminPasswordKey];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
-            string resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
-            IdentityResult reset = await userManager.ResetPasswordAsync(admin, resetToken, password);
-            EnsureSucceeded(reset, $"update the password for '{email}'");
+            throw new InvalidOperationException(
+                $"Admin password recovery requires '{AdminEmailKey}' and '{AdminPasswordKey}'.");
         }
+
+        UserManager<ApplicationUser> userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser admin = await userManager.FindByEmailAsync(email)
+            ?? throw new InvalidOperationException("Admin password recovery requires an existing account.");
+        if (!await userManager.IsInRoleAsync(admin, RoleNames.Administrator))
+        {
+            throw new InvalidOperationException("Admin password recovery requires an existing administrator.");
+        }
+
+        string resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
+        IdentityResult reset = await userManager.ResetPasswordAsync(admin, resetToken, password);
+        EnsureSucceeded(reset, "recover the administrator password");
+        services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(IdentitySeeder))
+            .LogInformation("Administrator password recovery completed. Normal startup will not reset this password.");
     }
 
     private static async Task<ApplicationUser> EnsureUserAsync(
