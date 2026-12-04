@@ -69,7 +69,7 @@ else
             {
                 <a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@type.Id"
                    class="btn btn-outline-secondary type-pill">
-                    @type.Name <span class="badge bg-secondary ms-1">@type.EntriesCount</span>
+                    @type.WorldName: @type.Name <span class="badge bg-secondary ms-1">@type.EntriesCount</span>
                 </a>
             }
         </div>

@@ -19,6 +19,7 @@
             <div class="card h-100">
                 <div class="card-body">
                     <h5 class="card-title">@type.Name</h5>
+                    <p class="small"><a asp-controller="Worlds" asp-action="Details" asp-route-id="@type.WorldId">@type.WorldName</a></p>
                     @if (!string.IsNullOrWhiteSpace(type.Description))
                     {
                         <p class="card-text">@type.Description</p>

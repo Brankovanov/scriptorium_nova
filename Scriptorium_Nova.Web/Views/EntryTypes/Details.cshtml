@@ -5,6 +5,7 @@
 }
 
 <h1>@Model.Name</h1>
+<p><a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
 
 @if (!string.IsNullOrWhiteSpace(Model.Description))
 {

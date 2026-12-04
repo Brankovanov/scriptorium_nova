@@ -49,6 +49,8 @@ public class EntryTypeService : IEntryTypeService
                 Id = t.Id,
                 Name = t.Name,
                 Description = t.Description,
+                WorldId = t.WorldId,
+                WorldName = t.World.Name,
                 EntriesCount = context.Entries.Count(e => e.EntryTypeId == t.Id &&
                     context.WorldMembers.Any(m => m.WorldId == e.WorldId && m.UserId == currentUser.UserId))
             })
@@ -60,7 +62,7 @@ public class EntryTypeService : IEntryTypeService
         var entryType = await GetAccessibleTypes()
             .AsNoTracking()
             .Where(t => t.Id == id)
-            .Select(t => new { t.Id, t.Name, t.Description })
+            .Select(t => new { t.Id, t.Name, t.Description, t.WorldId, WorldName = t.World.Name })
             .FirstOrDefaultAsync();
 
         if (entryType == null)
@@ -93,6 +95,8 @@ public class EntryTypeService : IEntryTypeService
             Id = entryType.Id,
             Name = entryType.Name,
             Description = entryType.Description,
+            WorldId = entryType.WorldId,
+            WorldName = entryType.WorldName,
             Entries = entries
         };
     }

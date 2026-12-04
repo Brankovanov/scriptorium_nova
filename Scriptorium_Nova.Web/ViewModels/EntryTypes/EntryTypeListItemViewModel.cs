@@ -8,5 +8,9 @@ public class EntryTypeListItemViewModel
 
     public string? Description { get; set; }
 
+    public int WorldId { get; set; }
+
+    public string WorldName { get; set; } = null!;
+
     public int EntriesCount { get; set; }
 }

@@ -10,5 +10,9 @@ public class EntryTypeDetailsViewModel
 
     public string? Description { get; set; }
 
+    public int WorldId { get; set; }
+
+    public string WorldName { get; set; } = null!;
+
     public IEnumerable<EntryListItemViewModel> Entries { get; set; } = new List<EntryListItemViewModel>();
 }
