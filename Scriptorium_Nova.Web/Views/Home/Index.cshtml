@@ -51,7 +51,14 @@ else
         </p>
         <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
             <a asp-controller="Entries" asp-action="Index" class="btn btn-primary btn-lg">Browse entries</a>
-            <a asp-controller="Entries" asp-action="Create" class="btn btn-outline-light btn-lg">Create an entry</a>
+            @if (Model.CanCreateEntry)
+            {
+                <a asp-controller="Entries" asp-action="Create" class="btn btn-outline-light btn-lg">Create an entry</a>
+            }
+            else
+            {
+                <a asp-controller="Worlds" asp-action="Create" class="btn btn-outline-light btn-lg">Create a world</a>
+            }
         </div>
     </section>
 
@@ -73,7 +80,14 @@ else
 
         @if (!Model.RecentEntries.Any())
         {
-            <p class="text-muted">The Codex is empty. Start by <a asp-controller="Entries" asp-action="Create">creating your first entry</a>.</p>
+            @if (Model.CanCreateEntry)
+            {
+                <p class="text-muted">The Codex is empty. Start by <a asp-controller="Entries" asp-action="Create">creating your first entry</a>.</p>
+            }
+            else
+            {
+                <p class="text-muted">No entries are available yet. <a asp-controller="Worlds" asp-action="Create">Create a world</a> to start writing.</p>
+            }
         }
         else
         {

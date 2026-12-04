@@ -5,6 +5,8 @@ using Scriptorium_Nova.Web.Controllers;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using System.Security.Claims;
 using Scriptorium_Nova.Web.ViewModels.Home;
+using Scriptorium_Nova.Web.ViewModels.Worlds;
+using Scriptorium_Nova.Web.Common;
 
 namespace ScriptoriumNova.Tests.Controllers;
 
@@ -12,7 +14,8 @@ public class HomeControllerTests
 {
     private static HomeController CreateController() => new(
         Substitute.For<IEntryService>(),
-        Substitute.For<IEntryTypeService>())
+        Substitute.For<IEntryTypeService>(),
+        Substitute.For<IWorldNavigationService>())
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
     };
@@ -47,7 +50,8 @@ public class HomeControllerTests
     {
         IEntryService entryService = Substitute.For<IEntryService>();
         IEntryTypeService entryTypeService = Substitute.For<IEntryTypeService>();
-        HomeController controller = new(entryService, entryTypeService)
+        IWorldNavigationService worldNavigation = Substitute.For<IWorldNavigationService>();
+        HomeController controller = new(entryService, entryTypeService, worldNavigation)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -56,7 +60,9 @@ public class HomeControllerTests
 
         HomeIndexViewModel model = Assert.IsType<HomeIndexViewModel>(result.Model);
         Assert.Empty(model.RecentEntries);
+        Assert.False(model.CanCreateEntry);
         await entryService.DidNotReceive().GetRecentAsync(Arg.Any<int>());
+        await worldNavigation.DidNotReceive().GetWorldsAsync();
     }
 
     [Fact]
@@ -69,7 +75,7 @@ public class HomeControllerTests
             User = new ClaimsPrincipal(new ClaimsIdentity(
                 new[] { new Claim(ClaimTypes.NameIdentifier, "user-1") }, "TestAuth"))
         };
-        HomeController controller = new(entryService, entryTypeService)
+        HomeController controller = new(entryService, entryTypeService, Substitute.For<IWorldNavigationService>())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -78,5 +84,32 @@ public class HomeControllerTests
 
         await entryService.Received(1).GetRecentAsync(Arg.Any<int>());
         await entryTypeService.Received(1).GetAllWithCountAsync();
+    }
+
+    [Theory]
+    [InlineData(WorldRole.Reader, false)]
+    [InlineData(WorldRole.Author, true)]
+    [InlineData(WorldRole.Owner, true)]
+    public async Task Index_SignedIn_ExposesWritableWorldCapability(WorldRole role, bool expected)
+    {
+        IWorldNavigationService worldNavigation = Substitute.For<IWorldNavigationService>();
+        worldNavigation.GetWorldsAsync().Returns(new[]
+        {
+            new WorldListItemViewModel { Id = 1, Name = "World", Role = role }
+        });
+        DefaultHttpContext httpContext = new()
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                new[] { new Claim(ClaimTypes.NameIdentifier, "user-1") }, "TestAuth"))
+        };
+        HomeController controller = new(Substitute.For<IEntryService>(), Substitute.For<IEntryTypeService>(), worldNavigation)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Index());
+
+        Assert.Equal(expected, Assert.IsType<HomeIndexViewModel>(result.Model).CanCreateEntry);
+        await worldNavigation.Received(1).GetWorldsAsync();
     }
 }

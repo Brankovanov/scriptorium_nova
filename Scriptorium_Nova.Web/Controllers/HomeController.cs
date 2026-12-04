@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scriptorium_Nova.Web.ViewModels.Shared;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Home;
+using Scriptorium_Nova.Web.Common;
 
 namespace Scriptorium_Nova.Web.Controllers;
 
@@ -12,11 +13,13 @@ public class HomeController : Controller
 
     private readonly IEntryService entryService;
     private readonly IEntryTypeService entryTypeService;
+    private readonly IWorldNavigationService worldNavigation;
 
-    public HomeController(IEntryService entryService, IEntryTypeService entryTypeService)
+    public HomeController(IEntryService entryService, IEntryTypeService entryTypeService, IWorldNavigationService worldNavigation)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
+        this.worldNavigation = worldNavigation;
     }
 
     public async Task<IActionResult> Index()
@@ -29,7 +32,8 @@ public class HomeController : Controller
         HomeIndexViewModel model = new HomeIndexViewModel
         {
             RecentEntries = await entryService.GetRecentAsync(RecentEntriesCount),
-            EntryTypes = await entryTypeService.GetAllWithCountAsync()
+            EntryTypes = await entryTypeService.GetAllWithCountAsync(),
+            CanCreateEntry = (await worldNavigation.GetWorldsAsync()).Any(world => world.Role >= WorldRole.Author)
         };
 
         return View(model);

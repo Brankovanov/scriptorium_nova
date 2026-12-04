@@ -8,4 +8,6 @@ public class HomeIndexViewModel
     public IEnumerable<EntryListItemViewModel> RecentEntries { get; set; } = new List<EntryListItemViewModel>();
 
     public IEnumerable<EntryTypeListItemViewModel> EntryTypes { get; set; } = new List<EntryTypeListItemViewModel>();
+
+    public bool CanCreateEntry { get; set; }
 }

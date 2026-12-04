@@ -6,7 +6,14 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="mb-0">Entries</h1>
-    <a asp-action="Create" asp-route-worldId="@Model.WorldId" class="btn btn-primary">Create Entry</a>
+    @if (Model.CanCreateEntry)
+    {
+        <a asp-action="Create" asp-route-worldId="@Model.WorldId" class="btn btn-primary">Create Entry</a>
+    }
+    else if (!Model.HasWritableWorld)
+    {
+        <a asp-controller="Worlds" asp-action="Create" class="btn btn-primary">Create World</a>
+    }
 </div>
 
 <form method="get" asp-action="Index" class="row g-2 mb-4">

@@ -9,7 +9,6 @@
     string AdminActive() => inAdmin ? "active" : string.Empty;
     string HomeActive() => !inAdmin && controller == "Home" && action == "Index" ? "active" : string.Empty;
     string EntriesActive() => !inAdmin && controller == "Entries" && action != "Create" ? "active" : string.Empty;
-    string CreateActive() => !inAdmin && controller == "Entries" && action == "Create" ? "active" : string.Empty;
     string TypesActive() => !inAdmin && controller == "EntryTypes" ? "active" : string.Empty;
     string WorldsActive() => !inAdmin && controller == "Worlds" ? "active" : string.Empty;
 }
@@ -59,9 +58,9 @@
                             </li>
                         }
                     </ul>
-                    @if (signedIn)
+                    @if (signedIn && Context.Response.StatusCode < 400)
                     {
-                        <a class="btn btn-sm btn-outline-light @CreateActive()" asp-area="" asp-controller="Entries" asp-action="Create">Create Entry</a>
+                        @await Component.InvokeAsync("EntryCreationNavigation")
                     }
                     <partial name="_LoginPartial" />
                 </div>

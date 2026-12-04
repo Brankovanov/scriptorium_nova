@@ -12,12 +12,14 @@ public class EntriesController : Controller
     private readonly IEntryService entryService;
     private readonly IEntryTypeService entryTypeService;
     private readonly IWorldService worldService;
+    private readonly IWorldNavigationService worldNavigation;
 
-    public EntriesController(IEntryService entryService, IEntryTypeService entryTypeService, IWorldService worldService)
+    public EntriesController(IEntryService entryService, IEntryTypeService entryTypeService, IWorldService worldService, IWorldNavigationService worldNavigation)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
         this.worldService = worldService;
+        this.worldNavigation = worldNavigation;
     }
 
     [HttpGet]
@@ -30,7 +32,7 @@ public class EntriesController : Controller
             SearchTerm = query.SearchTerm,
             EntryTypeId = query.EntryTypeId,
             WorldId = query.WorldId,
-            Worlds = await worldService.GetMineAsync(),
+            Worlds = await worldNavigation.GetWorldsAsync(),
             Sort = query.Sort
         };
 

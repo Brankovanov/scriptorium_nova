@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Controllers;
+using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
@@ -22,7 +23,7 @@ public class EntriesControllerTests
         {
             new WorldListItemViewModel { Id = 2, Name = "World", Role = WorldRole.Owner }
         });
-        controller = new EntriesController(entryService, entryTypeService, worldService);
+        controller = new EntriesController(entryService, entryTypeService, worldService, new WorldNavigationService(worldService));
     }
 
     private static EntryFormViewModel ValidForm() => new()
@@ -67,6 +68,7 @@ public class EntriesControllerTests
         Assert.Equal(3, model.EntryTypeId);
         Assert.Equal(2, model.WorldId);
         Assert.Equal(2, Assert.Single(model.Worlds).Id);
+        Assert.True(model.CanCreateEntry);
         Assert.Equal(EntrySortOrder.Newest, model.Sort);
         await entryService.Received(1).GetPagedAsync(query);
     }

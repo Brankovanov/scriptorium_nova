@@ -19,6 +19,11 @@ public class EntryIndexViewModel
 
     public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 
+    public bool HasWritableWorld => Worlds.Any(world => world.Role >= WorldRole.Author);
+
+    public bool CanCreateEntry => Worlds.Any(world => world.Role >= WorldRole.Author &&
+        (!WorldId.HasValue || world.Id == WorldId.Value));
+
     public EntrySortOrder Sort { get; set; } = EntrySortOrder.Name;
 
     // Only the filters that are actually in use, so page links stay short.

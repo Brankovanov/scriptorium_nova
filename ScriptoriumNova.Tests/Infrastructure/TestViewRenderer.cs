@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -17,21 +18,28 @@ public sealed class TestViewRenderer : IAsyncDisposable
 {
     private readonly WebApplication application;
 
-    public TestViewRenderer()
+    public TestViewRenderer(Action<IServiceCollection>? configureServices = null)
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             ApplicationName = typeof(EntriesController).Assembly.GetName().Name
         });
         builder.Services.AddControllersWithViews().AddApplicationPart(typeof(EntriesController).Assembly);
+        configureServices?.Invoke(builder.Services);
         application = builder.Build();
         application.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
     }
 
-    public async Task<string> RenderAsync<TModel>(string viewPath, TModel model, ModelStateDictionary? modelState = null)
+    public async Task<string> RenderAsync<TModel>(string viewPath, TModel model, ModelStateDictionary? modelState = null,
+        ClaimsPrincipal? user = null, bool isMainPage = false, int statusCode = StatusCodes.Status200OK)
     {
         using IServiceScope scope = application.Services.CreateScope();
         DefaultHttpContext httpContext = new() { RequestServices = scope.ServiceProvider };
+        httpContext.Response.StatusCode = statusCode;
+        if (user != null)
+        {
+            httpContext.User = user;
+        }
         httpContext.Request.Scheme = "https";
         httpContext.Request.Host = new HostString("localhost");
         httpContext.SetEndpoint(new Endpoint(null, EndpointMetadataCollection.Empty, "View rendering"));
@@ -40,7 +48,7 @@ public sealed class TestViewRenderer : IAsyncDisposable
         routeData.Values["action"] = "Details";
         ActionContext actionContext = new(httpContext, routeData, new ActionDescriptor(), modelState ?? new ModelStateDictionary());
         ICompositeViewEngine engine = scope.ServiceProvider.GetRequiredService<ICompositeViewEngine>();
-        ViewEngineResult result = engine.GetView(null, viewPath, isMainPage: false);
+        ViewEngineResult result = engine.GetView(null, viewPath, isMainPage);
         if (!result.Success)
         {
             throw new InvalidOperationException($"View '{viewPath}' was not found. Searched: {string.Join(", ", result.SearchedLocations)}");

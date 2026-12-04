@@ -1,0 +1,16 @@
+@model bool
+
+@{
+	bool active = ViewContext.RouteData.Values["area"]?.ToString() != "Admin" &&
+		ViewContext.RouteData.Values["controller"]?.ToString() == "Entries" &&
+		ViewContext.RouteData.Values["action"]?.ToString() == "Create";
+}
+
+@if (Model)
+{
+	<a class="btn btn-sm btn-outline-light @(active ? "active" : string.Empty)" asp-area="" asp-controller="Entries" asp-action="Create">Create Entry</a>
+}
+else
+{
+	<a class="btn btn-sm btn-outline-light" asp-area="" asp-controller="Worlds" asp-action="Create">Create World</a>
+}
