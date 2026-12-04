@@ -23,8 +23,8 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 ## Roles and access
 
 - **Global roles:** `User` (assigned at registration) and `Administrator`.
-- **World roles:** `Owner`, `Author` and `Reader`, stored per world. Readers can view; Authors and Owners can create, edit and delete.
-- Private controllers use `[Authorize]`. Services also check membership and role, so a non-member of a world gets a 404, and a member without enough rights gets a 403.
+- **World roles:** `Owner`, `Author` and `Reader`, stored per world. Readers can view entries and notes; Authors and Owners can create, edit and delete entries and add or remove notes. Only Owners can edit or delete a world.
+- Private controllers use `[Authorize]`, and services enforce membership and roles independently of the UI. A non-member receives a 404; insufficient permissions can result in a 403 or a 404, depending on the operation.
 - Entry creation and editing require an explicit world selection. Only worlds where the user is an Author or Owner are offered, and services enforce destination permissions. Moving an entry requires write access to both worlds; its notes move with it.
 - World details show an entry preview and a link to the full paginated list. World-scoped creation links preselect that world, and entry filters retain the world while paging.
 - Entry types are shared classifications, not world-owned entities. Notes belong to their entry and therefore to its world. No active-world session switcher is required.
@@ -66,6 +66,7 @@ Scriptorium_Nova.Web/
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
   Services/        Service interfaces and implementations (including the admin services)
+  ViewComponents/  Shared navigation components
   ViewModels/      View models, grouped by feature
   Views/           Razor views and shared partials
 
@@ -77,12 +78,13 @@ ScriptoriumNova.Tests/
   Security/        View encoding guard and hostile-input tests
   Services/        Entry, entry-type, note, world and admin service tests
   ViewModels/      Pager and index view model tests
-  Infrastructure/  In-memory SQLite test database and Identity test host
+  Views/           Rendered Razor view and navigation tests
+  Infrastructure/  SQLite test database, Identity host and Razor view renderer
 ```
 
 - **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
-- **Services and dependency injection:** entry, entry-type, note, world-access and world services are registered with `AddScoped`. Controllers depend on service interfaces rather than the `DbContext`.
+- **Services and dependency injection:** entry, entry-type, note, world-access, world and navigation services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
 - **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). Administrators can manage entry types in the Administration area.
 - **Validation:**
@@ -254,7 +256,7 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-The tests use xUnit, NSubstitute and an in-memory SQLite database. They cover the service layer (entries, notes, entry types, worlds, access rules, administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling.
+The tests use xUnit, NSubstitute and an in-memory SQLite database. They cover the service layer (entries, notes, entry types, worlds, access rules, administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling. Rendered Razor view tests also check world-specific entry and note controls, creation navigation, note limits and validation messages.
 
 ### Coverage
 
@@ -283,7 +285,7 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 
 ## Known limitations
 
-- New entries are created in the signed-in user's first owned world. There is no active-world switcher.
+- There is no persistent active-world switcher; users select a world when creating or editing an entry and can filter entries by world.
 - There are no screens for inviting members or changing member roles, so the `Reader` and `Author` roles are enforced by the services and covered by tests, but cannot yet be assigned from the UI.
 - Notes are plain text, and entries have no Markdown rendering.
 - No automated end-to-end (browser) tests; the UI was checked manually.
