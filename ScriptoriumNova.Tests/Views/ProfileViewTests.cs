@@ -11,12 +11,26 @@ namespace ScriptoriumNova.Tests.Views;
 
 public sealed class ProfileViewTests : IAsyncLifetime
 {
-    private readonly TestViewRenderer renderer = new(services =>
+    private readonly IUserStore<ApplicationUser> userStore = Substitute.For<IUserStore<ApplicationUser>>();
+    private readonly TestViewRenderer renderer;
+
+    public ProfileViewTests()
     {
-        services.AddHttpContextAccessor();
-        services.AddIdentityCore<ApplicationUser>().AddSignInManager();
-        services.AddSingleton(Substitute.For<IUserStore<ApplicationUser>>());
-    });
+        userStore.FindByIdAsync("me", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<ApplicationUser?>(new ApplicationUser
+            {
+                UserName = "person@example.com",
+                Email = "person@example.com",
+                DisplayName = "Display Name"
+            }));
+        renderer = new TestViewRenderer(services =>
+        {
+            services.AddHttpContextAccessor();
+            services.AddIdentityCore<ApplicationUser>().AddSignInManager();
+            services.AddSingleton(userStore);
+        });
+    }
+
     public Task InitializeAsync() => Task.CompletedTask;
     public async Task DisposeAsync() => await renderer.DisposeAsync();
 
@@ -62,16 +76,17 @@ public sealed class ProfileViewTests : IAsyncLifetime
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Navbar_OnlySignedInUsersSeeProfileLink(bool signedIn)
+    public async Task Navbar_ShowsProfileDisplayNameInsteadOfEmailForSignedInUsers(bool signedIn)
     {
         ClaimsPrincipal user = signedIn
             ? new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "me")], IdentityConstants.ApplicationScheme))
             : new ClaimsPrincipal(new ClaimsIdentity());
         string html = await renderer.RenderAsync("/Views/Shared/_LoginPartial.cshtml", new object(), user: user);
-        Assert.Equal(signedIn, html.Contains("My profile", StringComparison.Ordinal));
+        Assert.Equal(signedIn, html.Contains("href=\"/Profile\"", StringComparison.Ordinal));
         if (signedIn)
         {
-            Assert.Contains("href=\"/Profile\"", html);
+            Assert.Contains("Display Name", html);
+            Assert.DoesNotContain("person@example.com", html);
         }
     }
 }
