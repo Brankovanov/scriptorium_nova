@@ -1,0 +1,40 @@
+@model Scriptorium_Nova.Web.ViewModels.Profile.ProfileViewModel
+
+@{
+	ViewData["Title"] = "My profile";
+}
+
+<h1>My profile</h1>
+@if (TempData["Success"] is string success)
+{
+	<div class="alert alert-success" role="status">@success</div>
+}
+<div class="row">
+	<div class="col-md-6">
+		<form asp-action="Index" method="post">
+			<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+			<div class="mb-3">
+				<label asp-for="DisplayName" class="form-label"></label>
+				<input asp-for="DisplayName" class="form-control" autocomplete="nickname" />
+				<span asp-validation-for="DisplayName" class="text-danger"></span>
+				<div class="form-text">Shown as your name in world owner labels and account lists. This does not change your login email or world names.</div>
+			</div>
+			<button type="submit" class="btn btn-primary">Save profile</button>
+		</form>
+	</div>
+	<div class="col-md-6 mt-4 mt-md-0">
+		<h2 class="h4">Account details</h2>
+		<dl>
+			<dt>Login email</dt>
+			<dd>@Model.Email</dd>
+			<dt>Email status</dt>
+			<dd>@(Model.EmailConfirmed ? "Verified" : "Not verified")</dd>
+			<dt>Account roles</dt>
+			<dd>@string.Join(", ", Model.Roles.OrderBy(role => role))</dd>
+		</dl>
+	</div>
+</div>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}

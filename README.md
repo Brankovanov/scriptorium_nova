@@ -33,6 +33,10 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Entry creation links are shown only when the relevant world is writable; global navigation and the home page offer world creation instead when no writable world exists. Direct access to the entry form remains available and explains when no writable world is available.
 - At the 20-note limit, writers see a limit message instead of the add-note form; note removal remains available. Validation errors remain visible when the form is hidden.
 
+## User profile
+
+Signed-in users can open **My profile** from the navbar at `/Profile`. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Login email, verification status and global roles are read-only. The form cannot target another account or change its email, roles or password. Password changes and verified email changes are separate upcoming checkpoints.
+
 ## World entry-type management
 
 On an owned world's details page, select **Manage entry types** to open `/Worlds/{worldId}/EntryTypes`. Any world owner can create, edit or delete that world's types without the Administrator role. Authors and Readers cannot manage types, and administrator status alone does not grant ownership.
