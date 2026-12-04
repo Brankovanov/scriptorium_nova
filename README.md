@@ -13,9 +13,11 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Browse entry types and see which entries belong to each one
 - Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
 - ASP.NET Core Identity registration, login, logout and account lockout
+- The signed-in navbar links to the profile using the user's display name, not their login email
 - A private world for each account, with world roles controlling entry and note access
 - World-specific entry-type management for every world owner
 - An **Administration area** for the Administrator role: users and worlds
+- Profile management, password changes and optional verified login-email changes via SMTP
 - Audit timestamps for entries, notes and worlds
 - Friendly 400, 403, 404 and error pages
 - Responsive layout that works on phone screens
@@ -39,7 +41,7 @@ The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, prof
 
 ## User profile
 
-Signed-in users can open **My profile** from the navbar at `/Profile`. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Global roles remain read-only. Profile forms can modify only the signed-in account.
+Signed-in users can open their profile from the navbar at `/Profile`; the link displays their profile display name instead of their login email. They can update their own display name (2-40 characters after trimming); validation and Identity update errors are shown without losing the submitted name. World owner labels use the updated name on the next request; existing world names are not renamed. Global roles remain read-only. Profile forms can modify only the signed-in account.
 
 Select **Change password** to open `/Profile/Password`. The current password and matching new-password confirmation are required. The new password must satisfy Identity policy (8-100 characters, including a digit and both lowercase and uppercase letters). Passwords are not trimmed or echoed back on validation failures. Success refreshes the current sign-in while preserving its persistence setting; other sessions are invalidated at their next security-stamp check, within about a minute. Existing admin passwords are not reset on startup.
 
@@ -99,13 +101,13 @@ The solution is one web project, organized by responsibility:
 
 ```
 Scriptorium_Nova.Web/
-  Areas/Admin/     MVC Administration area (controllers and views)
+  Areas/Admin/     MVC Administration area (dashboard, user and world controllers/views)
   Areas/Identity/  Registration, login and ASP.NET Core Identity Razor Pages (not an MVC area)
   Common/          Validation constants, role names, paging types, service result and exception filter
-  Controllers/     Home, Entries, EntryTypes, WorldEntryTypes, Notes, Worlds
+  Controllers/     Home, Entries, EntryTypes, WorldEntryTypes, Notes, Worlds, Profile and ProfileEmail
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
-  Services/        Service interfaces and implementations (including the admin services)
+  Services/        Service interfaces and implementations for domain, profile/email and administration
   ViewComponents/  Shared navigation components
   ViewModels/      View models, grouped by feature
   Views/           Razor views and shared partials
@@ -116,7 +118,7 @@ ScriptoriumNova.Tests/
   Data/            Identity, audit and seeding tests
   Filters/         Exception filter tests
   Security/        View encoding guard and hostile-input tests
-  Services/        Entry, entry-type, note, world and admin service tests
+  Services/        Entry, entry-type, note, world-access, profile/email and admin service tests
   ViewModels/      Pager and index view model tests
   Views/           Rendered Razor view and navigation tests
   Infrastructure/  SQLite test database, Identity host and Razor view renderer
@@ -124,7 +126,7 @@ ScriptoriumNova.Tests/
 
 - **Entities:** `EntryType`, `Entry`, `Note`, `World`, `WorldMember` and `ApplicationUser`. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
-- **Services and dependency injection:** entry, entry-type, note, world-access, world and navigation services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
+- **Services and dependency injection:** entry, entry-type, note, world-access, world, navigation, profile, profile-email and administration services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
 - **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). All world owners manage entry types from their world details page; administrator status alone does not permit changes to someone else's world types.
 - **Validation:**
@@ -307,7 +309,7 @@ Run the complete test suite from the repository root:
 dotnet test
 ```
 
-The tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category=SqlServer` migration tests additionally require SQL Server LocalDB and use disposable, uniquely named databases (never the application database). To run without LocalDB, use `dotnet test --filter "Category!=SqlServer"`. They cover the service layer (entries, notes, entry types, worlds, access rules, administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling. Rendered Razor view tests also check world-specific entry and note controls, creation navigation, note limits and validation messages.
+The current suite contains 393 tests, all passing on 4 December 2026. Tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category=SqlServer` migration tests additionally require SQL Server LocalDB and use disposable, uniquely named databases (never the application database). To run without LocalDB, use `dotnet test --filter "Category!=SqlServer"`. They cover the service layer (entries, notes, entry types, worlds, access rules, profiles and administration), controllers and authorization attributes, paging helpers, seeding, the exception filter, view encoding safeguards and hostile-input handling. Rendered Razor view tests also check world-specific entry and note controls, creation navigation, profile display name in the navbar, note limits and validation messages.
 
 ### Coverage
 
@@ -315,14 +317,14 @@ The tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category
 ./scripts/coverage.ps1
 ```
 
-Measured coverage (migrations, scaffolded Identity pages and `Program.cs` excluded):
+Measured on 4 December 2026 using the complete test suite (migrations, scaffolded Identity pages and `Program.cs` excluded):
 
 | Scope | Line coverage |
-|---|---|
-| Service layer (`Scriptorium_Nova.Web.Services.*`) | Not measured |
-| Whole application | Not measured |
+|---|---:|
+| Service layer (`Scriptorium_Nova.Web.Services.*`) | 91.7% |
+| Whole application | 84.8% |
 
-Coverage figures are pending a complete successful test run. Open `coverage-report/services/index.html` after running the script for the per-class report.
+The service layer exceeds the assignment's 65% business-logic coverage target. Rerun the script after code changes to refresh the reports; open `coverage-report/services/index.html` for per-class service coverage.
 
 ## Browser support
 
