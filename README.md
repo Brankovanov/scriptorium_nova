@@ -314,7 +314,7 @@ The command uses the project's launch-profile environment (Development for local
 - **World-owned type migration:** existing shared types, including custom names and descriptions, are copied into each existing world and entries are remapped without changing entries or notes. Back up the database before restarting to apply this migration. Downgrading requires restoring the backup: world-specific customizations cannot be merged safely into a global type list.
 - **Roles and administrator:** on every startup `User` and `Administrator` are ensured. The administrator account is created only when `Seed:AdminEmail` and `Seed:AdminPassword` are set in user-secrets. Existing passwords are preserved; resetting one requires the explicit recovery command above.
 - **Personal worlds:** every account gets an owned world, created at registration, and by the seeder for existing accounts.
-- **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is created, and sample entries and notes are added to its world once, when no entries exist. This is a public demo credential and is never seeded outside Development.
+- **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is ensured. On each startup, if the database contains no entries, sample entries and notes are added to its world. Deleting all entries can therefore cause the demo data to be seeded again. This is a public demo credential and is never seeded outside Development.
 - New accounts you register start with an empty world.
 
 ## Security
@@ -322,7 +322,7 @@ The command uses the project's launch-profile environment (Development for local
 - Global antiforgery validation on every POST; a failed token shows the 400 page.
 - Only view models are bound; no entity binding.
 - Razor encodes all output, and a test fails the build if any view uses `Html.Raw`. Hostile text such as `<script>` is stored as typed and displayed as text.
-- Entity Framework Core only, no raw SQL.
+- Application queries use Entity Framework Core; migrations include SQL for data transformations.
 - Identity password policy and lockout (5 attempts, 10 minutes). Secrets live in user-secrets.
 - Authorization is enforced in services as well as on controllers.
 
@@ -350,8 +350,10 @@ The test starts its own application on a loopback port and applies migrations to
 
 ### Coverage
 
+The script deletes the repository-root `TestResults` and `coverage-report` directories before generating fresh results. Save any results or browser traces you want to keep before running it.
+
 ```powershell
-./scripts/coverage.ps1
+.\scripts\coverage.ps1
 ```
 
 Measured on 4 December 2026 in Release using the 406-test suite above (migrations, scaffolded Identity pages and `Program.cs` excluded; browser tests excluded):
