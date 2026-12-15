@@ -8,9 +8,21 @@ using Scriptorium_Nova.Web.Data.Models;
 
 namespace ScriptoriumNova.Tests.Data;
 
+public sealed class LocalDbTheoryAttribute : TheoryAttribute
+{
+    public LocalDbTheoryAttribute()
+    {
+        if (!string.Equals(Environment.GetEnvironmentVariable("SCRIPTORIUM_NOVA_RUN_SQLSERVER_TESTS"),
+                "true", StringComparison.OrdinalIgnoreCase))
+        {
+            Skip = "Set SCRIPTORIUM_NOVA_RUN_SQLSERVER_TESTS=true to run SQL Server LocalDB tests.";
+        }
+    }
+}
+
 public sealed class WorldOwnedEntryTypeMigrationTests
 {
-    [Theory]
+    [LocalDbTheory]
     [InlineData(false)]
     [InlineData(true)]
     [Trait("Category", "SqlServer")]

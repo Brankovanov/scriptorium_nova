@@ -334,7 +334,15 @@ Run the unit, service, controller, view and migration tests from the repository 
 dotnet test
 ```
 
-The suite contained 406 passing tests on 4 December 2026. Tests use xUnit, NSubstitute and an in-memory SQLite database. The `Category=SqlServer` migration tests additionally require SQL Server LocalDB and use disposable, uniquely named databases (never the application database). To run without LocalDB, use `dotnet test --filter "Category!=SqlServer"`. Tests cover membership and invitation permissions, entries, notes, worlds, profiles, administration, authorization, validation and rendered views.
+The suite contained 406 passing tests on 4 December 2026. Tests use xUnit, NSubstitute and an in-memory SQLite database. `dotnet test` skips SQL Server LocalDB migration tests, so the default suite needs no database setup. To opt in to those tests, set the environment variable and filter by category:
+
+```powershell
+$env:SCRIPTORIUM_NOVA_RUN_SQLSERVER_TESTS = "true"
+dotnet test --filter "Category=SqlServer"
+Remove-Item Env:SCRIPTORIUM_NOVA_RUN_SQLSERVER_TESTS
+```
+
+The LocalDB tests use disposable, uniquely named databases (never the application database). Tests cover membership and invitation permissions, entries, notes, worlds, profiles, administration, authorization, validation and rendered views.
 
 ### Browser tests
 
