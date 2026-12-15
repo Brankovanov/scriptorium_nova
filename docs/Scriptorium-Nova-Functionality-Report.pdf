@@ -1,0 +1,261 @@
+%PDF-1.4
+%ScriptoriumNova
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 7428 >>
+stream
+0.39 0.24 0.17 rg BT /F2 25 Tf 1 0 0 1 54.00 753.89 Tm (Scriptorium Nova) Tj ET
+0.78 0.69 0.61 RG 1.2 w 54 741.89 m 541.28 741.89 l S
+0.45 0.39 0.35 rg BT /F1 11 Tf 1 0 0 1 54.00 722.89 Tm (Functionality and behavior report | 8 December 2026) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 688.89 Tm (Purpose) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 684.89 m 541.28 684.89 l S
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 669.89 Tm (Scriptorium Nova is a server-rendered web application for organizing fictional-world content and collaborating on it.) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 656.79 Tm (This report synthesizes the repository README and implementation, including the main application startup, controllers,) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 643.69 Tm (and domain services. The README is the primary project document; its feature descriptions generally align with the) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 630.59 Tm (inspected implementation.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 605.49 Tm (1. Accounts and sign-in) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 601.4899999999999 m 541.28 601.4899999999999 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 586.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 586.49 Tm (Registration and login: ASP.NET Core Identity handles account creation, sign-in, and sign-out. Email confirmation is) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 573.79 Tm (not required for registration.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 558.09 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 558.09 Tm (Account protection: Passwords must be at least eight characters and include a digit, lowercase letter, and uppercase) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 545.39 Tm (letter. Accounts are locked for ten minutes after five failed sign-in attempts.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 529.69 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 529.69 Tm (Personal world: Each new account receives an owned world with default entry types. Startup seeding also creates) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 516.99 Tm (personal worlds for existing accounts that lack one.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 501.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 501.29 Tm (Global roles: Accounts have the User role; selected accounts can also have the Administrator role. Global admin) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 488.59 Tm (status does not automatically grant ownership or editing rights in another user's world.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 472.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 472.89 Tm (Display name: The signed-in user's display name appears in navigation and can be changed through the profile.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 450.19 Tm (2. Worlds) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 446.1899999999997 m 541.28 446.1899999999997 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 431.19 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 431.19 Tm (World list: Users can see worlds they own or have joined, with entry and member counts.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 415.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 415.49 Tm (Create and edit: Users can create worlds; owners can change a world's name and description.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 399.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 399.79 Tm (World details: Members can view world details and an entry preview. The page links to the full world-filtered entry) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 387.09 Tm (list.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 371.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 371.39 Tm (Delete: Owners can delete their worlds. Deletion cascades to memberships, invitations, entries, and notes.) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 358.69 Tm (Administrators can also delete worlds, except an owner's only world.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 342.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 342.99 Tm (No active-world switcher: Users choose a world when creating or editing an entry, or filter the entry list by world.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 320.29 Tm (3. Entries) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 316.2899999999998 m 541.28 316.2899999999998 l S
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 301.29 Tm (Entries are the main content objects. They have a name, summary, optional details, a world, an entry type, and) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 288.19 Tm (creation/modification timestamps.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 270.09 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 270.09 Tm (Full CRUD: Authorized users can create, view, edit, and delete entries.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 254.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 254.39 Tm (World and type consistency: Every entry belongs to a world and must use an entry type from that same world. Moving) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 241.69 Tm (an entry requires write access to the relevant worlds and a type belonging to its destination; notes remain attached.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 225.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 225.99 Tm (Browsing: Search by entry name; filter by world and type; sort by name or newest; paginate six entries per page by) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 213.29 Tm (default. Filters are retained between pages.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 197.59 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 197.59 Tm (Visibility: Entry lists and details show the entry's world. World links let users browse a world's contents.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 181.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 181.89 Tm (Name uniqueness: Names are unique within a world and type, without regard to case. The same name can be used in a) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 169.19 Tm (different type or world.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 146.49 Tm (4. Entry types) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 142.48999999999984 m 541.28 142.48999999999984 l S
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 127.49 Tm (Entry types classify entries, such as Faction, Location, Character, Artifact, and Event.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 109.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 109.39 Tm (Each world gets its own independent set of default types.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 93.69 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 93.69 Tm (World owners can list, create, edit, and delete types for their world. Authors, Readers, and administrators who do not) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 80.99 Tm (own that world cannot manage its types.) Tj ET
+0.78 0.69 0.61 RG 0.6 w 54 39 m 541.28 39 l S
+0.45 0.39 0.35 rg BT /F1 8 Tf 1 0 0 1 54 25 Tm (Scriptorium Nova | Functionality report                                     Page 1 of 3) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 8414 >>
+stream
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 779.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 779.89 Tm (Type names are unique within a world, case-insensitively; different worlds may use the same name.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 764.19 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 764.19 Tm (A type cannot be deleted while entries use it; those entries must first be reassigned or deleted.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 748.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 748.49 Tm (Defaults are not automatically restored if an owner renames or deletes them.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 725.79 Tm (5. Notes) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 721.7899999999998 m 541.28 721.7899999999998 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 706.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 706.79 Tm (Authorized writers can add and remove notes on an entry's details page.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 691.09 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 691.09 Tm (Notes have a title and plain-text content, and record their author and timestamps.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 675.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 675.39 Tm (Each entry is limited to 20 notes. At the limit, the add form is replaced by a limit message; note removal remains) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 662.69 Tm (available.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 646.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 646.99 Tm (Notes are readable by any member who can view the entry. Only Authors and Owners can add or remove them.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 631.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 631.29 Tm (Notes are plain text; Markdown and rich-text rendering are not provided.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 608.59 Tm (6. Collaboration, roles, and invitations) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 604.5899999999996 m 541.28 604.5899999999996 l S
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 589.59 Tm (World permissions are distinct from global account roles:) Tj ET
+0.39 0.24 0.17 rg BT /F2 9.3 Tf 1 0 0 1 54.00 571.49 Tm (Reader:) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.3 Tf 1 0 0 1 88.97 571.49 Tm (Read entries and notes - Yes; create, edit, or delete entries - No; add or remove notes - No; manage world,) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.3 Tf 1 0 0 1 71.00 558.99 Tm (members, and types - No.) Tj ET
+0.39 0.24 0.17 rg BT /F2 9.3 Tf 1 0 0 1 54.00 542.49 Tm (Author:) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.3 Tf 1 0 0 1 87.29 542.49 Tm (Read entries and notes - Yes; create, edit, or delete entries - Yes; add or remove notes - Yes; manage world,) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.3 Tf 1 0 0 1 71.00 529.99 Tm (members, and types - No.) Tj ET
+0.39 0.24 0.17 rg BT /F2 9.3 Tf 1 0 0 1 54.00 513.49 Tm (Owner:) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.3 Tf 1 0 0 1 84.13 513.49 Tm (Read entries and notes - Yes; create, edit, or delete entries - Yes; add or remove notes - Yes; manage world,) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.3 Tf 1 0 0 1 71.00 500.99 Tm (members, and types - Yes.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 484.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 484.49 Tm (Owners invite existing accounts by login email and assign Reader or Author access.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 468.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 468.79 Tm (Invitations are in-app only. Recipients accept or decline from their invitations page; access is granted only after) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 456.09 Tm (acceptance.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 440.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 440.39 Tm (An owner can revoke pending invitations, change a member's Reader/Author role, or remove a member after) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 427.69 Tm (confirmation.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 411.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 411.99 Tm (The owner cannot change or remove their own owner membership. Ownership transfer is not supported.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 396.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 396.29 Tm (Removing a member does not delete entries or notes they previously created.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 380.59 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 380.59 Tm (Accepted, declined, or revoked invitations are removed rather than retained as history. Only one pending invitation) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 367.89 Tm (per world and recipient is allowed; existing members cannot be invited again.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 345.19 Tm (7. Profile and email) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 341.18999999999966 m 541.28 341.18999999999966 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 326.19 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 326.19 Tm (Profile: Users can view and update their display name. Global roles are shown read-only.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 310.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 310.49 Tm (Password change: Users must provide their current password and confirm a new password. Success refreshes the) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 297.79 Tm (current sign-in and invalidates other sessions at their next security-stamp check.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 282.09 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 282.09 Tm (Optional login-email change: Unavailable until SMTP is configured. A user supplies their current password and new) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 269.39 Tm (email, then confirms a delivered link while signed in to the same account.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 253.69 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 253.69 Tm (The login email changes only after confirmation; the original remains usable until then. The link expires after one day.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 237.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 237.99 Tm (Requests are limited to three per account per ten minutes. Delivery failures and invalid or duplicate addresses are) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 225.29 Tm (reported.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 209.59 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 209.59 Tm (SMTP configuration and setup guidance are documented in the repository README.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 186.89 Tm (8. Administration) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 182.88999999999976 m 541.28 182.88999999999976 l S
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 167.89 Tm (The /Admin area is restricted to users with the global Administrator role.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 149.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 149.79 Tm (Dashboard: Shows counts for users, worlds, entries, and entry types.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 134.09 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 134.09 Tm (User management: Administrators can lock and unlock accounts, and grant or remove the Administrator role. They) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 121.39 Tm (cannot lock themselves or remove their own Administrator role.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 105.69 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 105.69 Tm (World management: Administrators can list and delete worlds, subject to the owner's only-world restriction.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 89.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 89.99 Tm (Permission boundary: Administrators who do not own a world cannot manage that world's members or entry types.) Tj ET
+0.78 0.69 0.61 RG 0.6 w 54 39 m 541.28 39 l S
+0.45 0.39 0.35 rg BT /F1 8 Tf 1 0 0 1 54 25 Tm (Scriptorium Nova | Functionality report                                     Page 2 of 3) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 6907 >>
+stream
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 775.89 Tm (9. Home page and interface) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 771.89 m 541.28 771.89 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 756.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 756.89 Tm (Visitors see a landing page; signed-in users see entry counts and recent entries they can access.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 741.19 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 741.19 Tm (Creation links appear when a user has a writable world; otherwise the interface offers world creation and explains) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 728.49 Tm (when entry creation is unavailable.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 712.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 712.79 Tm (The shared layout provides authentication and navigation links for worlds, invitations, profile, and \(when applicable\)) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 700.09 Tm (administration.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 684.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 684.39 Tm (The README documents a shared visual theme, responsive layouts for phone-sized screens, and visible) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 671.69 Tm (keyboard-focus states.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 655.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 655.99 Tm (Validation runs on both client and server, with shared validation rules and friendly error/status pages for common) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 643.29 Tm (failures.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 620.59 Tm (10. Access control and application behavior) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 616.5899999999996 m 541.28 616.5899999999996 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 601.59 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 601.59 Tm (Private controllers require authentication, and services independently check membership and role before operations.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 585.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 585.89 Tm (A non-member receives a not-found response to avoid disclosing whether a world exists. A member without the) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 573.19 Tm (required role may receive a forbidden response.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 557.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 557.49 Tm (POST requests are protected by global antiforgery validation.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 541.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 541.79 Tm (Views use view models rather than binding database entities directly. Razor output encoding protects user-entered) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 529.09 Tm (content.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 513.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 513.39 Tm (The application uses SQL Server through Entity Framework Core; migrations are applied on startup. Audit timestamps) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 500.69 Tm (are stored in UTC.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 477.99 Tm (11. Seeding and operational features) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 473.9899999999993 m 541.28 473.9899999999993 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 458.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 458.99 Tm (Startup ensures the global roles, applies database migrations, and seeds default data.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 443.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 443.29 Tm (An administrator account is created only when the configured administrator email and password are supplied through) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 430.59 Tm (secrets/configuration. Normal startup does not overwrite an existing administrator's password.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 414.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 414.89 Tm (A separate --recover-admin-password command resets an existing administrator password and exits without starting) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 402.19 Tm (the web server.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 386.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 386.49 Tm (Optional demo users and sample content are Development-only and controlled by configuration.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 363.79 Tm (12. Tests and documented constraints) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 359.7899999999994 m 541.28 359.7899999999994 l S
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 344.79 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 344.79 Tm (The solution includes unit, service, controller, view, migration, and browser-test projects. Browser tests use) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 332.09 Tm (Playwright and LocalDB.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 316.39 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 316.39 Tm (Documented limitations: no active-world switcher; no invitation email notifications; no ownership transfer; plain-text) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 303.69 Tm (notes; no entry relationships or tags; and no image or rich-text support.) Tj ET
+0.55 0.36 0.25 rg BT /F2 9.4 Tf 1 0 0 1 56.00 287.99 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.4 Tf 1 0 0 1 69.00 287.99 Tm (Browser automation is documented as targeting Chromium and is not currently configured in CI.) Tj ET
+0.39 0.24 0.17 rg BT /F2 14 Tf 1 0 0 1 54.00 265.29 Tm (Summary) Tj ET
+0.84 0.77 0.7 RG 0.7 w 54 261.28999999999945 m 541.28 261.28999999999945 l S
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 246.29 Tm (Scriptorium Nova combines world-scoped content management with per-world collaboration roles. Entries and notes are) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 233.19 Tm (shared with world members, while owners control the world's membership and classification system. The implementation) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 220.09 Tm (separates MVC presentation from service-layer rules and enforces access at both controller and service boundaries.) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 198.99 Tm (Prepared from the Scriptorium Nova README and inspected application code. Feature details reflect the repository) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.6 Tf 1 0 0 1 54.00 185.89 Tm (state reviewed on 8 December 2026.) Tj ET
+0.78 0.69 0.61 RG 0.6 w 54 39 m 541.28 39 l S
+0.45 0.39 0.35 rg BT /F1 8 Tf 1 0 0 1 54 25 Tm (Scriptorium Nova | Functionality report                                     Page 3 of 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000026 00000 n 
+0000000075 00000 n 
+0000000145 00000 n 
+0000000242 00000 n 
+0000000344 00000 n 
+0000007824 00000 n 
+0000007966 00000 n 
+0000016432 00000 n 
+0000016574 00000 n 
+0000023533 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+23676
+%%EOF

@@ -1,0 +1,110 @@
+%PDF-1.4
+%ScriptoriumNova
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 5908 >>
+stream
+0.39 0.24 0.17 rg BT /F2 25 Tf 1 0 0 1 55.00 752.89 Tm (Scriptorium Nova) Tj ET
+0.45 0.39 0.35 rg BT /F1 12 Tf 1 0 0 1 55.00 738.89 Tm (Suggested app development roadmap) Tj ET
+0.45 0.39 0.35 rg BT /F1 9 Tf 1 0 0 1 55.00 726.89 Tm (Product opportunities and recommended sequencing) Tj ET
+0.82 0.73 0.66 RG 1.1 w 55 710.89 m 540.28 710.89 l S
+0.19 0.16 0.14 rg BT /F1 10 Tf 1 0 0 1 55.00 687.89 Tm (This roadmap builds on Scriptorium Nova's existing world-scoped content and collaboration features. The) Tj ET
+0.19 0.16 0.14 rg BT /F1 10 Tf 1 0 0 1 55.00 673.89 Tm (recommendations below prioritize useful extensions while preserving the current permission model.) Tj ET
+0.39 0.24 0.17 rg BT /F2 15 Tf 1 0 0 1 55.00 648.89 Tm (Recommended next steps) Tj ET
+0.82 0.73 0.66 RG 0.7 w 55 641.89 m 540.28 641.89 l S
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 624.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 624.89 Tm (1. World switching and context) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 611.89 Tm (Add an optional active-world selector so users can browse one world's entries, types, and members without) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 599.09 Tm (repeatedly filtering or navigating back. Keep the existing all-accessible-worlds view available.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 578.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 578.29 Tm (2. Invitation notifications) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 565.29 Tm (Notify invitees when a world owner sends an invitation, and notify owners when it is accepted or declined. Start) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 552.49 Tm (with in-app notifications; email can remain optional.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 531.69 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 531.69 Tm (3. Entry relationships) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 518.69 Tm (Let users connect entries - for example, a character belongs to a faction, an event happens in a location, or an) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 505.89 Tm (artifact was created by a character. Provide relationship types and browsable links between related entries.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 485.09 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 485.09 Tm (4. Tags and custom fields) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 472.09 Tm (Add flexible tags for cross-cutting categories such as mysterious or in progress. Later, consider owner-defined) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 459.29 Tm (fields for worlds that need structured details beyond the current entry form.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 438.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 438.49 Tm (5. Entry revision history) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 425.49 Tm (Track changes to entry details and notes, with timestamps and the editor's identity. This helps collaborators) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 412.69 Tm (understand what changed and recover accidentally overwritten content.) Tj ET
+0.39 0.24 0.17 rg BT /F2 15 Tf 1 0 0 1 55.00 388.89 Tm (Good improvements after those) Tj ET
+0.82 0.73 0.66 RG 0.7 w 55 381.8900000000001 m 540.28 381.8900000000001 l S
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 364.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 364.89 Tm (Markdown support) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 351.89 Tm (Add optional Markdown for entry details and notes, with safe rendering and a preview. Preserve plain text as the) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 339.09 Tm (default or fallback.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 318.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 318.29 Tm (Images and attachments) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 305.29 Tm (Support entry images, with file-size/type limits, safe storage, and world-scoped authorization.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 284.49 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 284.49 Tm (Better discovery) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 271.49 Tm (Add filters by recently modified, creator, and tags; consider saved searches for frequently used combinations.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 250.69 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 250.69 Tm (Ownership transfer) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 237.69 Tm (Allow an owner to transfer ownership deliberately, with confirmation and clear handling of their membership role.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 216.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 216.89 Tm (Accessibility and usability) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 203.89 Tm (Test keyboard navigation and screen-reader labels, and add clearer empty states and inline permission) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 191.09 Tm (explanations.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 170.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 170.29 Tm (Audit and admin tools) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 157.29 Tm (Add an activity log for role changes, invitations, deletions, and account administration. Consider safer recovery) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 144.49 Tm (options for accidental deletion.) Tj ET
+0.39 0.24 0.17 rg BT /F2 15 Tf 1 0 0 1 55.00 120.69 Tm (Suggested order) Tj ET
+0.82 0.73 0.66 RG 0.7 w 55 113.69 m 540.28 113.69 l S
+0.82 0.73 0.66 RG 0.6 w 55 40 m 540.28 40 l S
+0.45 0.39 0.35 rg BT /F1 8 Tf 1 0 0 1 55 26 Tm (Scriptorium Nova | Development roadmap                                      Page 1 of 2) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1029 >>
+stream
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 777.89 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 777.89 Tm (Start with world switching, invitation notifications, and entry relationships.) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 764.89 Tm (These build on the current world and collaboration model and offer immediate value without first requiring a major) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 752.09 Tm (change to content storage.) Tj ET
+0.39 0.24 0.17 rg BT /F2 10.5 Tf 1 0 0 1 56.00 731.29 Tm (*) Tj ET
+0.19 0.16 0.14 rg BT /F2 10.5 Tf 1 0 0 1 69.00 731.29 Tm (Then add revision history and richer entry discovery.) Tj ET
+0.19 0.16 0.14 rg BT /F1 9.7 Tf 1 0 0 1 69.00 718.29 Tm (For each feature, extend service-level authorization tests and browser journeys alongside the user interface.) Tj ET
+0.82 0.73 0.66 RG 0.6 w 55 40 m 540.28 40 l S
+0.45 0.39 0.35 rg BT /F1 8 Tf 1 0 0 1 55 26 Tm (Scriptorium Nova | Development roadmap                                      Page 2 of 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000026 00000 n 
+0000000075 00000 n 
+0000000138 00000 n 
+0000000235 00000 n 
+0000000337 00000 n 
+0000006297 00000 n 
+0000006439 00000 n 
+0000007520 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+7662
+%%EOF
