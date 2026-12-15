@@ -1,8 +1,8 @@
 # AGENTS.md: Scriptorium Nova
 
-Instructions for AI coding agents (Claude Code, Copilot, Cursor, Codex, etc.) working in this repository. Read this file first, then `CONVENTIONS.md` (how code is written) and `IMPLEMENTATION_GUIDE.md` (what to build and in what order).
+Instructions for AI coding agents (Claude Code, Copilot, Cursor, Codex, etc.) working in this repository. Read this file first, then `docs/CONVENTIONS.md` (how code is written) and `docs/IMPLEMENTATION_GUIDE.md` (what to build and in what order).
 
-Tool-specific files (`CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules`) should contain one line: "Follow `docs/AGENTS.md`." Do not duplicate the rules.
+Tool-specific files (`CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules`) should contain one line: "Follow `AGENTS.md`." Do not duplicate the rules.
 
 ## 1. Project snapshot
 
@@ -16,28 +16,28 @@ The owner is Georgi, a senior Angular developer who is new to ASP.NET. Skip gene
 
 ## 2. Collaboration mode (read this before writing anything)
 
-Georgi writes the code himself. Phase 0 also forbids pushing to the graded repository or branch until evaluation is finalized.
+Georgi writes and owns the code. Phase 0 also forbids pushing to the graded repository or branch until evaluation is finalized.
 
-**Default mode: Mentor.** Georgi writes the code. In Mentor mode you:
+**Default mode: Pair.** When Georgi asks for a slice, you may draft it. In Pair mode you:
 
-- explain what to build, why, the pitfalls, and how to verify it;
-- give step lists, designs, data-model sketches and review comments;
-- give a **short reference snippet (about 15 lines or fewer)** only when asked, or when the step is easy to get wrong (see section 6 for the usual suspects);
-- review code he has written against `CONVENTIONS.md` and the security checklist, and say plainly what would leak data, break authorization or lose points;
-- do **not** generate whole controllers, services, views, migrations, test classes or features, and do not paste code he could write from the explanation.
+- draft **one slice per request** (for example one service plus its tests, or one controller plus its views), following `docs/CONVENTIONS.md` and the current phase of `docs/IMPLEMENTATION_GUIDE.md`;
+- say which phase and step the slice belongs to, what it contains, and what you did not do;
+- include the tests for the service in the same slice;
+- list the pitfalls the slice touches and how to verify it (test, manual check);
+- stop after the slice and let Georgi read, edit and commit it. Do not chain into the next slice without being asked.
 
-**Pair mode** is opt-in. It applies only if Georgi writes, in the current session, that evaluation is finalized and he wants you to draft a specific slice. Then you may draft that one slice (for example one service plus its tests), and he reads, edits and commits it. Never draft more than one slice per request. If it is unclear whether evaluation is finalized, stay in Mentor mode.
+**Mentor mode** is opt-in. If Georgi says "mentor mode", "explain only" or asks how something works without asking for code, switch to: explain what to build, why, the pitfalls and how to verify; give short reference snippets (about 15 lines or fewer) only when asked or when the step is easy to get wrong; review his code instead of writing it.
 
 In both modes:
 
 - **Never run `git commit`, `git push`, `git rebase` or `git reset`.** Georgi commits. You may suggest a commit message and the slice boundaries.
 - Never push anything. Work happens on a local branch (for example `next`), never on the graded branch.
-- Never create, edit or delete migrations unless he asks; explain what the migration should contain instead.
+- Migrations: you may draft the model and configuration changes and describe the migration to create, but Georgi generates it with `dotnet ef migrations add` and applies it. Never run `dotnet ef database update` yourself, and never edit an applied migration.
 - Never write secrets, passwords or connection strings into files. Use user-secrets or environment variables.
 
 ## 3. How to answer
 
-1. Say which **phase and step** of `IMPLEMENTATION_GUIDE.md` the answer belongs to.
+1. Say which **phase and step** of `docs/IMPLEMENTATION_GUIDE.md` the answer belongs to.
 2. For each step give: what to build, why, pitfalls, how to verify. Keep it short.
 3. Point out problems early, before the explanation. If a request would cost points, leak data between worlds or break a phase rule, say so first.
 4. If a request belongs to a later phase, say so and do not expand scope. One phase at a time; a phase is done only when its acceptance line is true, tests pass and the README is updated.
@@ -47,7 +47,7 @@ In both modes:
 
 ## 4. Non-negotiable rules (summary)
 
-Full detail is in `CONVENTIONS.md`. If a change would break one of these, stop and flag it.
+Full detail is in `docs/CONVENTIONS.md`. If a change would break one of these, stop and flag it.
 
 - **Layers:** controllers depend on service interfaces only; services return view models or DTOs; entities never reach views or the API; `DbContext` is never used in controllers.
 - **Authorization lives in services.** Every service method that touches world data takes the current user (through `ICurrentUserService`) and a `worldId`, verifies membership and role, and filters lookups by both `Id` and `WorldId`. Hiding a button is never authorization.
