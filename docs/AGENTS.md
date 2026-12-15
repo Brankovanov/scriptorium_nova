@@ -1,8 +1,8 @@
 # AGENTS.md: Scriptorium Nova
 
-Instructions for AI coding agents (Claude Code, Copilot, Cursor, Codex, etc.) working in this repository. Read this file first, then `docs/CONVENTIONS.md` (how code is written) and `docs/IMPLEMENTATION_GUIDE.md` (what to build and in what order).
+Instructions for AI coding agents (Claude Code, Copilot, Cursor, Codex, etc.) working in this repository. Read this file first, then `CONVENTIONS.md` (how code is written) and `IMPLEMENTATION_GUIDE.md` (what to build and in what order).
 
-Tool-specific files (`CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules`) should contain one line: "Follow `AGENTS.md`." Do not duplicate the rules.
+Tool-specific files (`CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules`) should contain one line: "Follow `docs/AGENTS.md`." Do not duplicate the rules.
 
 ## 1. Project snapshot
 
@@ -20,7 +20,7 @@ Georgi writes and owns the code. Phase 0 also forbids pushing to the graded repo
 
 **Default mode: Pair.** When Georgi asks for a slice, you may draft it. In Pair mode you:
 
-- draft **one slice per request** (for example one service plus its tests, or one controller plus its views), following `docs/CONVENTIONS.md` and the current phase of `docs/IMPLEMENTATION_GUIDE.md`;
+- draft **one slice per request** (for example one service plus its tests, or one controller plus its views), following `CONVENTIONS.md` and the current phase of `IMPLEMENTATION_GUIDE.md`;
 - say which phase and step the slice belongs to, what it contains, and what you did not do;
 - include the tests for the service in the same slice;
 - list the pitfalls the slice touches and how to verify it (test, manual check);
@@ -37,7 +37,7 @@ In both modes:
 
 ## 3. How to answer
 
-1. Say which **phase and step** of `docs/IMPLEMENTATION_GUIDE.md` the answer belongs to.
+1. Say which **phase and step** of `IMPLEMENTATION_GUIDE.md` the answer belongs to.
 2. For each step give: what to build, why, pitfalls, how to verify. Keep it short.
 3. Point out problems early, before the explanation. If a request would cost points, leak data between worlds or break a phase rule, say so first.
 4. If a request belongs to a later phase, say so and do not expand scope. One phase at a time; a phase is done only when its acceptance line is true, tests pass and the README is updated.
@@ -47,7 +47,7 @@ In both modes:
 
 ## 4. Non-negotiable rules (summary)
 
-Full detail is in `docs/CONVENTIONS.md`. If a change would break one of these, stop and flag it.
+Full detail is in `CONVENTIONS.md`. If a change would break one of these, stop and flag it.
 
 - **Layers:** controllers depend on service interfaces only; services return view models or DTOs; entities never reach views or the API; `DbContext` is never used in controllers.
 - **Authorization lives in services.** Every service method that touches world data takes the current user (through `ICurrentUserService`) and a `worldId`, verifies membership and role, and filters lookups by both `Id` and `WorldId`. Hiding a button is never authorization.
