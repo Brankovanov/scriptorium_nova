@@ -2,8 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <!-- Must equal the EF Core version your web project had before CPM -->
-    <EfCoreVersion>10.0.3</EfCoreVersion>
+    <!-- Keep EF Core and Identity aligned on the current .NET 10 patch. -->
+    <EfCoreVersion>10.0.16</EfCoreVersion>
   </PropertyGroup>
 
   <ItemGroup>
