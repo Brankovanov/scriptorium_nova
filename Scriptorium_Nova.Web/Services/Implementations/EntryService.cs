@@ -194,6 +194,14 @@ public class EntryService : IEntryService
         ValidateStatus(model.Status);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
 
+        if ((entry.WorldId != model.WorldId || entry.EntryTypeId != model.EntryTypeId) &&
+            await context.Relationships.AnyAsync(relationship =>
+                relationship.SourceEntryId == id || relationship.TargetEntryId == id))
+        {
+            throw new InvalidEntryEditException(
+                "Remove this entry's relationships before changing its world or type.");
+        }
+
         entry.Name = model.Name.Trim();
         entry.NameNormalized = UniqueNameNormalizer.Normalize(entry.Name);
         entry.Summary = model.Summary.Trim();
@@ -216,6 +224,10 @@ public class EntryService : IEntryService
             return false;
         }
 
+        List<Relationship> relationships = await context.Relationships
+            .Where(relationship => relationship.SourceEntryId == id || relationship.TargetEntryId == id)
+            .ToListAsync();
+        context.Relationships.RemoveRange(relationships);
         context.Entries.Remove(entry);
         await context.SaveChangesAsync();
 

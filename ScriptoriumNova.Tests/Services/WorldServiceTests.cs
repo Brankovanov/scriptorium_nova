@@ -49,6 +49,9 @@ public sealed class WorldServiceTests : IDisposable
         Assert.Equal(new[] { "Artifact", "Character", "Event", "Faction", "Location" },
             await verify.EntryTypes.Where(type => type.WorldId == worldId)
                 .OrderBy(type => type.Name).Select(type => type.Name).ToArrayAsync());
+        Assert.Equal(new[] { "based in", "member of" },
+            await verify.RelationshipTypes.Where(type => type.WorldId == worldId)
+                .OrderBy(type => type.Name).Select(type => type.Name).ToArrayAsync());
     }
 
     [Fact]
@@ -167,8 +170,21 @@ public sealed class WorldServiceTests : IDisposable
         using (ApplicationDbContext setup = factory.CreateContext())
         {
             TestData.AddUser(setup, "owner");
-            worldId = TestData.AddWorld(setup, "owner").Id;
-            TestData.AddEntry(setup, worldId, "owner");
+            World world = TestData.AddWorld(setup, "owner");
+            worldId = world.Id;
+            Entry first = TestData.AddEntry(setup, worldId, "owner", "First entry");
+            Entry second = TestData.AddEntry(setup, worldId, "owner", "Second entry");
+            RelationshipType relationshipType = new() { WorldId = worldId, Name = "related to" };
+            setup.RelationshipTypes.Add(relationshipType);
+            setup.SaveChanges();
+            setup.Relationships.Add(new Relationship
+            {
+                SourceEntryId = first.Id,
+                TargetEntryId = second.Id,
+                RelationshipTypeId = relationshipType.Id,
+                WorldId = worldId
+            });
+            setup.SaveChanges();
         }
 
         await using (ApplicationDbContext context = factory.CreateContext())
@@ -181,6 +197,8 @@ public sealed class WorldServiceTests : IDisposable
         Assert.False(await verify.Worlds.AnyAsync());
         Assert.False(await verify.WorldMembers.AnyAsync());
         Assert.False(await verify.Entries.AnyAsync());
+        Assert.False(await verify.Relationships.AnyAsync());
+        Assert.False(await verify.RelationshipTypes.AnyAsync());
     }
 
     [Fact]

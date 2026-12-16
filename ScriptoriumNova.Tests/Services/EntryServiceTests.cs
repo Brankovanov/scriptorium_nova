@@ -235,6 +235,43 @@ public sealed class EntryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task EditAsync_RejectsTypeChangeWhenEntryHasRelationships()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        EntryType faction = AddType(context, "Faction");
+        EntryType location = AddType(context, "Location");
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, faction.Id, "Linked", "Original summary");
+        Entry target = NewEntry(world, location.Id, "Target", "Target summary");
+        context.Entries.AddRange(entry, target);
+        RelationshipType relationshipType = new() { WorldId = world.Id, Name = "based in" };
+        context.RelationshipTypes.Add(relationshipType);
+        await context.SaveChangesAsync();
+        context.Relationships.Add(new Relationship
+        {
+            WorldId = world.Id,
+            RelationshipTypeId = relationshipType.Id,
+            SourceEntryId = entry.Id,
+            TargetEntryId = target.Id
+        });
+        await context.SaveChangesAsync();
+
+        EntryService service = CreateService(context);
+        await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.InvalidEntryEditException>(() =>
+            service.EditAsync(entry.Id, new EntryFormViewModel
+            {
+                WorldId = world.Id,
+                Name = "Changed",
+                Summary = "Changed summary",
+                EntryTypeId = location.Id
+            }));
+
+        await context.Entry(entry).ReloadAsync();
+        Assert.Equal(faction.Id, entry.EntryTypeId);
+        Assert.Equal("Linked", entry.Name);
+    }
+
+    [Fact]
     public async Task EditAsync_InvalidStatusRejectsTheUpdate()
     {
         await using ApplicationDbContext context = factory.CreateContext();
@@ -284,6 +321,19 @@ public sealed class EntryServiceTests : IDisposable
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
         context.Notes.Add(NewNote(entry, "A note", "Note text"));
+        RelationshipType relationshipType = new() { WorldId = world.Id, Name = "based in" };
+        context.RelationshipTypes.Add(relationshipType);
+        await context.SaveChangesAsync();
+        Entry target = NewEntry(world, type.Id, "Target", "A summary");
+        context.Entries.Add(target);
+        await context.SaveChangesAsync();
+        context.Relationships.Add(new Relationship
+        {
+            SourceEntryId = entry.Id,
+            TargetEntryId = target.Id,
+            RelationshipTypeId = relationshipType.Id,
+            WorldId = world.Id
+        });
         await context.SaveChangesAsync();
 
         EntryService service = CreateService(context);
@@ -292,6 +342,8 @@ public sealed class EntryServiceTests : IDisposable
         Assert.True(deleted);
         Assert.False(await context.Entries.AnyAsync(e => e.Id == entry.Id));
         Assert.False(await context.Notes.AnyAsync(n => n.EntryId == entry.Id));
+        Assert.False(await context.Relationships.AnyAsync(relationship =>
+            relationship.SourceEntryId == entry.Id || relationship.TargetEntryId == entry.Id));
     }
 
     [Fact]

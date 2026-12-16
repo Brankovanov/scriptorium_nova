@@ -11,6 +11,8 @@ public class Entry : AuditableEntity
     public Entry()
     {
         Notes = new HashSet<Note>();
+        OutgoingRelationships = new HashSet<Relationship>();
+        IncomingRelationships = new HashSet<Relationship>();
     }
 
     [Key]
@@ -66,4 +68,8 @@ public class Entry : AuditableEntity
     public virtual ApplicationUser CreatedBy { get; set; } = null!;
 
     public virtual ICollection<Note> Notes { get; set; }
+
+    public virtual ICollection<Relationship> OutgoingRelationships { get; set; }
+
+    public virtual ICollection<Relationship> IncomingRelationships { get; set; }
 }

@@ -55,7 +55,8 @@ public class WorldService : IWorldService
             Name = model.Name.Trim(),
             Description = NormalizeOptional(model.Description),
             OwnerId = userId,
-            EntryTypes = DefaultEntryTypes.Create()
+            EntryTypes = DefaultEntryTypes.Create(),
+            RelationshipTypes = DefaultRelationshipTypes.Create()
         };
 
         // Added through the navigation, so the world and its Owner membership
@@ -170,7 +171,13 @@ public class WorldService : IWorldService
         World world = await context.Worlds.FindAsync(worldId)
             ?? throw new NotFoundException(NotFoundMessage(worldId));
 
-        // The database cascades to members, entries and (through entries) notes.
+        // Relationships use Restrict foreign keys to both entries and their type.
+        List<Relationship> relationships = await context.Relationships
+            .Where(relationship => relationship.WorldId == worldId)
+            .ToListAsync();
+        context.Relationships.RemoveRange(relationships);
+
+        // The database cascades to members, entries, types and (through entries) notes.
         context.Worlds.Remove(world);
         await context.SaveChangesAsync();
     }

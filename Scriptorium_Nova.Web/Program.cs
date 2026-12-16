@@ -87,6 +87,8 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IEntryTypeService, EntryTypeService>();
 builder.Services.AddScoped<IEntryService, EntryService>();
+builder.Services.AddScoped<IRelationshipService, RelationshipService>();
+builder.Services.AddScoped<IWorldRelationshipTypeService, WorldRelationshipTypeService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<IWorldAccessService, WorldAccessService>();
 builder.Services.AddScoped<IWorldService, WorldService>();
@@ -145,6 +147,7 @@ using (IServiceScope scope = app.Services.CreateScope())
     await context.Database.MigrateAsync();
 
     await IdentitySeeder.SeedAsync(scope.ServiceProvider);
+    await RelationshipTypeSeeder.SeedAsync(scope.ServiceProvider);
     await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
 }
 

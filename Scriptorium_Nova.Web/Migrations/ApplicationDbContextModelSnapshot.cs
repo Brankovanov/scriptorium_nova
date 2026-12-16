@@ -17,7 +17,7 @@ namespace Scriptorium_Nova.Web.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.3")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -264,6 +264,11 @@ namespace Scriptorium_Nova.Web.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -355,6 +360,114 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.HasIndex("EntryId");
 
                     b.ToTable("Notes");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Relationship", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RelationshipTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SourceEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TargetEntryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetEntryId");
+
+                    b.HasIndex("RelationshipTypeId", "WorldId");
+
+                    b.HasIndex("SourceEntryId", "TargetEntryId", "RelationshipTypeId")
+                        .IsUnique();
+
+                    b.ToTable("Relationships");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("InverseName")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorldId", "NameNormalized")
+                        .IsUnique();
+
+                    b.ToTable("RelationshipTypes");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipTypeSourceEntryType", b =>
+                {
+                    b.Property<int>("RelationshipTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntryTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RelationshipTypeId", "EntryTypeId");
+
+                    b.HasIndex("EntryTypeId", "WorldId");
+
+                    b.HasIndex("RelationshipTypeId", "WorldId");
+
+                    b.ToTable("RelationshipTypeSourceEntryTypes");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipTypeTargetEntryType", b =>
+                {
+                    b.Property<int>("RelationshipTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntryTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RelationshipTypeId", "EntryTypeId");
+
+                    b.HasIndex("EntryTypeId", "WorldId");
+
+                    b.HasIndex("RelationshipTypeId", "WorldId");
+
+                    b.ToTable("RelationshipTypeTargetEntryTypes");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
@@ -555,6 +668,87 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("Entry");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Relationship", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "SourceEntry")
+                        .WithMany("OutgoingRelationships")
+                        .HasForeignKey("SourceEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "TargetEntry")
+                        .WithMany("IncomingRelationships")
+                        .HasForeignKey("TargetEntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.RelationshipType", "RelationshipType")
+                        .WithMany("Relationships")
+                        .HasForeignKey("RelationshipTypeId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RelationshipType");
+
+                    b.Navigation("SourceEntry");
+
+                    b.Navigation("TargetEntry");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipType", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany("RelationshipTypes")
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("World");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipTypeSourceEntryType", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.EntryType", "EntryType")
+                        .WithMany()
+                        .HasForeignKey("EntryTypeId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.RelationshipType", "RelationshipType")
+                        .WithMany("SourceEntryTypes")
+                        .HasForeignKey("RelationshipTypeId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EntryType");
+
+                    b.Navigation("RelationshipType");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipTypeTargetEntryType", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.EntryType", "EntryType")
+                        .WithMany()
+                        .HasForeignKey("EntryTypeId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.RelationshipType", "RelationshipType")
+                        .WithMany("TargetEntryTypes")
+                        .HasForeignKey("RelationshipTypeId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("EntryType");
+
+                    b.Navigation("RelationshipType");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
                 {
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Owner")
@@ -606,12 +800,25 @@ namespace Scriptorium_Nova.Web.Migrations
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Entry", b =>
                 {
+                    b.Navigation("IncomingRelationships");
+
                     b.Navigation("Notes");
+
+                    b.Navigation("OutgoingRelationships");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryType", b =>
                 {
                     b.Navigation("Entries");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.RelationshipType", b =>
+                {
+                    b.Navigation("Relationships");
+
+                    b.Navigation("SourceEntryTypes");
+
+                    b.Navigation("TargetEntryTypes");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
@@ -621,6 +828,8 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("EntryTypes");
 
                     b.Navigation("Members");
+
+                    b.Navigation("RelationshipTypes");
                 });
 #pragma warning restore 612, 618
         }
