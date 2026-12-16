@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Attributes;
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
 using Scriptorium_Nova.Web.ViewModels.Worlds;
 
@@ -27,6 +28,10 @@ public class EntryFormViewModel
         EntityValidation.Entry.DetailsMaxLength,
         ErrorMessage = "Details cannot exceed {1} characters.")]
     public string? Details { get; set; }
+
+    [EnumDataType(typeof(EntryStatus))]
+    [Display(Name = "Status")]
+    public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
     [Display(Name = "Type")]
     [Range(1, int.MaxValue, ErrorMessage = "Please select a type.")]

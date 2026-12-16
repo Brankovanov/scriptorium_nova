@@ -8,9 +8,9 @@ Tool-specific files (`CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/ru
 
 Scriptorium Nova is a collaborative worldbuilding codex: ASP.NET Core MVC, EF Core, SQL Server, Identity, Bootstrap. Fundamentals version (Entry, EntryType, Note) is submitted. The Advanced version is submitted (8 Dec 2026). The project is now in the **Further Development** phase (see the guide).
 
-Current state: Identity with lockout and password policy; one personal world per account; worlds with Owner, Author, Reader roles; per-world entry types managed by the owner; entries with search, filter, sort and paging; notes (max 20 per entry, plain text); invitations (accept, decline, revoke); Admin area (users, worlds, dashboard); profile, password change, optional email change; unit, service, controller, view, migration and Playwright tests.
+Current state: Identity with lockout and password policy; one personal world per account; worlds with Owner, Author, Reader roles; per-world entry types managed by the owner; entries with Draft/Canon/Retconned status, search, filter, sort and paging; notes (max 20 per entry, plain text); invitations (accept, decline, revoke); Admin area (users, worlds, dashboard); profile, password change, optional email change; unit, service, controller, view, migration and Playwright tests.
 
-Not built yet: comments, entry status, relationships, tags, Markdown, active-world switcher, ownership transfer, notifications, revisions, images, public site and API, SignalR, CI, deployment.
+Not built yet: comments, relationships, tags, Markdown, active-world switcher, ownership transfer, notifications, revisions, images, public site and API, SignalR, CI, deployment.
 
 The owner is Georgi, a senior Angular developer who is new to ASP.NET. Skip general programming and web basics. Explain ASP.NET and EF Core specifics, and relate them to Angular when it helps (for example: DI scopes vs Angular injectors, Razor partials vs components, model binding vs reactive forms).
 

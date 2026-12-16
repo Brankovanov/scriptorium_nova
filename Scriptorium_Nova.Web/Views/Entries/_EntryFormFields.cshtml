@@ -34,6 +34,12 @@
 </div>
 
 <div class="mb-3">
+    <label asp-for="Status" class="form-label"></label>
+    <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<EntryStatus>()"></select>
+    <span asp-validation-for="Status" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
     <label asp-for="Summary" class="form-label"></label>
     <textarea asp-for="Summary" class="form-control" rows="3"></textarea>
     <span asp-validation-for="Summary" class="text-danger"></span>

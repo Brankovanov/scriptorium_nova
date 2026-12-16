@@ -79,6 +79,7 @@ public sealed class EntryServiceTests : IDisposable
 
         Assert.Equal(new[] { "Alpha", "Zephyr" }, result.Select(e => e.Name));
         Assert.All(result, entry => Assert.Equal(type.Name, entry.EntryTypeName));
+        Assert.All(result, entry => Assert.Equal(EntryStatus.Draft, entry.Status));
     }
 
     [Fact]
@@ -108,6 +109,7 @@ public sealed class EntryServiceTests : IDisposable
         EntryType type = AddType(context);
         World world = AddWorkspace(context);
         Entry entry = NewEntry(world, type.Id, "The Realm", "A summary", "Details");
+        entry.Status = EntryStatus.Retconned;
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
         context.Notes.AddRange(
@@ -121,6 +123,7 @@ public sealed class EntryServiceTests : IDisposable
         Assert.NotNull(result);
         Assert.Equal("The Realm", result.Name);
         Assert.Equal(type.Name, result.EntryTypeName);
+        Assert.Equal(EntryStatus.Retconned, result.Status);
         Assert.Equal("Newer", result.Notes.First().Title);
         Assert.Equal(entry.Id, result.NewNote.EntryId);
     }
@@ -177,6 +180,7 @@ public sealed class EntryServiceTests : IDisposable
         Assert.Equal("New Entry", created.Name);
         Assert.Equal("A summary", created.Summary);
         Assert.Equal("Details", created.Details);
+        Assert.Equal(EntryStatus.Draft, created.Status);
     }
 
     [Fact]
@@ -217,6 +221,7 @@ public sealed class EntryServiceTests : IDisposable
             Name = "  New  ",
             Summary = "  New summary  ",
             Details = "   ",
+            Status = EntryStatus.Canon,
             EntryTypeId = location.Id
         });
 
@@ -225,7 +230,34 @@ public sealed class EntryServiceTests : IDisposable
         Assert.Equal("New", entry.Name);
         Assert.Equal("New summary", entry.Summary);
         Assert.Null(entry.Details);
+        Assert.Equal(EntryStatus.Canon, entry.Status);
         Assert.Equal(location.Id, entry.EntryTypeId);
+    }
+
+    [Fact]
+    public async Task EditAsync_InvalidStatusRejectsTheUpdate()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        EntryType type = AddType(context);
+        World world = AddWorkspace(context);
+        Entry entry = NewEntry(world, type.Id, "Unchanged", "Original summary");
+        context.Entries.Add(entry);
+        await context.SaveChangesAsync();
+
+        EntryService service = CreateService(context);
+        await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.InvalidEntryStatusException>(() =>
+            service.EditAsync(entry.Id, new EntryFormViewModel
+            {
+                WorldId = world.Id,
+                Name = "Changed",
+                Summary = "Changed summary",
+                Status = (EntryStatus)99,
+                EntryTypeId = type.Id
+            }));
+
+        await context.Entry(entry).ReloadAsync();
+        Assert.Equal("Unchanged", entry.Name);
+        Assert.Equal(EntryStatus.Draft, entry.Status);
     }
 
     [Fact]
@@ -353,8 +385,10 @@ public sealed class EntryServiceTests : IDisposable
         {
             Name = "Changed",
             Summary = "A changed summary",
+            Status = EntryStatus.Canon,
             EntryTypeId = type.Id
         }));
+        Assert.Equal(EntryStatus.Draft, entry.Status);
         await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.ForbiddenException>(() =>
             service.CreateAsync(new EntryFormViewModel
             {

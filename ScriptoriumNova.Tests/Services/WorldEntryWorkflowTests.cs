@@ -49,6 +49,8 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         await using ApplicationDbContext context = factory.CreateContext();
         World world = TestData.AddUserWithWorld(context, UserId, "Visible world");
         Entry entry = TestData.AddEntry(context, world.Id, UserId);
+        entry.Status = EntryStatus.Canon;
+        await context.SaveChangesAsync();
         EntryService service = CreateService(context);
 
         EntryListItemViewModel card = Assert.Single((await service.GetPagedAsync(new EntryQuery())).Items);
@@ -57,16 +59,22 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         var edit = await service.GetForEditAsync(entry.Id);
         var delete = await service.GetForDeleteAsync(entry.Id);
         var type = await new EntryTypeService(context, TestData.CurrentUser(UserId)).GetDetailsAsync(entry.EntryTypeId);
+        var preview = await new WorldService(context, TestData.CurrentUser(UserId),
+            new WorldAccessService(context, TestData.CurrentUser(UserId))).GetDetailsAsync(world.Id);
         EntryListItemViewModel typeCard = Assert.Single(type!.Entries);
 
         foreach (EntryListItemViewModel item in new[] { card, recent, typeCard })
         {
             Assert.Equal(world.Id, item.WorldId);
             Assert.Equal(world.Name, item.WorldName);
+            Assert.Equal(EntryStatus.Canon, item.Status);
         }
         Assert.Equal(world.Id, details!.WorldId);
         Assert.Equal(world.Name, details.WorldName);
+        Assert.Equal(EntryStatus.Canon, details.Status);
         Assert.Equal(world.Id, edit!.WorldId);
+        Assert.Equal(EntryStatus.Canon, edit.Status);
+        Assert.Equal(EntryStatus.Canon, Assert.Single(preview.Entries).Status);
         Assert.Equal(world.Id, delete!.WorldId);
         Assert.Equal(world.Name, delete.WorldName);
     }

@@ -100,6 +100,7 @@ public class WorldService : IWorldService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = e.EntryType.Name,
+                Status = e.Status,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
                 CanEdit = role >= WorldRole.Author,

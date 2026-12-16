@@ -1,4 +1,5 @@
-﻿using Scriptorium_Nova.Web.ViewModels.Notes;
+﻿using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.ViewModels.Notes;
 
 namespace Scriptorium_Nova.Web.ViewModels.Entries;
 
@@ -11,6 +12,8 @@ public class EntryDetailsViewModel
     public string Summary { get; set; } = null!;
 
     public string? Details { get; set; }
+
+    public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
     public DateTime CreatedOn { get; set; }
 

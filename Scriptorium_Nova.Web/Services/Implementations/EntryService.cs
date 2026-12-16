@@ -62,6 +62,7 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = e.EntryType.Name,
+                Status = e.Status,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
                 CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
@@ -92,6 +93,7 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 Details = e.Details,
+                Status = e.Status,
                 CreatedOn = e.CreatedOn,
                 EntryTypeId = e.EntryTypeId,
                 EntryTypeName = e.EntryType.Name,
@@ -130,6 +132,7 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 Details = e.Details,
+                Status = e.Status,
                 EntryTypeId = e.EntryTypeId,
                 WorldId = e.WorldId
             })
@@ -157,6 +160,7 @@ public class EntryService : IEntryService
     public async Task<int> CreateAsync(EntryFormViewModel model)
     {
         await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+        ValidateStatus(model.Status);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
         string name = model.Name.Trim();
         Entry entry = new Entry
@@ -165,6 +169,7 @@ public class EntryService : IEntryService
             NameNormalized = UniqueNameNormalizer.Normalize(name),
             Summary = model.Summary.Trim(),
             Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim(),
+            Status = model.Status,
             EntryTypeId = model.EntryTypeId,
             WorldId = model.WorldId,
             CreatedById = currentUser.GetRequiredUserId()
@@ -186,12 +191,14 @@ public class EntryService : IEntryService
         }
 
         await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+        ValidateStatus(model.Status);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
 
         entry.Name = model.Name.Trim();
         entry.NameNormalized = UniqueNameNormalizer.Normalize(entry.Name);
         entry.Summary = model.Summary.Trim();
         entry.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
+        entry.Status = model.Status;
         entry.EntryTypeId = model.EntryTypeId;
         entry.WorldId = model.WorldId;
 
@@ -228,6 +235,7 @@ public class EntryService : IEntryService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = e.EntryType.Name,
+                Status = e.Status,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
                 CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
@@ -248,6 +256,14 @@ public class EntryService : IEntryService
             e.EntryTypeId == entryTypeId &&
             e.NameNormalized == normalized &&
             (excludeEntryId == null || e.Id != excludeEntryId));
+    }
+
+    private static void ValidateStatus(EntryStatus status)
+    {
+        if (!Enum.IsDefined(typeof(EntryStatus), status))
+        {
+            throw new InvalidEntryStatusException();
+        }
     }
 
     private async Task RequireWorldTypeAsync(int worldId, int entryTypeId)

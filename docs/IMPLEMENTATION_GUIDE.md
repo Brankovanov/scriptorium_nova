@@ -35,7 +35,8 @@ Cut order if short on time: Phase 8 (attributes and graphs), 7 (images), 6 (Sign
 1. **Relationships are typed.** Per-world relationship type with a name, an optional inverse name, and allowed source and target entry types. No free-text labels.
 2. **Public visibility is per entry.** Any published entry is public, whatever its status. No Canon-only rule.
 3. **Public front end is a Razor area** in the same app, sharing services with the read-only API.
-4. **Soft delete is open.** Leading option: soft delete for entries and worlds (trash with a recovery window) because it pairs with revision history; alternative is hard delete with confirmation. Decide when Phase 5 starts and record the decision here.
+4. **Each account has one personal world**, and **entry types are scoped to a world**; entries can reference only a type in their own world.
+5. **Soft delete is open.** Leading option: soft delete for entries and worlds (trash with a recovery window) because it pairs with revision history; alternative is hard delete with confirmation. Decide when Phase 5 starts and record the decision here.
 
 ---
 

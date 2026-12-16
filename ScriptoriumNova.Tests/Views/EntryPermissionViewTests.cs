@@ -63,6 +63,7 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Assert.Equal(canDelete, html.Contains(">Delete</a>", StringComparison.Ordinal));
         Assert.Contains(">Details</a>", html);
         Assert.Contains("Test world</a>", html);
+        Assert.Contains(">Draft</span>", html);
         Assert.Contains("North Watch", html);
         Assert.DoesNotContain("<form", html);
     }
@@ -80,6 +81,7 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Assert.Equal(canWrite, html.Contains(">Remove</button>", StringComparison.Ordinal));
         Assert.Equal(canWrite, html.Contains("<form", StringComparison.Ordinal));
         Assert.Contains("Visible note text.", html);
+        Assert.Contains(">Draft</span>", html);
         Assert.Contains("Test world</a>", html);
         Assert.Contains("More entries in this world</a>", html);
     }

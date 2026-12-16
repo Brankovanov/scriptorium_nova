@@ -80,6 +80,7 @@ public class EntryTypeService : IEntryTypeService
                 Name = e.Name,
                 Summary = e.Summary,
                 EntryTypeName = entryType.Name,
+                Status = e.Status,
                 WorldId = e.WorldId,
                 WorldName = e.World.Name,
                 CanEdit = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&

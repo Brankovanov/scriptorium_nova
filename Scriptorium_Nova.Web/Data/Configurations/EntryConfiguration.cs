@@ -8,6 +8,8 @@ public class EntryConfiguration : IEntityTypeConfiguration<Entry>
 {
     public void Configure(EntityTypeBuilder<Entry> builder)
     {
+        builder.Property(e => e.Status).HasDefaultValue(EntryStatus.Draft);
+
         builder
             .HasOne(e => e.EntryType)
             .WithMany(t => t.Entries)

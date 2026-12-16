@@ -1,4 +1,6 @@
-﻿namespace Scriptorium_Nova.Web.ViewModels.Entries;
+﻿using Scriptorium_Nova.Web.Data.Models;
+
+namespace Scriptorium_Nova.Web.ViewModels.Entries;
 
 public class EntryListItemViewModel
 {
@@ -9,6 +11,8 @@ public class EntryListItemViewModel
     public string Summary { get; set; } = null!;
 
     public string EntryTypeName { get; set; } = null!;
+
+    public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
     public int WorldId { get; set; }
 

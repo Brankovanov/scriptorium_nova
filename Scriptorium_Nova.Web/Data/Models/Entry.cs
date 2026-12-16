@@ -47,6 +47,8 @@ public class Entry : AuditableEntity
         ErrorMessage = "Details cannot exceed {1} characters.")]
     public string? Details { get; set; }
 
+    public EntryStatus Status { get; set; } = EntryStatus.Draft;
+
     [ForeignKey(nameof(EntryType))]
     public int EntryTypeId { get; set; }
 
