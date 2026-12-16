@@ -15,6 +15,7 @@ public class EntriesControllerTests
     private readonly IEntryService entryService = Substitute.For<IEntryService>();
     private readonly IEntryTypeService entryTypeService = Substitute.For<IEntryTypeService>();
     private readonly IWorldService worldService = Substitute.For<IWorldService>();
+    private readonly IRelationshipService relationshipService = Substitute.For<IRelationshipService>();
     private readonly EntriesController controller;
 
     public EntriesControllerTests()
@@ -24,7 +25,10 @@ public class EntriesControllerTests
             new WorldListItemViewModel { Id = 2, Name = "World", Role = WorldRole.Owner }
         });
         entryTypeService.GetAllAsync().Returns(Types());
-        controller = new EntriesController(entryService, entryTypeService, worldService, new WorldNavigationService(worldService));
+        relationshipService.GetForEntryAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipViewModel>());
+        relationshipService.GetAddOptionsAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipTypeOptionViewModel>());
+        controller = new EntriesController(entryService, entryTypeService, worldService,
+            new WorldNavigationService(worldService), relationshipService);
     }
 
     private static EntryFormViewModel ValidForm() => new()
@@ -91,6 +95,25 @@ public class EntriesControllerTests
         ViewResult result = Assert.IsType<ViewResult>(await controller.Details(1));
 
         Assert.Same(details, result.Model);
+    }
+
+    [Fact]
+    public async Task AddRelationship_Post_CreatesRelationshipAndRedirectsToSource()
+    {
+        IActionResult result = await controller.AddRelationship(1, 2, 3);
+
+        RedirectToActionResult redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal("Details", redirect.ActionName);
+        Assert.Equal(1, redirect.RouteValues!["id"]);
+        await relationshipService.Received(1).AddAsync(1, 2, 3);
+    }
+
+    [Fact]
+    public async Task RemoveRelationship_Post_ReturnsNotFoundWhenRelationshipIsUnavailable()
+    {
+        relationshipService.RemoveAsync(9).Returns(false);
+
+        Assert.IsType<NotFoundResult>(await controller.RemoveRelationship(1, 9));
     }
 
     [Fact]

@@ -34,4 +34,8 @@ public class EntryDetailsViewModel
     public NoteFormViewModel NewNote { get; set; } = new NoteFormViewModel();
 
     public IEnumerable<NoteViewModel> Notes { get; set; } = new List<NoteViewModel>();
+
+    public IReadOnlyList<EntryRelationshipViewModel> Relationships { get; set; } = [];
+
+    public IReadOnlyList<EntryRelationshipTypeOptionViewModel> RelationshipOptions { get; set; } = [];
 }

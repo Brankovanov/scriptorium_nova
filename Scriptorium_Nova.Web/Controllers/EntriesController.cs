@@ -13,13 +13,20 @@ public class EntriesController : Controller
     private readonly IEntryTypeService entryTypeService;
     private readonly IWorldService worldService;
     private readonly IWorldNavigationService worldNavigation;
+    private readonly IRelationshipService relationshipService;
 
-    public EntriesController(IEntryService entryService, IEntryTypeService entryTypeService, IWorldService worldService, IWorldNavigationService worldNavigation)
+    public EntriesController(
+        IEntryService entryService,
+        IEntryTypeService entryTypeService,
+        IWorldService worldService,
+        IWorldNavigationService worldNavigation,
+        IRelationshipService relationshipService)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
         this.worldService = worldService;
         this.worldNavigation = worldNavigation;
+        this.relationshipService = relationshipService;
     }
 
     [HttpGet]
@@ -49,7 +56,33 @@ public class EntriesController : Controller
             return NotFound();
         }
 
+        model.Relationships = await relationshipService.GetForEntryAsync(id);
+        if (model.CanEdit)
+        {
+            model.RelationshipOptions = await relationshipService.GetAddOptionsAsync(id);
+        }
+
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddRelationship(int sourceEntryId, int targetEntryId, int relationshipTypeId)
+    {
+        await relationshipService.AddAsync(sourceEntryId, targetEntryId, relationshipTypeId);
+        return RedirectToAction(nameof(Details), new { id = sourceEntryId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveRelationship(int entryId, int relationshipId)
+    {
+        if (!await relationshipService.RemoveAsync(relationshipId))
+        {
+            return NotFound();
+        }
+
+        return RedirectToAction(nameof(Details), new { id = entryId });
     }
 
     [HttpGet]

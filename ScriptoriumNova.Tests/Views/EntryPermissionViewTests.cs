@@ -71,6 +71,46 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task Details_RelationshipsAreReadableButMutationsAreWriterOnly(bool canWrite)
+    {
+        EntryDetailsViewModel model = Details(canWrite);
+        model.Relationships =
+        [
+            new EntryRelationshipViewModel
+            {
+                RelationshipId = 12,
+                RelatedEntryId = 8,
+                RelatedEntryName = "North Harbor",
+                RelatedEntryTypeName = "Location",
+                RelationshipTypeName = "based in",
+                IsOutgoing = true
+            }
+        ];
+        model.RelationshipOptions =
+        [
+            new EntryRelationshipTypeOptionViewModel
+            {
+                Id = 4,
+                Name = "based in",
+                Targets = [new EntryRelationshipTargetViewModel
+                {
+                    Id = 8,
+                    Name = "North Harbor",
+                    EntryTypeName = "Location"
+                }]
+            }
+        ];
+
+        string html = await renderer.RenderAsync("/Views/Entries/Details.cshtml", model);
+
+        Assert.Contains("North Harbor", html);
+        Assert.Equal(canWrite, html.Contains("Remove connection", StringComparison.Ordinal));
+        Assert.Equal(canWrite, html.Contains("Add a relationship", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task Details_ShowsMutationsOnlyForWritersAndKeepsContentReadable(bool canWrite)
     {
         string html = await renderer.RenderAsync("/Views/Entries/Details.cshtml", Details(canWrite));

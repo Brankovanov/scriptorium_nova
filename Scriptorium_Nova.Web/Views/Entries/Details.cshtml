@@ -30,6 +30,62 @@
     </div>
 </div>
 
+<section id="relationships" class="mb-4">
+    <h2>Relationships (@Model.Relationships.Count)</h2>
+    @if (!Model.Relationships.Any())
+    {
+        <p class="text-muted">No relationships yet.</p>
+    }
+    else
+    {
+        <ul class="list-group mb-3">
+            @foreach (EntryRelationshipViewModel relationship in Model.Relationships)
+            {
+                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span><strong>@relationship.RelationshipTypeName</strong> <a asp-action="Details" asp-route-id="@relationship.RelatedEntryId">@relationship.RelatedEntryName</a> <span class="text-muted">(@relationship.RelatedEntryTypeName)</span></span>
+                    @if (Model.CanEdit)
+                    {
+                        <form asp-action="RemoveRelationship" method="post">
+                            <input type="hidden" name="entryId" value="@Model.Id" />
+                            <input type="hidden" name="relationshipId" value="@relationship.RelationshipId" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove connection</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Model.CanEdit)
+    {
+        @if (!Model.RelationshipOptions.Any())
+        {
+            <p class="text-muted">No valid relationship targets are available for this entry.</p>
+        }
+        else
+        {
+            <h3>Add a relationship</h3>
+            @foreach (EntryRelationshipTypeOptionViewModel option in Model.RelationshipOptions)
+            {
+                <form asp-action="AddRelationship" method="post" class="row row-cols-lg-auto g-2 align-items-center mb-2">
+                    <input type="hidden" name="sourceEntryId" value="@Model.Id" />
+                    <input type="hidden" name="relationshipTypeId" value="@option.Id" />
+                    <div class="col-12"><label class="form-label" for="target-@option.Id">@option.Name</label></div>
+                    <div class="col-12">
+                        <select id="target-@option.Id" name="targetEntryId" class="form-select">
+                            @foreach (EntryRelationshipTargetViewModel target in option.Targets)
+                            {
+                                <option value="@target.Id">@target.Name (@target.EntryTypeName)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary">Add</button></div>
+                </form>
+            }
+        }
+    }
+</section>
+
 <h2 id="notes">Notes (@Model.Notes.Count()/@EntityValidation.Note.MaxNotesPerEntry)</h2>
 
 @if (Model.CanAddNote && Model.Notes.Count() < EntityValidation.Note.MaxNotesPerEntry)
