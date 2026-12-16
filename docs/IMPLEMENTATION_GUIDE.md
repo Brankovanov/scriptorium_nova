@@ -36,7 +36,8 @@ Cut order if short on time: Phase 8 (attributes and graphs), 7 (images), 6 (Sign
 2. **Public visibility is per entry.** Any published entry is public, whatever its status. No Canon-only rule.
 3. **Public front end is a Razor area** in the same app, sharing services with the read-only API.
 4. **Each account has one personal world**, and **entry types are scoped to a world**; entries can reference only a type in their own world.
-5. **Soft delete is open.** Leading option: soft delete for entries and worlds (trash with a recovery window) because it pairs with revision history; alternative is hard delete with confirmation. Decide when Phase 5 starts and record the decision here.
+5. **Relationship type allowed-type sets are scoped to their world.** An empty source or target set means any entry type in that world; non-empty sets explicitly restrict that side.
+6. **Soft delete is open.** Leading option: soft delete for entries and worlds (trash with a recovery window) because it pairs with revision history; alternative is hard delete with confirmation. Decide when Phase 5 starts and record the decision here.
 
 ---
 

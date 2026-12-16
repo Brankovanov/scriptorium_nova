@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
 using ScriptoriumNova.Tests.Infrastructure;
@@ -74,10 +75,36 @@ public sealed class WorldEntryTypeServiceTests : IDisposable
         Assert.All((await service.GetAllAsync(second.Id)).EntryTypes, type => Assert.Equal(0, type.EntriesCount));
         var confirmation = await service.GetForDeleteAsync(first.Id, entry.EntryTypeId);
         Assert.Equal(1, confirmation.EntriesCount);
+        Assert.Equal(0, confirmation.RelationshipTypesCount);
         var result = await service.DeleteAsync(first.Id, entry.EntryTypeId);
         Assert.False(result.Succeeded);
         Assert.Contains("Reassign or delete", result.Error);
         Assert.NotNull(await context.EntryTypes.FindAsync(entry.EntryTypeId));
+    }
+
+    [Fact]
+    public async Task DeleteIsBlockedWhenRelationshipTypesAllowTheEntryType()
+    {
+        await using var context = factory.CreateContext();
+        var world = TestData.AddUserWithWorld(context, "owner");
+        var entryType = world.EntryTypes.Single(type => type.Name == "Faction");
+        RelationshipType relationshipType = new() { WorldId = world.Id, Name = "based in" };
+        relationshipType.SourceEntryTypes.Add(new RelationshipTypeSourceEntryType
+        {
+            WorldId = world.Id,
+            EntryTypeId = entryType.Id
+        });
+        context.RelationshipTypes.Add(relationshipType);
+        await context.SaveChangesAsync();
+        var service = Service(context);
+
+        var confirmation = await service.GetForDeleteAsync(world.Id, entryType.Id);
+        Assert.Equal(0, confirmation.EntriesCount);
+        Assert.Equal(1, confirmation.RelationshipTypesCount);
+        var result = await service.DeleteAsync(world.Id, entryType.Id);
+        Assert.False(result.Succeeded);
+        Assert.Contains("relationship type", result.Error);
+        Assert.NotNull(await context.EntryTypes.FindAsync(entryType.Id));
     }
 
     [Theory]

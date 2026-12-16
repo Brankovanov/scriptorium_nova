@@ -1,0 +1,16 @@
+@model RelationshipTypeFormViewModel
+
+@{
+    ViewData["Title"] = "Edit relationship type";
+}
+
+<h1>Edit relationship type</h1>
+<p>World: @Model.WorldName</p>
+<form asp-action="Edit" asp-route-worldId="@Model.WorldId" asp-route-id="@Model.Id" method="post">
+    <partial name="_RelationshipTypeFormFields" model="Model" />
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

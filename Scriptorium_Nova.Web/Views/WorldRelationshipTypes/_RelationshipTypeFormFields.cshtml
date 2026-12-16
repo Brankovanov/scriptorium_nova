@@ -1,0 +1,34 @@
+@model RelationshipTypeFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="InverseName" class="form-label"></label>
+    <input asp-for="InverseName" class="form-control" />
+    <span asp-validation-for="InverseName" class="text-danger"></span>
+    <div class="form-text">Used when this relationship is shown from the target entry.</div>
+</div>
+<div class="mb-3">
+    <label asp-for="SourceEntryTypeIds" class="form-label">Allowed source entry types</label>
+    <select asp-for="SourceEntryTypeIds" class="form-select" multiple>
+        @foreach (RelationshipEntryTypeOptionViewModel entryType in Model.EntryTypes)
+        {
+            <option value="@entryType.Id">@entryType.Name</option>
+        }
+    </select>
+    <div class="form-text">Leave empty to allow any source entry type in this world.</div>
+</div>
+<div class="mb-3">
+    <label asp-for="TargetEntryTypeIds" class="form-label">Allowed target entry types</label>
+    <select asp-for="TargetEntryTypeIds" class="form-select" multiple>
+        @foreach (RelationshipEntryTypeOptionViewModel entryType in Model.EntryTypes)
+        {
+            <option value="@entryType.Id">@entryType.Name</option>
+        }
+    </select>
+    <div class="form-text">Leave empty to allow any target entry type in this world.</div>
+</div>

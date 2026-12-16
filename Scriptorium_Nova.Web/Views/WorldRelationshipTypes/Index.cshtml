@@ -1,0 +1,50 @@
+@model WorldRelationshipTypeIndexViewModel
+
+@{
+    ViewData["Title"] = $"Relationship types in {Model.WorldName}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="mb-0">Relationship types in @Model.WorldName</h1>
+    <a asp-action="Create" asp-route-worldId="@Model.WorldId" class="btn btn-primary">Create relationship type</a>
+</div>
+<p><a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId" class="btn btn-link ps-0">Back to @Model.WorldName</a></p>
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (Model.RelationshipTypes.Count == 0)
+{
+    <p class="text-muted">This world has no relationship types.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Name</th><th>Inverse name</th><th>Allowed source types</th><th>Allowed target types</th><th>Relationships</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (RelationshipTypeListItemViewModel type in Model.RelationshipTypes)
+                {
+                    <tr>
+                        <td>@type.Name</td>
+                        <td>@(type.InverseName ?? "—")</td>
+                        <td>@(type.SourceEntryTypeNames.Count == 0 ? "Any" : string.Join(", ", type.SourceEntryTypeNames))</td>
+                        <td>@(type.TargetEntryTypeNames.Count == 0 ? "Any" : string.Join(", ", type.TargetEntryTypeNames))</td>
+                        <td>@type.RelationshipsCount</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-worldId="@Model.WorldId" asp-route-id="@type.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a asp-action="Delete" asp-route-worldId="@Model.WorldId" asp-route-id="@type.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -108,7 +108,11 @@ public class WorldEntryTypeService : IWorldEntryTypeService
             Name = type.Name,
             WorldId = world.Id,
             WorldName = world.Name,
-            EntriesCount = await context.Entries.CountAsync(entry => entry.EntryTypeId == id)
+            EntriesCount = await context.Entries.CountAsync(entry => entry.EntryTypeId == id),
+            RelationshipTypesCount = await context.RelationshipTypeSourceEntryTypes.CountAsync(allowed =>
+                allowed.WorldId == worldId && allowed.EntryTypeId == id) +
+                await context.RelationshipTypeTargetEntryTypes.CountAsync(allowed =>
+                    allowed.WorldId == worldId && allowed.EntryTypeId == id)
         };
     }
 
@@ -116,11 +120,17 @@ public class WorldEntryTypeService : IWorldEntryTypeService
     {
         await RequireOwnerAsync(worldId);
         EntryType type = await RequireTypeAsync(worldId, id);
-        int usage = await context.Entries.CountAsync(entry => entry.EntryTypeId == id);
-        if (usage > 0)
+        int entryUsage = await context.Entries.CountAsync(entry => entry.EntryTypeId == id);
+        int relationshipTypeUsage = await context.RelationshipTypeSourceEntryTypes.CountAsync(allowed =>
+            allowed.WorldId == worldId && allowed.EntryTypeId == id) +
+            await context.RelationshipTypeTargetEntryTypes.CountAsync(allowed =>
+                allowed.WorldId == worldId && allowed.EntryTypeId == id);
+        if (entryUsage > 0 || relationshipTypeUsage > 0)
         {
-            return ServiceResult.Failure(
-                $"'{type.Name}' is used by {usage} entr{(usage == 1 ? "y" : "ies")}. Reassign or delete those entries before deleting this type.");
+            string message = entryUsage > 0
+                ? $"'{type.Name}' is used by {entryUsage} entr{(entryUsage == 1 ? "y" : "ies")}. Reassign or delete those entries before deleting this type."
+                : $"'{type.Name}' is allowed by {relationshipTypeUsage} relationship type{(relationshipTypeUsage == 1 ? string.Empty : "s")}. Update those relationship types before deleting this type.";
+            return ServiceResult.Failure(message);
         }
 
         context.EntryTypes.Remove(type);

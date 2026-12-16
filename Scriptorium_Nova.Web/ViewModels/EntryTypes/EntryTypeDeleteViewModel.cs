@@ -7,4 +7,5 @@ public class EntryTypeDeleteViewModel
     public string WorldName { get; set; } = null!;
     public string Name { get; set; } = null!;
     public int EntriesCount { get; set; }
+    public int RelationshipTypesCount { get; set; }
 }

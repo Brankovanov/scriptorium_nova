@@ -27,9 +27,11 @@ public sealed class WorldEntryTypeViewTests : IAsyncLifetime
         string html = await renderer.RenderAsync("/Views/Worlds/Details.cshtml", model,
             controllerName: "Worlds");
         Assert.Equal(owner, html.Contains("Manage entry types", StringComparison.Ordinal));
+        Assert.Equal(owner, html.Contains("Manage relationship types", StringComparison.Ordinal));
         if (owner)
         {
             Assert.Contains("/Worlds/7/EntryTypes", html);
+            Assert.Contains("/Worlds/7/RelationshipTypes", html);
         }
     }
 

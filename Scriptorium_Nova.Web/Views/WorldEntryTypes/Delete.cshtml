@@ -6,10 +6,18 @@
 
 <h1>Delete entry type</h1>
 <p>World: @Model.WorldName</p>
-@if (Model.EntriesCount > 0)
+@if (Model.EntriesCount > 0 || Model.RelationshipTypesCount > 0)
 {
-	<div class="alert alert-warning">@Model.Name is used by @Model.EntriesCount entries. Reassign or delete those entries before deleting this type.</div>
-	<a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">View entries</a>
+	@if (Model.EntriesCount > 0)
+	{
+		<div class="alert alert-warning">@Model.Name is used by @Model.EntriesCount entries. Reassign or delete those entries before deleting this type.</div>
+		<a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">View entries</a>
+	}
+	@if (Model.RelationshipTypesCount > 0)
+	{
+		<div class="alert alert-warning">@Model.Name is allowed by @Model.RelationshipTypesCount relationship type constraints. Update those relationship types before deleting this type.</div>
+		<a asp-controller="WorldRelationshipTypes" asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-outline-secondary">Manage relationship types</a>
+	}
 }
 else
 {
