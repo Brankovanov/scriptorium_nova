@@ -78,7 +78,8 @@ Cut order if short on time: Phase 8 (attributes and graphs), 7 (images), 6 (Sign
 
 ### 1c. Tags
 - `Tag` (WorldId, Name, unique case-insensitive per world) and explicit `EntryTag` join.
-- Comma-separated tag input on the entry form. The service trims, lowercases, de-duplicates and caps at 10 per entry (constant in `EntityValidation`). Custom validation attribute for tag format if useful.
+- Comma-separated tag input on the entry form. The service trims, lowercases, de-duplicates and caps at 10 per entry (constant in `EntityValidation`).
+- Tags display on entry cards and details. Authors can change them through the entry form; readers can view them. Tags are reused within a world and never shared across worlds. Custom validation attribute for tag format if useful.
 
 ### Tests
 Relationship rules (self, cross-world, duplicate, type constraints, explicit delete by service), type deletion blocked, tag normalization, cap, role checks on every new action, tampered posted ids.

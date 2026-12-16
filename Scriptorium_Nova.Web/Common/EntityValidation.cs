@@ -25,6 +25,13 @@ public static class EntityValidation
         public const int InverseNameMaxLength = 40;
     }
 
+    public static class Tag
+    {
+        public const int NameMaxLength = 30;
+        public const int MaxTagsPerEntry = 10;
+        public const int InputMaxLength = 512;
+    }
+
     public static class Note
     {
         public const int TitleMinLength = 3;

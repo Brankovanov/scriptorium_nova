@@ -25,6 +25,7 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         WorldId = 2,
         WorldName = "Test world",
         EntryTypeName = "Faction",
+        Tags = ["ancient", "magic"],
         CanEdit = canWrite,
         CanDelete = canWrite,
         CanAddNote = canWrite,
@@ -53,6 +54,7 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
             WorldId = 2,
             WorldName = "Test world",
             EntryTypeName = "Faction",
+            Tags = ["ancient", "magic"],
             CanEdit = canEdit,
             CanDelete = canDelete
         };
@@ -65,6 +67,8 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Assert.Contains("Test world</a>", html);
         Assert.Contains(">Draft</span>", html);
         Assert.Contains("North Watch", html);
+        Assert.Contains("ancient", html);
+        Assert.Contains("magic", html);
         Assert.DoesNotContain("<form", html);
     }
 
@@ -122,6 +126,8 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Assert.Equal(canWrite, html.Contains("<form", StringComparison.Ordinal));
         Assert.Contains("Visible note text.", html);
         Assert.Contains(">Draft</span>", html);
+        Assert.Contains("ancient", html);
+        Assert.Contains("magic", html);
         Assert.Contains("Test world</a>", html);
         Assert.Contains("More entries in this world</a>", html);
     }

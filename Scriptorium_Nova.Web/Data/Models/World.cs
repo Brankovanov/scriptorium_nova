@@ -11,6 +11,7 @@ public class World : AuditableEntity
         Entries = new HashSet<Entry>();
         EntryTypes = new HashSet<EntryType>();
         RelationshipTypes = new HashSet<RelationshipType>();
+        Tags = new HashSet<Tag>();
     }
 
     [Key]
@@ -40,4 +41,6 @@ public class World : AuditableEntity
     public virtual ICollection<EntryType> EntryTypes { get; set; }
 
     public virtual ICollection<RelationshipType> RelationshipTypes { get; set; }
+
+    public virtual ICollection<Tag> Tags { get; set; }
 }

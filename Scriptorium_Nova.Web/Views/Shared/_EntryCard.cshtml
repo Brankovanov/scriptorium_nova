@@ -7,6 +7,15 @@
         <h5 class="card-title">@Model.Name</h5>
         <p class="small">World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
         <p class="card-text">@Model.Summary</p>
+        @if (Model.Tags.Count > 0)
+        {
+            <p class="d-flex flex-wrap gap-1 mb-0" aria-label="Tags">
+                @foreach (string tag in Model.Tags)
+                {
+                    <span class="badge bg-light text-dark border">@tag</span>
+                }
+            </p>
+        }
     </div>
     <div class="card-footer d-flex flex-wrap gap-2">
         <a asp-controller="Entries" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-sm btn-primary">Details</a>

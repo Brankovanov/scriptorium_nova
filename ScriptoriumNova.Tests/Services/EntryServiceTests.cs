@@ -184,6 +184,106 @@ public sealed class EntryServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateAndEditAsync_NormalizesDeduplicatesAndReusesWorldTags()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        EntryType type = AddType(context);
+        World world = AddWorkspace(context);
+        World otherWorld = TestData.AddWorld(context, UserId, "Other world");
+        EntryService service = CreateService(context);
+
+        int firstId = await service.CreateAsync(new EntryFormViewModel
+        {
+            WorldId = world.Id,
+            Name = "First tagged entry",
+            Summary = "A valid summary.",
+            EntryTypeId = type.Id,
+            TagInput = " Ancient, MAGIC, ancient, "
+        });
+        int secondId = await service.CreateAsync(new EntryFormViewModel
+        {
+            WorldId = world.Id,
+            Name = "Second tagged entry",
+            Summary = "Another valid summary.",
+            EntryTypeId = type.Id,
+            TagInput = "magic, Future"
+        });
+        EntryType otherType = otherWorld.EntryTypes.Single(entryType => entryType.Name == "Faction");
+        await service.CreateAsync(new EntryFormViewModel
+        {
+            WorldId = otherWorld.Id,
+            Name = "Other world's entry",
+            Summary = "Another valid summary.",
+            EntryTypeId = otherType.Id,
+            TagInput = "MAGIC"
+        });
+
+        Assert.Equal(new[] { "ancient", "future", "magic" }, await context.Tags
+            .Where(tag => tag.WorldId == world.Id)
+            .OrderBy(tag => tag.Name)
+            .Select(tag => tag.Name)
+            .ToArrayAsync());
+        int magicTagId = await context.Tags.Where(tag => tag.WorldId == world.Id && tag.Name == "magic")
+            .Select(tag => tag.Id).SingleAsync();
+        Assert.Equal(2, await context.EntryTags.CountAsync(link => link.TagId == magicTagId));
+        Assert.Equal(2, await context.Tags.CountAsync(tag => tag.NameNormalized == "MAGIC"));
+        Assert.Equal("future, magic", (await service.GetForEditAsync(secondId))!.TagInput);
+        Assert.Equal(new[] { "ancient", "magic" }, (await service.GetDetailsAsync(firstId))!.Tags);
+        Assert.Equal(new[] { "ancient", "magic" }, (await service.GetPagedAsync(new EntryQuery())).Items
+            .Single(item => item.Id == firstId).Tags);
+
+        Assert.True(await service.EditAsync(secondId, new EntryFormViewModel
+        {
+            WorldId = world.Id,
+            Name = "Second tagged entry",
+            Summary = "Another valid summary.",
+            EntryTypeId = type.Id,
+            TagInput = "Future, time"
+        }));
+
+        Assert.Equal(new[] { "ancient", "future", "magic", "time" }, await context.Tags
+            .Where(tag => tag.WorldId == world.Id)
+            .OrderBy(tag => tag.Name)
+            .Select(tag => tag.Name)
+            .ToArrayAsync());
+        Assert.Equal(new[] { "ancient", "magic" }, await context.EntryTags
+            .Where(link => link.EntryId == firstId)
+            .Select(link => link.Tag.Name)
+            .OrderBy(name => name)
+            .ToArrayAsync());
+        Assert.Equal(new[] { "future", "time" }, await context.EntryTags
+            .Where(link => link.EntryId == secondId)
+            .Select(link => link.Tag.Name)
+            .OrderBy(name => name)
+            .ToArrayAsync());
+    }
+
+    [Fact]
+    public async Task CreateAsync_RejectsTooManyOrOverlongTags()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        EntryType type = AddType(context);
+        World world = AddWorkspace(context);
+        EntryService service = CreateService(context);
+        EntryFormViewModel form = new()
+        {
+            WorldId = world.Id,
+            Name = "Too many tags",
+            Summary = "A valid summary.",
+            EntryTypeId = type.Id,
+            TagInput = string.Join(", ", Enumerable.Range(1, EntityValidation.Tag.MaxTagsPerEntry + 1)
+                .Select(index => $"tag{index}"))
+        };
+
+        await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.InvalidEntryTagsException>(
+            () => service.CreateAsync(form));
+        form.TagInput = new string('x', EntityValidation.Tag.NameMaxLength + 1);
+        await Assert.ThrowsAsync<Scriptorium_Nova.Web.Common.Exceptions.InvalidEntryTagsException>(
+            () => service.CreateAsync(form));
+        Assert.Empty(await context.Entries.ToListAsync());
+    }
+
+    [Fact]
     public async Task CreateAsync_BlankDetailsStoresNull()
     {
         await using ApplicationDbContext context = factory.CreateContext();
@@ -321,6 +421,10 @@ public sealed class EntryServiceTests : IDisposable
         context.Entries.Add(entry);
         await context.SaveChangesAsync();
         context.Notes.Add(NewNote(entry, "A note", "Note text"));
+        Tag tag = new() { WorldId = world.Id, Name = "delete-tag" };
+        context.Tags.Add(tag);
+        await context.SaveChangesAsync();
+        context.EntryTags.Add(new EntryTag { EntryId = entry.Id, TagId = tag.Id, WorldId = world.Id });
         RelationshipType relationshipType = new() { WorldId = world.Id, Name = "based in" };
         context.RelationshipTypes.Add(relationshipType);
         await context.SaveChangesAsync();
@@ -344,6 +448,7 @@ public sealed class EntryServiceTests : IDisposable
         Assert.False(await context.Notes.AnyAsync(n => n.EntryId == entry.Id));
         Assert.False(await context.Relationships.AnyAsync(relationship =>
             relationship.SourceEntryId == entry.Id || relationship.TargetEntryId == entry.Id));
+        Assert.False(await context.EntryTags.AnyAsync(link => link.EntryId == entry.Id));
     }
 
     [Fact]

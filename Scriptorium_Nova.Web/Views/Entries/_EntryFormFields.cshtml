@@ -46,6 +46,13 @@
 </div>
 
 <div class="mb-3">
+    <label asp-for="TagInput" class="form-label"></label>
+    <input asp-for="TagInput" class="form-control" placeholder="magic, ancient, northern" />
+    <span asp-validation-for="TagInput" class="text-danger"></span>
+    <div class="form-text">Use up to @EntityValidation.Tag.MaxTagsPerEntry tags, separated by commas. Each tag can be up to @EntityValidation.Tag.NameMaxLength characters.</div>
+</div>
+
+<div class="mb-3">
     <label asp-for="Details" class="form-label"></label>
     <textarea asp-for="Details" class="form-control" rows="8"></textarea>
     <span asp-validation-for="Details" class="text-danger"></span>

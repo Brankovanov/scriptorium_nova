@@ -38,4 +38,6 @@ public class EntryDetailsViewModel
     public IReadOnlyList<EntryRelationshipViewModel> Relationships { get; set; } = [];
 
     public IReadOnlyList<EntryRelationshipTypeOptionViewModel> RelationshipOptions { get; set; } = [];
+
+    public IReadOnlyList<string> Tags { get; set; } = [];
 }

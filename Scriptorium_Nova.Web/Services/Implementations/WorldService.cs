@@ -177,7 +177,12 @@ public class WorldService : IWorldService
             .ToListAsync();
         context.Relationships.RemoveRange(relationships);
 
-        // The database cascades to members, entries, types and (through entries) notes.
+        List<EntryTag> entryTags = await context.EntryTags
+            .Where(entryTag => entryTag.WorldId == worldId)
+            .ToListAsync();
+        context.EntryTags.RemoveRange(entryTags);
+
+        // The database cascades to members, entries, types, tags and (through entries) notes.
         context.Worlds.Remove(world);
         await context.SaveChangesAsync();
     }

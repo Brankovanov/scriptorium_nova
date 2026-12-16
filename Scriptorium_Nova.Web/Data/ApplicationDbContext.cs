@@ -18,6 +18,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Relationship> Relationships { get; set; } = null!;
     public DbSet<RelationshipTypeSourceEntryType> RelationshipTypeSourceEntryTypes { get; set; } = null!;
     public DbSet<RelationshipTypeTargetEntryType> RelationshipTypeTargetEntryTypes { get; set; } = null!;
+    public DbSet<Tag> Tags { get; set; } = null!;
+    public DbSet<EntryTag> EntryTags { get; set; } = null!;
     public DbSet<Note> Notes { get; set; } = null!;
     public DbSet<World> Worlds { get; set; } = null!;
     public DbSet<WorldMember> WorldMembers { get; set; } = null!;

@@ -185,6 +185,11 @@ public sealed class WorldServiceTests : IDisposable
                 WorldId = worldId
             });
             setup.SaveChanges();
+            Tag tag = new() { WorldId = worldId, Name = "world-tag" };
+            setup.Tags.Add(tag);
+            setup.SaveChanges();
+            setup.EntryTags.Add(new EntryTag { EntryId = first.Id, TagId = tag.Id, WorldId = worldId });
+            setup.SaveChanges();
         }
 
         await using (ApplicationDbContext context = factory.CreateContext())
@@ -199,6 +204,8 @@ public sealed class WorldServiceTests : IDisposable
         Assert.False(await verify.Entries.AnyAsync());
         Assert.False(await verify.Relationships.AnyAsync());
         Assert.False(await verify.RelationshipTypes.AnyAsync());
+        Assert.False(await verify.Tags.AnyAsync());
+        Assert.False(await verify.EntryTags.AnyAsync());
     }
 
     [Fact]

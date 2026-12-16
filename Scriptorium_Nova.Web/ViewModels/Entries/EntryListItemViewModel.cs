@@ -18,6 +18,8 @@ public class EntryListItemViewModel
 
     public string WorldName { get; set; } = null!;
 
+    public IReadOnlyList<string> Tags { get; set; } = [];
+
     public bool CanEdit { get; set; }
 
     public bool CanDelete { get; set; }

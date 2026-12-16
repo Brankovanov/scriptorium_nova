@@ -72,6 +72,7 @@ public class EntryService : IEntryService
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();
+        await PopulateTagsAsync(items);
 
         return new PagedResult<EntryListItemViewModel>
         {
@@ -84,7 +85,7 @@ public class EntryService : IEntryService
 
     public async Task<EntryDetailsViewModel?> GetDetailsAsync(int id)
     {
-        return await GetAccessibleEntries()
+        EntryDetailsViewModel? model = await GetAccessibleEntries()
             .AsNoTracking()
             .Where(e => e.Id == id)
             .Select(e => new EntryDetailsViewModel
@@ -120,11 +121,18 @@ public class EntryService : IEntryService
                     .ToList()
             })
             .FirstOrDefaultAsync();
+
+        if (model != null)
+        {
+            model.Tags = await GetTagNamesAsync(id);
+        }
+
+        return model;
     }
 
     public async Task<EntryFormViewModel?> GetForEditAsync(int id)
     {
-        return await GetWritableEntries()
+        EntryFormViewModel? model = await GetWritableEntries()
             .AsNoTracking()
             .Where(e => e.Id == id)
             .Select(e => new EntryFormViewModel
@@ -137,6 +145,19 @@ public class EntryService : IEntryService
                 WorldId = e.WorldId
             })
             .FirstOrDefaultAsync();
+
+        if (model != null)
+        {
+            List<string> tags = await context.EntryTags
+                .AsNoTracking()
+                .Where(entryTag => entryTag.EntryId == id)
+                .Select(entryTag => entryTag.Tag.Name)
+                .OrderBy(name => name)
+                .ToListAsync();
+            model.TagInput = string.Join(", ", tags);
+        }
+
+        return model;
     }
 
     public async Task<EntryDeleteViewModel?> GetForDeleteAsync(int id)
@@ -161,6 +182,7 @@ public class EntryService : IEntryService
     {
         await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         ValidateStatus(model.Status);
+        List<string> tags = ParseTags(model.TagInput);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
         string name = model.Name.Trim();
         Entry entry = new Entry
@@ -175,8 +197,12 @@ public class EntryService : IEntryService
             CreatedById = currentUser.GetRequiredUserId()
         };
 
+        await using var transaction = await context.Database.BeginTransactionAsync();
         await context.Entries.AddAsync(entry);
         await context.SaveChangesAsync();
+        await SyncTagsAsync(entry.Id, model.WorldId, tags);
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return entry.Id;
     }
@@ -192,7 +218,15 @@ public class EntryService : IEntryService
 
         await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         ValidateStatus(model.Status);
+        List<string> tags = ParseTags(model.TagInput);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
+
+        if (entry.WorldId != model.WorldId &&
+            await context.EntryTags.AnyAsync(entryTag => entryTag.EntryId == id))
+        {
+            throw new InvalidEntryEditException(
+                "Remove this entry's tags before moving it to another world.");
+        }
 
         if ((entry.WorldId != model.WorldId || entry.EntryTypeId != model.EntryTypeId) &&
             await context.Relationships.AnyAsync(relationship =>
@@ -210,6 +244,7 @@ public class EntryService : IEntryService
         entry.EntryTypeId = model.EntryTypeId;
         entry.WorldId = model.WorldId;
 
+        await SyncTagsAsync(entry.Id, model.WorldId, tags);
         await context.SaveChangesAsync();
 
         return true;
@@ -228,6 +263,10 @@ public class EntryService : IEntryService
             .Where(relationship => relationship.SourceEntryId == id || relationship.TargetEntryId == id)
             .ToListAsync();
         context.Relationships.RemoveRange(relationships);
+        List<EntryTag> entryTags = await context.EntryTags
+            .Where(entryTag => entryTag.EntryId == id)
+            .ToListAsync();
+        context.EntryTags.RemoveRange(entryTags);
         context.Entries.Remove(entry);
         await context.SaveChangesAsync();
 
@@ -236,7 +275,7 @@ public class EntryService : IEntryService
 
     public async Task<IEnumerable<EntryListItemViewModel>> GetRecentAsync(int count)
     {
-        return await GetAccessibleEntries()
+        List<EntryListItemViewModel> items = await GetAccessibleEntries()
             .AsNoTracking()
             .OrderByDescending(e => e.CreatedOn)
             .ThenByDescending(e => e.Id)
@@ -257,6 +296,8 @@ public class EntryService : IEntryService
                 CreatedOn = e.CreatedOn
             })
             .ToListAsync();
+        await PopulateTagsAsync(items);
+        return items;
     }
 
     public async Task<bool> NameExistsInTypeAsync(string name, int entryTypeId, int worldId, int? excludeEntryId = null)
@@ -268,6 +309,127 @@ public class EntryService : IEntryService
             e.EntryTypeId == entryTypeId &&
             e.NameNormalized == normalized &&
             (excludeEntryId == null || e.Id != excludeEntryId));
+    }
+
+    private async Task PopulateTagsAsync(IReadOnlyCollection<EntryListItemViewModel> entries)
+    {
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        int[] entryIds = entries.Select(entry => entry.Id).ToArray();
+        var rows = await context.EntryTags
+            .AsNoTracking()
+            .Where(entryTag => entryIds.Contains(entryTag.EntryId))
+            .Select(entryTag => new { entryTag.EntryId, entryTag.Tag.Name })
+            .ToListAsync();
+        Dictionary<int, string[]> tagsByEntry = rows
+            .GroupBy(item => item.EntryId)
+            .ToDictionary(group => group.Key, group => group.Select(item => item.Name).Order().ToArray());
+
+        foreach (EntryListItemViewModel entry in entries)
+        {
+            entry.Tags = tagsByEntry.GetValueOrDefault(entry.Id) ?? [];
+        }
+    }
+
+    private async Task<IReadOnlyList<string>> GetTagNamesAsync(int entryId) => await context.EntryTags
+        .AsNoTracking()
+        .Where(entryTag => entryTag.EntryId == entryId)
+        .Select(entryTag => entryTag.Tag.Name)
+        .OrderBy(name => name)
+        .ToListAsync();
+
+    private static List<string> ParseTags(string? tagInput)
+    {
+        if ((tagInput?.Length ?? 0) > EntityValidation.Tag.InputMaxLength)
+        {
+            throw new InvalidEntryTagsException(
+                $"Tag input cannot exceed {EntityValidation.Tag.InputMaxLength} characters.");
+        }
+
+        List<string> tags = [];
+        HashSet<string> normalizedTags = new(StringComparer.Ordinal);
+        foreach (string part in (tagInput ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string tag = part.Trim().Normalize().ToLowerInvariant();
+            if (tag.Length == 0)
+            {
+                continue;
+            }
+            if (tag.Length > EntityValidation.Tag.NameMaxLength)
+            {
+                throw new InvalidEntryTagsException(
+                    $"Each tag must be {EntityValidation.Tag.NameMaxLength} characters or fewer.");
+            }
+
+            if (normalizedTags.Add(UniqueNameNormalizer.Normalize(tag)))
+            {
+                tags.Add(tag);
+                if (tags.Count > EntityValidation.Tag.MaxTagsPerEntry)
+                {
+                    throw new InvalidEntryTagsException(
+                        $"An entry can have at most {EntityValidation.Tag.MaxTagsPerEntry} tags.");
+                }
+            }
+        }
+
+        return tags;
+    }
+
+    private async Task SyncTagsAsync(int entryId, int worldId, IReadOnlyList<string> tagNames)
+    {
+        HashSet<string> normalizedNames = tagNames
+            .Select(UniqueNameNormalizer.Normalize)
+            .ToHashSet(StringComparer.Ordinal);
+        List<EntryTag> existingLinks = await context.EntryTags
+            .Include(entryTag => entryTag.Tag)
+            .Where(entryTag => entryTag.EntryId == entryId)
+            .ToListAsync();
+        foreach (EntryTag link in existingLinks)
+        {
+            if (!normalizedNames.Contains(link.Tag.NameNormalized))
+            {
+                context.EntryTags.Remove(link);
+            }
+        }
+
+        if (tagNames.Count == 0)
+        {
+            return;
+        }
+
+        Dictionary<string, Tag> tagsByName = existingLinks
+            .Where(link => normalizedNames.Contains(link.Tag.NameNormalized))
+            .ToDictionary(link => link.Tag.NameNormalized, link => link.Tag, StringComparer.Ordinal);
+        string[] missingNames = normalizedNames.Where(name => !tagsByName.ContainsKey(name)).ToArray();
+        List<Tag> existingTags = await context.Tags
+            .Where(tag => tag.WorldId == worldId && missingNames.Contains(tag.NameNormalized))
+            .ToListAsync();
+        foreach (Tag tag in existingTags)
+        {
+            tagsByName.Add(tag.NameNormalized, tag);
+        }
+
+        HashSet<string> existingLinkNames = existingLinks
+            .Select(link => link.Tag.NameNormalized)
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (string name in tagNames)
+        {
+            string normalizedName = UniqueNameNormalizer.Normalize(name);
+            if (!tagsByName.TryGetValue(normalizedName, out Tag? tag))
+            {
+                tag = new Tag { WorldId = worldId, Name = name };
+                context.Tags.Add(tag);
+                tagsByName.Add(normalizedName, tag);
+            }
+
+            if (existingLinkNames.Add(normalizedName))
+            {
+                context.EntryTags.Add(new EntryTag { EntryId = entryId, WorldId = worldId, Tag = tag });
+            }
+        }
     }
 
     private static void ValidateStatus(EntryStatus status)

@@ -41,6 +41,11 @@ public class EntryFormViewModel
     [Range(1, int.MaxValue, ErrorMessage = "Please select a world.")]
     public int WorldId { get; set; }
 
+    [StringLength(EntityValidation.Tag.InputMaxLength)]
+    [TagList]
+    [Display(Name = "Tags (comma separated)")]
+    public string TagInput { get; set; } = string.Empty;
+
     public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 
     public IEnumerable<EntryTypeSelectViewModel> EntryTypes { get; set; } = new List<EntryTypeSelectViewModel>();
