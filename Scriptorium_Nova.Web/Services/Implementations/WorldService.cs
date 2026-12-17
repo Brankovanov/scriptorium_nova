@@ -89,6 +89,42 @@ public class WorldService : IWorldService
             .FirstOrDefaultAsync()
             ?? throw new NotFoundException(NotFoundMessage(worldId));
 
+        model.EntryTypeCounts = await context.EntryTypes
+            .AsNoTracking()
+            .Where(type => type.WorldId == worldId)
+            .OrderBy(type => type.Name)
+            .Select(type => new WorldEntryTypeCountViewModel
+            {
+                Name = type.Name,
+                EntryCount = type.Entries.Count(entry => entry.WorldId == worldId)
+            })
+            .ToListAsync();
+
+        model.RecentEdits = await context.Entries
+            .AsNoTracking()
+            .Where(entry => entry.WorldId == worldId)
+            .OrderByDescending(entry => entry.ModifiedOn ?? entry.CreatedOn)
+            .ThenByDescending(entry => entry.Id)
+            .Take(5)
+            .Select(entry => new WorldRecentEntryViewModel
+            {
+                Id = entry.Id,
+                Name = entry.Name,
+                LastModifiedOn = entry.ModifiedOn ?? entry.CreatedOn
+            })
+            .ToListAsync();
+
+        model.TagCloud = await context.Tags
+            .AsNoTracking()
+            .Where(tag => tag.WorldId == worldId && tag.EntryTags.Any())
+            .OrderBy(tag => tag.Name)
+            .Select(tag => new WorldTagCloudItemViewModel
+            {
+                Name = tag.Name,
+                EntryCount = tag.EntryTags.Count
+            })
+            .ToListAsync();
+
         model.Entries = await context.Entries
             .AsNoTracking()
             .Where(e => e.WorldId == worldId)

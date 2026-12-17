@@ -121,6 +121,66 @@ public sealed class WorldServiceTests : IDisposable
         });
         Assert.Equal(WorldRole.Reader, result.Role);
         Assert.False(result.CanManage);
+        Assert.Equal(5, result.EntryTypeCounts.Count);
+        Assert.Equal(5, result.RecentEdits.Count);
+        Assert.All(result.RecentEdits, entry => Assert.StartsWith("Entry ", entry.Name));
+        Assert.Empty(result.TagCloud);
+    }
+
+    [Fact]
+    public async Task GetDetailsAsync_DashboardSummariesAreScopedToTheSelectedWorld()
+    {
+        await using ApplicationDbContext context = factory.CreateContext();
+        World world = TestData.AddUserWithWorld(context, "owner", "Visible world");
+        World otherWorld = TestData.AddWorld(context, "owner", "Other world");
+        int factionTypeId = context.EntryTypes.Single(type => type.WorldId == world.Id && type.Name == "Faction").Id;
+        int locationTypeId = context.EntryTypes.Single(type => type.WorldId == world.Id && type.Name == "Location").Id;
+        DateTime now = DateTime.UtcNow;
+        Entry first = new()
+        {
+            Name = "First", Summary = "A test summary.", EntryTypeId = factionTypeId,
+            WorldId = world.Id, CreatedById = "owner", CreatedOn = now.AddDays(-3), ModifiedOn = now.AddDays(-2)
+        };
+        Entry second = new()
+        {
+            Name = "Second", Summary = "A test summary.", EntryTypeId = factionTypeId,
+            WorldId = world.Id, CreatedById = "owner", CreatedOn = now.AddDays(-4), ModifiedOn = now.AddDays(-1)
+        };
+        Entry third = new()
+        {
+            Name = "Third", Summary = "A test summary.", EntryTypeId = locationTypeId,
+            WorldId = world.Id, CreatedById = "owner", CreatedOn = now.AddDays(-5)
+        };
+        Entry otherEntry = new()
+        {
+            Name = "Other world entry", Summary = "A test summary.",
+            EntryTypeId = context.EntryTypes.Single(type => type.WorldId == otherWorld.Id && type.Name == "Faction").Id,
+            WorldId = otherWorld.Id, CreatedById = "owner", CreatedOn = now
+        };
+        context.Entries.AddRange(first, second, third, otherEntry);
+        context.SaveChanges();
+
+        Tag sharedTag = new() { WorldId = world.Id, Name = "Ancient" };
+        Tag otherTag = new() { WorldId = otherWorld.Id, Name = "Private" };
+        context.Tags.AddRange(sharedTag, otherTag);
+        context.SaveChanges();
+        context.EntryTags.AddRange(
+            new EntryTag { EntryId = first.Id, TagId = sharedTag.Id, WorldId = world.Id },
+            new EntryTag { EntryId = second.Id, TagId = sharedTag.Id, WorldId = world.Id },
+            new EntryTag { EntryId = otherEntry.Id, TagId = otherTag.Id, WorldId = otherWorld.Id });
+        context.SaveChanges();
+
+        WorldDetailsViewModel result = await CreateService(context, "owner").GetDetailsAsync(world.Id);
+
+        Assert.Equal(2, result.EntryTypeCounts.Single(type => type.Name == "Faction").EntryCount);
+        Assert.Equal(1, result.EntryTypeCounts.Single(type => type.Name == "Location").EntryCount);
+        Assert.All(result.EntryTypeCounts.Where(type => type.Name is not "Faction" and not "Location"),
+            type => Assert.Equal(0, type.EntryCount));
+        Assert.Equal(new[] { "Second", "First", "Third" }, result.RecentEdits.Select(entry => entry.Name));
+        Assert.Equal(now.AddDays(-1), result.RecentEdits.First().LastModifiedOn);
+        WorldTagCloudItemViewModel tag = Assert.Single(result.TagCloud);
+        Assert.Equal("Ancient", tag.Name);
+        Assert.Equal(2, tag.EntryCount);
     }
 
     [Fact]

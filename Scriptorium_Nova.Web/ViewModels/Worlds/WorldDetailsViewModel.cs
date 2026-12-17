@@ -23,5 +23,11 @@ public class WorldDetailsViewModel
 
     public int MemberCount { get; set; }
 
+    public IReadOnlyList<WorldEntryTypeCountViewModel> EntryTypeCounts { get; set; } = [];
+
+    public IReadOnlyList<WorldRecentEntryViewModel> RecentEdits { get; set; } = [];
+
+    public IReadOnlyList<WorldTagCloudItemViewModel> TagCloud { get; set; } = [];
+
     public IEnumerable<EntryListItemViewModel> Entries { get; set; } = new List<EntryListItemViewModel>();
 }

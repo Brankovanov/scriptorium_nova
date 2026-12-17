@@ -33,6 +33,73 @@
     <a asp-controller="WorldTags" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary btn-sm">Browse tags</a>
 </div>
 
+<section class="row g-3 mb-4" aria-label="World dashboard">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Entries by type</h2>
+                @if (Model.EntryTypeCounts.Count == 0)
+                {
+                    <p class="text-muted mb-0">No entry types.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var type in Model.EntryTypeCounts)
+                        {
+                            <li class="d-flex justify-content-between"><span>@type.Name</span><span>@type.EntryCount</span></li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Recent edits</h2>
+                @if (Model.RecentEdits.Count == 0)
+                {
+                    <p class="text-muted mb-0">No entries yet.</p>
+                }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var entry in Model.RecentEdits)
+                        {
+                            <li class="d-flex justify-content-between gap-2">
+                                <a asp-controller="Entries" asp-action="Details" asp-route-id="@entry.Id">@entry.Name</a>
+                                <time datetime="@entry.LastModifiedOn.ToString("O")">@entry.LastModifiedOn.ToString("d MMM")</time>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h5">Tag cloud</h2>
+                @if (Model.TagCloud.Count == 0)
+                {
+                    <p class="text-muted mb-0">No tags in use.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var tag in Model.TagCloud)
+                        {
+                            <a asp-controller="Entries" asp-action="Index" asp-route-worldId="@Model.Id" asp-route-tag="@tag.Name"
+                               class="badge bg-secondary text-decoration-none">@tag.Name <span>(@tag.EntryCount)</span></a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">Entries in @Model.Name</h2>
     @if (Model.Role >= WorldRole.Author)
