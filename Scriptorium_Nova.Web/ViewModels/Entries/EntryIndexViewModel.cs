@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.ViewModels.EntryTypes;
 using Scriptorium_Nova.Web.ViewModels.Worlds;
 
@@ -12,6 +13,10 @@ public class EntryIndexViewModel
     public IEnumerable<EntryTypeSelectViewModel> EntryTypes { get; set; } = new List<EntryTypeSelectViewModel>();
 
     public string? SearchTerm { get; set; }
+
+    public string? Tag { get; set; }
+
+    public EntryStatus? Status { get; set; }
 
     public int? EntryTypeId { get; set; }
 
@@ -34,6 +39,16 @@ public class EntryIndexViewModel
         if (!string.IsNullOrWhiteSpace(SearchTerm))
         {
             values["searchTerm"] = SearchTerm.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(Tag))
+        {
+            values["tag"] = Tag.Trim();
+        }
+
+        if (Status.HasValue)
+        {
+            values["status"] = Status.Value.ToString();
         }
 
         if (EntryTypeId.HasValue)

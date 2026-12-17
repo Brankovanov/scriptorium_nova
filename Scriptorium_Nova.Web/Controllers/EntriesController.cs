@@ -37,6 +37,8 @@ public class EntriesController : Controller
             Entries = await entryService.GetPagedAsync(query),
             EntryTypes = await entryTypeService.GetAllAsync(),
             SearchTerm = query.SearchTerm,
+            Tag = query.Tag,
+            Status = query.Status,
             EntryTypeId = query.EntryTypeId,
             WorldId = query.WorldId,
             Worlds = await worldNavigation.GetWorldsAsync(),

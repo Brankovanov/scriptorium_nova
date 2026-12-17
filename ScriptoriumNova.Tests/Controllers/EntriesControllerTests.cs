@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Controllers;
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
@@ -59,6 +60,8 @@ public class EntriesControllerTests
         EntryQuery query = new()
         {
             SearchTerm = "north",
+            Tag = "ancient",
+            Status = EntryStatus.Canon,
             EntryTypeId = 3,
             WorldId = 2,
             Sort = EntrySortOrder.Newest,
@@ -70,6 +73,8 @@ public class EntriesControllerTests
         EntryIndexViewModel model = Assert.IsType<EntryIndexViewModel>(result.Model);
         Assert.Same(paged, model.Entries);
         Assert.Equal("north", model.SearchTerm);
+        Assert.Equal("ancient", model.Tag);
+        Assert.Equal(EntryStatus.Canon, model.Status);
         Assert.Equal(3, model.EntryTypeId);
         Assert.Equal(2, model.WorldId);
         Assert.Equal(2, Assert.Single(model.Worlds).Id);

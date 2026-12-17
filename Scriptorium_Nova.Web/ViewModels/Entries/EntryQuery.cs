@@ -1,10 +1,15 @@
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Data.Models;
 
 namespace Scriptorium_Nova.Web.ViewModels.Entries;
 
 public class EntryQuery
 {
 	public string? SearchTerm { get; set; }
+
+	public string? Tag { get; set; }
+
+	public EntryStatus? Status { get; set; }
 
 	public int? EntryTypeId { get; set; }
 

@@ -17,29 +17,40 @@
 </div>
 
 <form method="get" asp-action="Index" class="row g-2 mb-4">
-    <div class="col-md-3">
-        <input type="text" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Search by name..." />
+    <div class="col-md-4 col-lg-2">
+        <input type="text" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Search name or summary..." aria-label="Search name or summary" />
     </div>
-    <div class="col-md-3">
-        <select name="entryTypeId" class="form-select"
+    <div class="col-md-4 col-lg-2">
+        <input type="text" name="tag" value="@Model.Tag" class="form-control" placeholder="Filter by tag..." aria-label="Filter by tag" />
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <select name="status" class="form-select" aria-label="Entry status">
+            <option value="">All statuses</option>
+            <option value="Draft" selected="@(Model.Status == EntryStatus.Draft)">Draft</option>
+            <option value="Canon" selected="@(Model.Status == EntryStatus.Canon)">Canon</option>
+            <option value="Retconned" selected="@(Model.Status == EntryStatus.Retconned)">Retconned</option>
+        </select>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <select name="entryTypeId" class="form-select" aria-label="Entry type"
                 asp-items="@(new SelectList(Model.EntryTypes.Where(type => !Model.WorldId.HasValue || type.WorldId == Model.WorldId), "Id", "DisplayName", Model.EntryTypeId))">
             <option value="">All types</option>
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4 col-lg-2">
         <select name="worldId" class="form-select" aria-label="World"
                 asp-items="@(new SelectList(Model.Worlds, "Id", "Name", Model.WorldId))">
             <option value="">All worlds</option>
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4 col-lg-2">
         <select name="sort" class="form-select" aria-label="Sort order">
             <option value="Name" selected="@(Model.Sort == EntrySortOrder.Name)">Name</option>
             <option value="Newest" selected="@(Model.Sort == EntrySortOrder.Newest)">Newest first</option>
         </select>
     </div>
-    <div class="col-md-3 d-grid d-md-flex gap-2">
-        <button type="submit" class="btn btn-primary">Search</button>
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Apply filters</button>
         <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
     </div>
 </form>

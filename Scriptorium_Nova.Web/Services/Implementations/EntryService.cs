@@ -34,8 +34,22 @@ public class EntryService : IEntryService
 
         if (!string.IsNullOrWhiteSpace(query.SearchTerm))
         {
-            string term = query.SearchTerm.Trim().ToLower();
-            entries = entries.Where(e => e.Name.ToLower().Contains(term));
+            string pattern = BuildSearchPattern(query.SearchTerm.Trim().ToLowerInvariant());
+            entries = entries.Where(e =>
+                EF.Functions.Like(e.Name.ToLower(), pattern, "\\") ||
+                EF.Functions.Like(e.Summary.ToLower(), pattern, "\\"));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Tag))
+        {
+            string normalizedTag = UniqueNameNormalizer.Normalize(query.Tag.Trim());
+            entries = entries.Where(e => e.EntryTags.Any(entryTag =>
+                entryTag.Tag.NameNormalized == normalizedTag));
+        }
+
+        if (query.Status.HasValue)
+        {
+            entries = entries.Where(e => e.Status == query.Status.Value);
         }
 
         if (query.EntryTypeId.HasValue)
@@ -309,6 +323,15 @@ public class EntryService : IEntryService
             e.EntryTypeId == entryTypeId &&
             e.NameNormalized == normalized &&
             (excludeEntryId == null || e.Id != excludeEntryId));
+    }
+
+    private static string BuildSearchPattern(string term)
+    {
+        string escapedTerm = term
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        return $"%{escapedTerm}%";
     }
 
     private async Task PopulateTagsAsync(IReadOnlyCollection<EntryListItemViewModel> entries)

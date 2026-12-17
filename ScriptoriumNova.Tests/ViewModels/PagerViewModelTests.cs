@@ -1,3 +1,4 @@
+using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.Shared;
 
@@ -58,6 +59,8 @@ public class EntryIndexViewModelTests
         EntryIndexViewModel model = new()
         {
             SearchTerm = "  north  ",
+            Tag = "  ancient ",
+            Status = EntryStatus.Canon,
             EntryTypeId = 3,
             WorldId = 7,
             Sort = EntrySortOrder.Newest
@@ -66,6 +69,8 @@ public class EntryIndexViewModelTests
         IReadOnlyDictionary<string, string> values = model.PagerRouteValues();
 
         Assert.Equal("north", values["searchTerm"]);
+        Assert.Equal("ancient", values["tag"]);
+        Assert.Equal("Canon", values["status"]);
         Assert.Equal("3", values["entryTypeId"]);
         Assert.Equal("7", values["worldId"]);
         Assert.Equal("Newest", values["sort"]);

@@ -146,17 +146,62 @@ public sealed class EntryServicePagingTests : IDisposable
 	}
 
 	[Fact]
-	public async Task GetPagedAsync_SearchWildcards_AreMatchedLiterally()
+	public async Task GetPagedAsync_SearchWildcards_AreMatchedLiterallyInNameAndSummary()
 	{
 		await using ApplicationDbContext context = factory.CreateContext();
 		World world = TestData.AddUserWithWorld(context, UserId);
-		context.Entries.AddRange(NewEntry(world, "Fifty% Rule"), NewEntry(world, "Fifty Rule"));
+		Entry nameMatch = NewEntry(world, "Fifty% Rule");
+		Entry summaryMatch = NewEntry(world, "Summary match");
+		summaryMatch.Summary = "A literal percent % appears here.";
+		context.Entries.AddRange(nameMatch, summaryMatch, NewEntry(world, "Fifty Rule"));
 		context.SaveChanges();
 
 		PagedResult<EntryListItemViewModel> result =
 			await CreateService(context).GetPagedAsync(new EntryQuery { SearchTerm = "%" });
 
-		Assert.Equal(new[] { "Fifty% Rule" }, result.Items.Select(e => e.Name));
+		Assert.Equal(new[] { "Fifty% Rule", "Summary match" }, result.Items.Select(e => e.Name));
+	}
+
+	[Fact]
+	public async Task GetPagedAsync_SearchTerm_MatchesSummaryCaseInsensitively()
+	{
+		await using ApplicationDbContext context = factory.CreateContext();
+		World world = TestData.AddUserWithWorld(context, UserId);
+		Entry matching = NewEntry(world, "Unrelated name");
+		matching.Summary = "A moonstone found beneath the old tower.";
+		context.Entries.AddRange(matching, NewEntry(world, "No summary match"));
+		context.SaveChanges();
+
+		PagedResult<EntryListItemViewModel> result =
+			await CreateService(context).GetPagedAsync(new EntryQuery { SearchTerm = " MOONSTONE " });
+
+		Assert.Equal(new[] { "Unrelated name" }, result.Items.Select(e => e.Name));
+	}
+
+	[Fact]
+	public async Task GetPagedAsync_FiltersByTagAndStatusTogether()
+	{
+		await using ApplicationDbContext context = factory.CreateContext();
+		World world = TestData.AddUserWithWorld(context, UserId);
+		Tag ancientTag = new() { WorldId = world.Id, Name = "Ancient" };
+		Entry canonWithTag = NewEntry(world, "Matching canon");
+		canonWithTag.Status = EntryStatus.Canon;
+		canonWithTag.EntryTags.Add(new EntryTag { Tag = ancientTag, WorldId = world.Id });
+		Entry draftWithTag = NewEntry(world, "Matching draft");
+		draftWithTag.EntryTags.Add(new EntryTag { Tag = ancientTag, WorldId = world.Id });
+		Entry canonWithoutTag = NewEntry(world, "Other canon");
+		canonWithoutTag.Status = EntryStatus.Canon;
+		context.Entries.AddRange(canonWithTag, draftWithTag, canonWithoutTag);
+		context.SaveChanges();
+
+		PagedResult<EntryListItemViewModel> result = await CreateService(context).GetPagedAsync(new EntryQuery
+		{
+			Tag = "  ancient ",
+			Status = EntryStatus.Canon
+		});
+
+		Assert.Equal("Matching canon", Assert.Single(result.Items).Name);
+		Assert.Equal(1, result.TotalCount);
 	}
 
 	[Fact]
