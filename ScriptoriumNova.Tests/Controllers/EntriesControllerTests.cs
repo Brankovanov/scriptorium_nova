@@ -16,6 +16,7 @@ public class EntriesControllerTests
     private readonly IEntryService entryService = Substitute.For<IEntryService>();
     private readonly IEntryTypeService entryTypeService = Substitute.For<IEntryTypeService>();
     private readonly IWorldService worldService = Substitute.For<IWorldService>();
+    private readonly IActiveWorldService activeWorld = Substitute.For<IActiveWorldService>();
     private readonly IRelationshipService relationshipService = Substitute.For<IRelationshipService>();
     private readonly EntriesController controller;
 
@@ -29,7 +30,7 @@ public class EntriesControllerTests
         relationshipService.GetForEntryAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipViewModel>());
         relationshipService.GetAddOptionsAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipTypeOptionViewModel>());
         controller = new EntriesController(entryService, entryTypeService, worldService,
-            new WorldNavigationService(worldService), relationshipService);
+            new WorldNavigationService(worldService), activeWorld, relationshipService);
     }
 
     private static EntryFormViewModel ValidForm() => new()
@@ -80,7 +81,38 @@ public class EntriesControllerTests
         Assert.Equal(2, Assert.Single(model.Worlds).Id);
         Assert.True(model.CanCreateEntry);
         Assert.Equal(EntrySortOrder.Newest, model.Sort);
+        await activeWorld.DidNotReceive().GetActiveWorldIdAsync();
         await entryService.Received(1).GetPagedAsync(query);
+    }
+
+    [Fact]
+    public async Task Index_WithoutWorldFilter_UsesRememberedWorld()
+    {
+        PagedResult<EntryListItemViewModel> paged = new();
+        entryService.GetPagedAsync(Arg.Any<EntryQuery>()).Returns(paged);
+        activeWorld.GetActiveWorldIdAsync().Returns(2);
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Index(new EntryQuery()));
+
+        EntryIndexViewModel model = Assert.IsType<EntryIndexViewModel>(result.Model);
+        Assert.Equal(2, model.WorldId);
+        Assert.False(model.AllWorlds);
+        await entryService.Received(1).GetPagedAsync(Arg.Is<EntryQuery>(query => query.WorldId == 2));
+    }
+
+    [Fact]
+    public async Task Index_ExplicitAllWorlds_DoesNotUseRememberedWorld()
+    {
+        PagedResult<EntryListItemViewModel> paged = new();
+        entryService.GetPagedAsync(Arg.Any<EntryQuery>()).Returns(paged);
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Index(new EntryQuery { AllWorlds = true }));
+
+        EntryIndexViewModel model = Assert.IsType<EntryIndexViewModel>(result.Model);
+        Assert.Null(model.WorldId);
+        Assert.True(model.AllWorlds);
+        await activeWorld.DidNotReceive().GetActiveWorldIdAsync();
+        await entryService.Received(1).GetPagedAsync(Arg.Is<EntryQuery>(query => query.WorldId == null));
     }
 
     [Fact]

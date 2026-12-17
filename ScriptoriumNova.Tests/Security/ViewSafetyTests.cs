@@ -65,7 +65,8 @@ public class ViewSafetyTests
 	[InlineData("Views/Entries/Create.cshtml", "EntryFormViewModel")]
 	[InlineData("Views/Entries/Edit.cshtml", "EntryFormViewModel")]
 	[InlineData("Views/Entries/Details.cshtml", "EntryDetailsViewModel")]
-	[InlineData("Views/EntryTypes/Index.cshtml", "IEnumerable<EntryTypeListItemViewModel>")]
+	  [InlineData("Views/Shared/Components/ActiveWorldNavigation/Default.cshtml", "ActiveWorldSelectionViewModel")]
+	  [InlineData("Views/EntryTypes/Index.cshtml", "IEnumerable<EntryTypeListItemViewModel>")]
 	[InlineData("Views/WorldTags/Index.cshtml", "WorldTagIndexViewModel")]
 	[InlineData("Views/Worlds/Index.cshtml", "IEnumerable<WorldListItemViewModel>")]
 	public void View_DeclaresTheModelItsControllerPasses(string relativePath, string expectedModel)

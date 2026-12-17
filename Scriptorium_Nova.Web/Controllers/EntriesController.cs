@@ -13,6 +13,7 @@ public class EntriesController : Controller
     private readonly IEntryTypeService entryTypeService;
     private readonly IWorldService worldService;
     private readonly IWorldNavigationService worldNavigation;
+    private readonly IActiveWorldService activeWorld;
     private readonly IRelationshipService relationshipService;
 
     public EntriesController(
@@ -20,18 +21,26 @@ public class EntriesController : Controller
         IEntryTypeService entryTypeService,
         IWorldService worldService,
         IWorldNavigationService worldNavigation,
+        IActiveWorldService activeWorld,
         IRelationshipService relationshipService)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
         this.worldService = worldService;
         this.worldNavigation = worldNavigation;
+        this.activeWorld = activeWorld;
         this.relationshipService = relationshipService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index([FromQuery] EntryQuery query)
     {
+        if (!query.WorldId.HasValue && !query.AllWorlds)
+        {
+            query.WorldId = await activeWorld.GetActiveWorldIdAsync();
+        }
+
+        query.AllWorlds = query.AllWorlds && !query.WorldId.HasValue;
         EntryIndexViewModel model = new EntryIndexViewModel
         {
             Entries = await entryService.GetPagedAsync(query),
@@ -41,6 +50,7 @@ public class EntriesController : Controller
             Status = query.Status,
             EntryTypeId = query.EntryTypeId,
             WorldId = query.WorldId,
+            AllWorlds = query.AllWorlds,
             Worlds = await worldNavigation.GetWorldsAsync(),
             Sort = query.Sort
         };

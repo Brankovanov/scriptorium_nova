@@ -63,6 +63,7 @@
                     </ul>
                     @if (signedIn && Context.Response.StatusCode < 400)
                     {
+                        @await Component.InvokeAsync("ActiveWorldNavigation")
                         @await Component.InvokeAsync("EntryCreationNavigation")
                     }
                     <partial name="_LoginPartial" />

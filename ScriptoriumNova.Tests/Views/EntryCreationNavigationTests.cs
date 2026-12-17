@@ -21,6 +21,7 @@ namespace ScriptoriumNova.Tests.Views;
 public sealed class EntryCreationNavigationTests : IAsyncLifetime
 {
     private readonly IWorldNavigationService worldNavigation = Substitute.For<IWorldNavigationService>();
+    private readonly IActiveWorldService activeWorld = Substitute.For<IActiveWorldService>();
     private readonly TestViewRenderer renderer;
     private static readonly ClaimsPrincipal SignedIn = new(new ClaimsIdentity(
         new[] { new Claim(ClaimTypes.NameIdentifier, "user-1"), new Claim(ClaimTypes.Name, "User") },
@@ -47,9 +48,11 @@ public sealed class EntryCreationNavigationTests : IAsyncLifetime
             return urlHelper;
         });
 
+        activeWorld.GetSelectionAsync().Returns(new ActiveWorldSelectionViewModel());
         renderer = new TestViewRenderer(services =>
         {
             services.AddSingleton(worldNavigation);
+            services.AddSingleton(activeWorld);
             services.AddSingleton(urlFactory);
             services.AddHttpContextAccessor();
             services.AddLogging();
@@ -185,6 +188,25 @@ public sealed class EntryCreationNavigationTests : IAsyncLifetime
         Assert.Contains(">Browse entries</a>", html);
         Assert.Contains(canWrite ? "/Entries/Create" : "/Worlds/Create", html);
         await worldNavigation.Received(1).GetWorldsAsync();
+    }
+
+    [Fact]
+    public async Task ActiveWorldSelector_ShowsAllWorldsAndAccessibleChoices()
+    {
+        ActiveWorldSelectionViewModel model = new()
+        {
+            ActiveWorldId = 3,
+            Worlds = new[] { World(3, WorldRole.Reader), World(4, WorldRole.Author) }
+        };
+
+        string html = await renderer.RenderAsync(
+            "/Views/Shared/Components/ActiveWorldNavigation/Default.cshtml", model);
+
+        Assert.Contains("name=\"worldId\"", html);
+        Assert.Contains("All worlds", html);
+        Assert.Contains("value=\"3\" selected=\"selected\"", html);
+        Assert.Contains("World 4", html);
+        Assert.Contains("method=\"post\"", html);
     }
 
     [Fact]

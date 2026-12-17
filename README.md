@@ -8,6 +8,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 - Browse entries as cards with **search by name or summary, filter by tag, status, world and type, sorting and pagination** (6 per page, filters kept while paging)
 - Browse a world's tags with usage counts; select a tag to see the entries that use it
+- Optionally choose an active world in the navbar; the selection is remembered and entries can still be browsed across all worlds
 - See each entry's world on cards, details and delete confirmation; follow world links to browse its contents
 - Create, view, edit and delete entries (full CRUD), with explicit world selection
 - Add and remove notes on an entry's details page (up to 20 notes per entry)

@@ -1,0 +1,16 @@
+@model Scriptorium_Nova.Web.ViewModels.Worlds.ActiveWorldSelectionViewModel
+
+@if (Model.Worlds.Count > 0)
+{
+	<form asp-area="" asp-controller="WorldContext" asp-action="SetActiveWorld" method="post" class="d-flex align-items-center gap-2 me-md-2 mb-2 mb-md-0">
+		<label for="activeWorldId" class="visually-hidden">Active world</label>
+		<select id="activeWorldId" name="worldId" class="form-select form-select-sm" aria-label="Active world">
+			<option value="" selected="@(!Model.ActiveWorldId.HasValue)">All worlds</option>
+			@foreach (var world in Model.Worlds)
+			{
+				<option value="@world.Id" selected="@(Model.ActiveWorldId == world.Id)">@world.Name</option>
+			}
+		</select>
+		<button type="submit" class="btn btn-sm btn-outline-light">Select</button>
+	</form>
+}

@@ -15,6 +15,8 @@ public class EntryQuery
 
 	public int? WorldId { get; set; }
 
+	public bool AllWorlds { get; set; }
+
 	public EntrySortOrder Sort { get; set; } = EntrySortOrder.Name;
 
 	public int Page { get; set; } = 1;

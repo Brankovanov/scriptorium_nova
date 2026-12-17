@@ -17,6 +17,7 @@
 </div>
 
 <form method="get" asp-action="Index" class="row g-2 mb-4">
+    <input type="hidden" name="allWorlds" value="true" />
     <div class="col-md-4 col-lg-2">
         <input type="text" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Search name or summary..." aria-label="Search name or summary" />
     </div>

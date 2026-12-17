@@ -75,4 +75,15 @@ public class EntryIndexViewModelTests
         Assert.Equal("7", values["worldId"]);
         Assert.Equal("Newest", values["sort"]);
     }
+
+    [Fact]
+    public void PagerRouteValues_PreservesExplicitAllWorldsSelection()
+    {
+        EntryIndexViewModel model = new() { AllWorlds = true };
+
+        IReadOnlyDictionary<string, string> values = model.PagerRouteValues();
+
+        Assert.Equal("true", values["allWorlds"]);
+        Assert.DoesNotContain("worldId", values.Keys);
+    }
 }

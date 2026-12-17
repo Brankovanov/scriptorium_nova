@@ -22,6 +22,8 @@ public class EntryIndexViewModel
 
     public int? WorldId { get; set; }
 
+    public bool AllWorlds { get; set; }
+
     public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 
     public bool HasWritableWorld => Worlds.Any(world => world.Role >= WorldRole.Author);
@@ -59,6 +61,10 @@ public class EntryIndexViewModel
         if (WorldId.HasValue)
         {
             values["worldId"] = WorldId.Value.ToString(CultureInfo.InvariantCulture);
+        }
+        else if (AllWorlds)
+        {
+            values["allWorlds"] = "true";
         }
 
         if (Sort != EntrySortOrder.Name)
