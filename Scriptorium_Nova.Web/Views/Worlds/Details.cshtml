@@ -28,7 +28,10 @@
     <p class="lead">@Model.Description</p>
 }
 
-<p>This world has @Model.EntryCount entries and @Model.MemberCount members.</p>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <p class="mb-0">This world has @Model.EntryCount entries and @Model.MemberCount members.</p>
+    <a asp-controller="WorldTags" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary btn-sm">Browse tags</a>
+</div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h4 mb-0">Entries in @Model.Name</h2>

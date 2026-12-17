@@ -1,0 +1,28 @@
+@model Scriptorium_Nova.Web.ViewModels.Tags.WorldTagIndexViewModel
+
+@{
+	ViewData["Title"] = $"Tags - {Model.WorldName}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+	<h1 class="mb-0">Tags in @Model.WorldName</h1>
+	<a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId" class="btn btn-outline-secondary">Back to world</a>
+</div>
+
+@if (Model.Tags.Count == 0)
+{
+	<p class="text-muted">This world has no tags in use yet.</p>
+}
+else
+{
+	<div class="list-group">
+		@foreach (var tag in Model.Tags)
+		{
+			<a asp-controller="Entries" asp-action="Index" asp-route-worldId="@Model.WorldId" asp-route-tag="@tag.Name"
+			   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+				<span>@tag.Name</span>
+				<span class="badge bg-secondary rounded-pill">@tag.EntryCount</span>
+			</a>
+		}
+	</div>
+}

@@ -97,6 +97,7 @@ builder.Services.AddScoped<IWorldMembershipService, WorldMembershipService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IWorldEntryTypeService, WorldEntryTypeService>();
+builder.Services.AddScoped<IWorldTagService, WorldTagService>();
 builder.Services.AddScoped<IAdminWorldService, AdminWorldService>();
 
 var app = builder.Build();
