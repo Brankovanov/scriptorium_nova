@@ -289,6 +289,24 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("Entries");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryTag", b =>
+                {
+                    b.Property<int>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EntryId", "TagId");
+
+                    b.HasIndex("TagId", "WorldId");
+
+                    b.ToTable("EntryTags");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryType", b =>
                 {
                     b.Property<int>("Id")
@@ -470,6 +488,35 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("RelationshipTypeTargetEntryTypes");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorldId", "NameNormalized")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
                 {
                     b.Property<int>("Id")
@@ -638,6 +685,26 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("World");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryTag", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "Entry")
+                        .WithMany("EntryTags")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Tag", "Tag")
+                        .WithMany("EntryTags")
+                        .HasForeignKey("TagId", "WorldId")
+                        .HasPrincipalKey("Id", "WorldId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("Tag");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryType", b =>
                 {
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
@@ -749,6 +816,17 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("RelationshipType");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Tag", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany("Tags")
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("World");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
                 {
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Owner")
@@ -800,6 +878,8 @@ namespace Scriptorium_Nova.Web.Migrations
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Entry", b =>
                 {
+                    b.Navigation("EntryTags");
+
                     b.Navigation("IncomingRelationships");
 
                     b.Navigation("Notes");
@@ -821,6 +901,11 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("TargetEntryTypes");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Tag", b =>
+                {
+                    b.Navigation("EntryTags");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
                 {
                     b.Navigation("Entries");
@@ -830,6 +915,8 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("Members");
 
                     b.Navigation("RelationshipTypes");
+
+                    b.Navigation("Tags");
                 });
 #pragma warning restore 612, 618
         }

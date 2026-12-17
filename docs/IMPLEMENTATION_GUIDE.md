@@ -81,15 +81,9 @@ Cut order if short on time: Phase 8 (attributes and graphs), 7 (images), 6 (Sign
 - Comma-separated tag input on the entry form. The service trims, lowercases, de-duplicates and caps at 10 per entry (constant in `EntityValidation`).
 - Tags display on entry cards and details. Authors can change them through the entry form; readers can view them. Tags are reused within a world and never shared across worlds. Custom validation attribute for tag format if useful.
 
-**Pending handoff (16 Dec 2026):** The tag implementation is committed as `ab8baae`, but its migration has not been generated or applied. The last migration in the repository is `20261216135307_AddRelationships`. On this machine EF built successfully but Windows Application Control blocked loading `Scriptorium_Nova.Web.dll` (`0x800711C7`); this was not a missing project reference. The local EF tool also reported version 10.0.3 versus runtime 10.0.16, a separate warning. Tests were deferred, and an earlier test attempt was blocked by the same Application Control policy.
+**Migration status (17 Dec 2026):** Migration `20261217111846_AddTags` and the model snapshot are generated. The solution builds, the default suite passes (404 tests; 2 SQL Server tests skipped), and both opt-in SQL Server LocalDB migration tests pass against disposable databases. These checks do not apply the migration to the application's configured database.
 
-On the other machine:
-1. Confirm this implementation and any outstanding documentation are available in the checkout. The owner generates the tag migration (agents must not generate or apply migrations):
-   ```powershell
-   dotnet ef migrations add AddTags --project Scriptorium_Nova.Web\Scriptorium_Nova.Web.csproj --startup-project Scriptorium_Nova.Web\Scriptorium_Nova.Web.csproj
-   ```
-2. Review the generated migration and snapshot, confirm the target database, then have the owner apply the migration. Check that the prior relationships migration is also applied to that database.
-3. Run the deferred tests when approved, verify application startup and the Phase 1 acceptance scenario, and complete the Phase 0/1 verification requirements before moving to Phase 2. A successful build alone does not establish that the migrations or tests work.
+Before applying to an application database, review the migration and confirm the configured connection string targets the intended development database. Verify that `20261216135307_AddRelationships` is already applied, then run `dotnet ef database update --project Scriptorium_Nova.Web --startup-project Scriptorium_Nova.Web`. Confirm `20261217111846_AddTags` appears in that database's `dbo.__EFMigrationsHistory`. Back up existing data before upgrading. Phase 1 remains incomplete until the acceptance scenario below is manually verified and Phase 0 requirements are met.
 
 ### Tests
 Relationship rules (self, cross-world, duplicate, type constraints, explicit delete by service), type deletion blocked, tag normalization, cap, role checks on every new action, tampered posted ids.
