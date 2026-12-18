@@ -85,6 +85,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<IContentRenderer, ContentRenderer>();
 builder.Services.AddScoped<IEntryTypeService, EntryTypeService>();
 builder.Services.AddScoped<IEntryService, EntryService>();
 builder.Services.AddScoped<IRelationshipService, RelationshipService>();
