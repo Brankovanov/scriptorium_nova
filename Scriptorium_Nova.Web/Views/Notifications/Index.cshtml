@@ -1,0 +1,43 @@
+@using Scriptorium_Nova.Web.Data.Models
+@using Scriptorium_Nova.Web.ViewModels.Notifications
+@model IReadOnlyList<NotificationViewModel>
+@{
+	ViewData["Title"] = "Notifications";
+}
+<h1>Notifications</h1>
+@if (Model.Count == 0)
+{
+	<p>No notifications.</p>
+}
+else
+{
+	<ul class="list-group">
+		@foreach (var item in Model)
+		{
+			<li class="list-group-item">
+				<span>@(item.Kind switch {
+					NotificationKind.InvitationReceived => "You received an invitation.",
+					NotificationKind.InvitationAccepted => "An invitation was accepted.",
+					NotificationKind.InvitationDeclined => "An invitation was declined.",
+					NotificationKind.CommentAdded => "A new comment was added to an entry.",
+					_ => "Notification"
+				})</span>
+				<small class="text-muted">@item.CreatedOn.ToString("dd MMM yyyy HH:mm") UTC</small>
+				@if (item.Kind == NotificationKind.InvitationReceived)
+				{
+					<a asp-controller="WorldInvitations" asp-action="Index">Invitations</a>
+				}
+				@if (item.Kind == NotificationKind.CommentAdded && item.EntryId.HasValue)
+				{
+					<a asp-controller="Entries" asp-action="Details" asp-route-id="@item.EntryId" asp-fragment="comments">View entry</a>
+				}
+				@if (!item.IsRead)
+				{
+					<form asp-action="MarkRead" asp-route-id="@item.Id" method="post" class="d-inline">
+						<button class="btn btn-sm btn-outline-secondary" type="submit">Mark read</button>
+					</form>
+				}
+			</li>
+		}
+	</ul>
+}

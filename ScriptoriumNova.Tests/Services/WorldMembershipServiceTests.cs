@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.Hubs;
 using Scriptorium_Nova.Web.Services.Implementations;
 using ScriptoriumNova.Tests.Infrastructure;
 
@@ -17,7 +20,9 @@ public sealed class WorldMembershipServiceTests : IDisposable
     private static WorldMembershipService Service(ApplicationDbContext context, string id)
     {
         var user = TestData.CurrentUser(id);
-        return new WorldMembershipService(context, user, new WorldAccessService(context, user), new UpperInvariantLookupNormalizer());
+        var hub = Substitute.For<IHubContext<WorldCollaborationHub>>();
+        hub.Groups.Returns(Substitute.For<IGroupManager>());
+        return new WorldMembershipService(context, user, new WorldAccessService(context, user), new UpperInvariantLookupNormalizer(), new WorldConnectionCoordinator(hub));
     }
 
     private static World Setup(ApplicationDbContext context)
@@ -38,10 +43,12 @@ public sealed class WorldMembershipServiceTests : IDisposable
         var owner = Service(context, "owner");
         var recipient = Service(context, "recipient");
         Assert.True((await owner.InviteAsync(world.Id, " Recipient@test.local ", WorldRole.Reader)).Succeeded);
+        Assert.Equal(NotificationKind.InvitationReceived, Assert.Single(await new NotificationService(context, TestData.CurrentUser("recipient")).GetMineAsync()).Kind);
         var invitation = Assert.Single(await recipient.GetMyInvitationsAsync());
         Assert.False((await Service(context, "outsider").RespondAsync(invitation.Id, true)).Succeeded);
         Assert.True((await recipient.RespondAsync(invitation.Id, true)).Succeeded);
         Assert.Empty(await recipient.GetMyInvitationsAsync());
+        Assert.Equal(NotificationKind.InvitationAccepted, Assert.Single(await new NotificationService(context, TestData.CurrentUser("owner")).GetMineAsync()).Kind);
         Assert.Equal(WorldRole.Reader, (await context.WorldMembers.SingleAsync(m => m.WorldId == world.Id && m.UserId == "recipient")).Role);
         Assert.True((await owner.ChangeRoleAsync(world.Id, "recipient", WorldRole.Author)).Succeeded);
         Assert.Equal(WorldRole.Author, (await context.WorldMembers.SingleAsync(m => m.WorldId == world.Id && m.UserId == "recipient")).Role);
@@ -65,6 +72,7 @@ public sealed class WorldMembershipServiceTests : IDisposable
         Assert.False((await owner.InviteAsync(world.Id, "recipient@test.local", WorldRole.Reader)).Succeeded);
         int first = Assert.Single(await recipient.GetMyInvitationsAsync()).Id;
         Assert.True((await recipient.RespondAsync(first, false)).Succeeded);
+        Assert.Equal(NotificationKind.InvitationDeclined, Assert.Single(await new NotificationService(context, TestData.CurrentUser("owner")).GetMineAsync()).Kind);
         Assert.True((await owner.InviteAsync(world.Id, "recipient@test.local", WorldRole.Reader)).Succeeded);
         int second = Assert.Single(await recipient.GetMyInvitationsAsync()).Id;
         Assert.True((await owner.RevokeAsync(world.Id, second)).Succeeded);
@@ -72,6 +80,19 @@ public sealed class WorldMembershipServiceTests : IDisposable
         Assert.Empty(await recipient.GetMyInvitationsAsync());
         Assert.Equal(new[] { "invitation.created", "invitation.declined", "invitation.created", "invitation.revoked" },
             await context.ActivityLogEntries.OrderBy(entry => entry.Id).Select(entry => entry.Action).ToListAsync());
+    }
+
+    [Fact]
+    public async Task InvitationNotificationFailureRollsBackInvitationAndAudit()
+    {
+        await using var context = factory.CreateContext();
+        World world = Setup(context);
+        await context.Database.ExecuteSqlRawAsync("CREATE TRIGGER reject_notification BEFORE INSERT ON Notifications BEGIN SELECT RAISE(ABORT, 'notification rejected'); END;");
+        await Assert.ThrowsAsync<DbUpdateException>(() => Service(context, "owner").InviteAsync(world.Id, "recipient@test.local", WorldRole.Reader));
+        context.ChangeTracker.Clear();
+        Assert.Empty(await context.WorldInvitations.ToListAsync());
+        Assert.Empty(await context.ActivityLogEntries.ToListAsync());
+        Assert.Empty(await context.Notifications.ToListAsync());
     }
 
     [Fact]

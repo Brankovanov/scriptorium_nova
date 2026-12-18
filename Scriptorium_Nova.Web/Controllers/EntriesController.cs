@@ -65,21 +65,18 @@ public class EntriesController : Controller
     [HttpGet]
     public async Task<IActionResult> Details(int id)
     {
-        EntryDetailsViewModel? model = await entryService.GetDetailsAsync(id);
+        EntryDetailsViewModel? model = await GetDetailsAsync(id);
+        return model == null ? NotFound() : View(model);
+    }
 
-        if (model == null)
-        {
-            return NotFound();
-        }
-
-        model.RenderedDetails = await contentRenderingService.RenderAsync(model.WorldId, model.Details);
-        model.Relationships = await relationshipService.GetForEntryAsync(id);
-        if (model.CanEdit)
-        {
-            model.RelationshipOptions = await relationshipService.GetAddOptionsAsync(id);
-        }
-
-        return View(model);
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DetailsFragment(int id)
+    {
+        EntryDetailsViewModel? model = await GetDetailsAsync(id);
+        return model == null
+            ? NotFound()
+            : PartialView("_EntryDetailsFragment", model);
     }
 
     [HttpPost]
@@ -253,6 +250,24 @@ public class EntriesController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<EntryDetailsViewModel?> GetDetailsAsync(int id)
+    {
+        EntryDetailsViewModel? model = await entryService.GetDetailsAsync(id);
+        if (model == null)
+        {
+            return null;
+        }
+
+        model.RenderedDetails = await contentRenderingService.RenderAsync(model.WorldId, model.Details);
+        model.Relationships = await relationshipService.GetForEntryAsync(id);
+        if (model.CanEdit)
+        {
+            model.RelationshipOptions = await relationshipService.GetAddOptionsAsync(id);
+        }
+
+        return model;
     }
 
     private async Task PopulateFormAsync(EntryFormViewModel model)

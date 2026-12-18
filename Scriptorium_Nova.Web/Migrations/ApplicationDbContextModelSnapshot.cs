@@ -516,6 +516,41 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("Notes");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Notification", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReadOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId", "Id");
+
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Relationship", b =>
                 {
                     b.Property<int>("Id")
@@ -651,6 +686,25 @@ namespace Scriptorium_Nova.Web.Migrations
                         .IsUnique();
 
                     b.ToTable("Tags");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.UserSession", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserSessions");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>
@@ -933,6 +987,17 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("Entry");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Notification", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Recipient");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Relationship", b =>
                 {
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "SourceEntry")
@@ -1023,6 +1088,15 @@ namespace Scriptorium_Nova.Web.Migrations
                         .IsRequired();
 
                     b.Navigation("World");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.UserSession", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.World", b =>

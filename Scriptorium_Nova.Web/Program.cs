@@ -9,6 +9,7 @@ using Scriptorium_Nova.Web.Common.Filters;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Data.Seeding;
+using Scriptorium_Nova.Web.Hubs;
 using Scriptorium_Nova.Web.Services.Implementations;
 using Scriptorium_Nova.Web.Services.Interfaces;
 
@@ -24,6 +25,12 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddOpenApi();
 
 builder.Services.AddRazorPages();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IWorldConnectionCoordinator, WorldConnectionCoordinator>();
+builder.Services.AddScoped<IHubSessionValidator, HubSessionValidator>();
+builder.Services.AddSingleton<LiveEntryWatchService>();
+builder.Services.AddSingleton<ILiveEntryWatchService>(services => services.GetRequiredService<LiveEntryWatchService>());
+builder.Services.AddHostedService(services => services.GetRequiredService<LiveEntryWatchService>());
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -49,17 +56,22 @@ builder.Services
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddSignInManager<SessionSignInManager>();
 
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 {
     // Locks and role changes made by an administrator apply within a minute.
     options.ValidationInterval = TimeSpan.FromMinutes(1);
+    options.OnRefreshingPrincipal = UserSessionCookieEvents.PreserveSessionOnRefresh;
 });
 
+builder.Services.AddScoped<UserSessionStore>();
+builder.Services.AddScoped<UserSessionCookieEvents>();
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.AccessDeniedPath = "/Home/AccessDenied";
+    options.EventsType = typeof(UserSessionCookieEvents);
 });
 
 builder.Services.AddOptions<SmtpEmailOptions>().BindConfiguration("Email:Smtp")
@@ -97,8 +109,10 @@ builder.Services.AddScoped<IRelationshipService, RelationshipService>();
 builder.Services.AddScoped<IWorldRelationshipTypeService, WorldRelationshipTypeService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<ICommentService, CommentService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWorldAccessService, WorldAccessService>();
-builder.Services.AddScoped<IWorldService, WorldService>();
+builder.Services.AddScoped<WorldService>();
+builder.Services.AddScoped<IWorldService, CoordinatedWorldService>();
 builder.Services.AddScoped<IWorldTrashService, WorldTrashService>();
 builder.Services.AddScoped<IWorldNavigationService, WorldNavigationService>();
 builder.Services.AddScoped<IActiveWorldService, ActiveWorldService>();
@@ -109,7 +123,8 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IWorldEntryTypeService, WorldEntryTypeService>();
 builder.Services.AddScoped<IWorldTagService, WorldTagService>();
 builder.Services.AddScoped<IPublishingService, PublishingService>();
-builder.Services.AddScoped<IAdminWorldService, AdminWorldService>();
+builder.Services.AddScoped<AdminWorldService>();
+builder.Services.AddScoped<IAdminWorldService, CoordinatedAdminWorldService>();
 
 var app = builder.Build();
 
@@ -140,6 +155,7 @@ app.UseRateLimiter();
 
 app.MapStaticAssets();
 app.MapOpenApi("/openapi/{documentName}.json");
+app.MapHub<WorldCollaborationHub>("/hubs/world-collaboration");
 
 app.MapControllerRoute(
     name: "areas",

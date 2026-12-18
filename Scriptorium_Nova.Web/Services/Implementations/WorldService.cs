@@ -241,7 +241,11 @@ public class WorldService : IWorldService
             ?? throw new NotFoundException(NotFoundMessage(worldId));
     }
 
-    public async Task DeleteAsync(int worldId)
+    public Task DeleteAsync(int worldId) => DeleteCoreAsync(worldId, null);
+
+    internal Task DeleteWithEvictionAsync(int worldId, Func<Task> evict) => DeleteCoreAsync(worldId, evict);
+
+    private async Task DeleteCoreAsync(int worldId, Func<Task>? evict)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         await worldAccess.RequireRoleAsync(worldId, WorldRole.Owner);
@@ -251,6 +255,7 @@ public class WorldService : IWorldService
         if (!await context.Worlds.AnyAsync(item => item.OwnerId == userId && item.Id != worldId))
             throw new InvalidWorldSettingsException("You must own another active world before deleting this one.");
 
+        if (evict != null) await evict();
         world.DeletedOn = DateTime.UtcNow;
         world.Visibility = WorldVisibility.Private;
         world.ShareToken = null;

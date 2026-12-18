@@ -22,9 +22,11 @@ public class CommentService : ICommentService
     public async Task AddAsync(CommentFormViewModel model)
     {
         string? userId = currentUser.UserId;
-        if (string.IsNullOrEmpty(userId) || !await context.Entries.AnyAsync(entry =>
-            entry.Id == model.EntryId && context.WorldMembers.Any(member =>
-                member.WorldId == entry.WorldId && member.UserId == userId)))
+        int? worldId = string.IsNullOrEmpty(userId) ? null : await context.Entries
+            .Where(entry => entry.Id == model.EntryId && context.WorldMembers.Any(member =>
+                member.WorldId == entry.WorldId && member.UserId == userId))
+            .Select(entry => (int?)entry.WorldId).SingleOrDefaultAsync();
+        if (worldId == null)
         {
             throw new NotFoundException("Entry not found.");
         }
@@ -38,10 +40,19 @@ public class CommentService : ICommentService
         context.Comments.Add(new Comment
         {
             EntryId = model.EntryId,
-            AuthorId = userId,
+            AuthorId = userId!,
             Text = text,
             CreatedOn = DateTime.UtcNow
         });
+        List<string> recipients = await context.WorldMembers.Where(member => member.WorldId == worldId && member.UserId != userId)
+            .Select(member => member.UserId).ToListAsync();
+        context.Notifications.AddRange(recipients.Select(recipient => new Notification
+        {
+            RecipientId = recipient,
+            WorldId = worldId.Value,
+            EntryId = model.EntryId,
+            Kind = NotificationKind.CommentAdded
+        }));
         await context.SaveChangesAsync();
     }
 

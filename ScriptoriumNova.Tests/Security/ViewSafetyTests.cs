@@ -34,7 +34,7 @@ public class ViewSafetyTests
 	public void Views_OnlyRenderSanitizedContentThroughHtmlRaw()
 	{
 		List<string> views = ViewFiles().ToList();
-		string detailsViewPath = Path.Combine(FindWebProjectDirectory(), "Views", "Entries", "Details.cshtml");
+		string detailsViewPath = Path.Combine(FindWebProjectDirectory(), "Views", "Entries", "_EntryDetailsFragment.cshtml");
 		string publicEntryViewPath = Path.Combine(FindWebProjectDirectory(), "Areas", "Public", "Views", "PublicWorlds", "Entry.cshtml");
 		List<string> rawViews = views
 			.Where(path => File.ReadAllText(path).Contains("Html.Raw", StringComparison.Ordinal))

@@ -58,7 +58,11 @@ public class AdminWorldService : AdminServiceBase, IAdminWorldService
 			?? throw new NotFoundException($"World {id} was not found.");
 	}
 
-	public async Task<ServiceResult> DeleteAsync(int id)
+	public Task<ServiceResult> DeleteAsync(int id) => DeleteCoreAsync(id, null);
+
+	internal Task<ServiceResult> DeleteWithEvictionAsync(int id, Func<Task> evict) => DeleteCoreAsync(id, evict);
+
+	private async Task<ServiceResult> DeleteCoreAsync(int id, Func<Task>? evict)
 	{
 		EnsureAdministrator();
 
@@ -74,6 +78,7 @@ public class AdminWorldService : AdminServiceBase, IAdminWorldService
 				"This is the only world its owner has, so it cannot be deleted.");
 		}
 
+		if (evict != null) await evict();
 		world.DeletedOn = DateTime.UtcNow;
 		world.Visibility = WorldVisibility.Private;
 		world.ShareToken = null;

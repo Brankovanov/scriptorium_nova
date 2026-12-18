@@ -149,6 +149,53 @@ public class EntriesControllerTests
     }
 
     [Fact]
+    public async Task DetailsFragment_RechecksDetailsAndReturnsTheRenderedPartial()
+    {
+        EntryDetailsViewModel details = new()
+        {
+            Id = 1,
+            Name = "North Watch",
+            Summary = "A summary.",
+            Details = "details",
+            WorldId = 2,
+            EntryTypeName = "Faction",
+            CanEdit = true
+        };
+        entryService.GetDetailsAsync(1).Returns(details);
+        contentRenderingService.RenderAsync(2, "details").Returns(Task.FromResult("<p>details</p>"));
+
+        PartialViewResult result = Assert.IsType<PartialViewResult>(await controller.DetailsFragment(1));
+
+        Assert.Equal("_EntryDetailsFragment", result.ViewName);
+        Assert.Same(details, result.Model);
+        Assert.Equal("<p>details</p>", details.RenderedDetails);
+        await entryService.Received(1).GetDetailsAsync(1);
+        await relationshipService.Received(1).GetForEntryAsync(1);
+        await relationshipService.Received(1).GetAddOptionsAsync(1);
+    }
+
+    [Fact]
+    public async Task DetailsFragment_UnknownOrNoLongerAccessibleEntry_ReturnsNotFound()
+    {
+        entryService.GetDetailsAsync(1).Returns((EntryDetailsViewModel?)null);
+
+        Assert.IsType<NotFoundResult>(await controller.DetailsFragment(1));
+
+        await contentRenderingService.DidNotReceive().RenderAsync(Arg.Any<int>(), Arg.Any<string?>());
+    }
+
+    [Fact]
+    public void DetailsFragment_DisablesCaching()
+    {
+        System.Reflection.MethodInfo method = typeof(EntriesController).GetMethod(nameof(EntriesController.DetailsFragment))!;
+        ResponseCacheAttribute attribute = Assert.Single(method.GetCustomAttributes(typeof(ResponseCacheAttribute), true)
+            .Cast<ResponseCacheAttribute>());
+
+        Assert.True(attribute.NoStore);
+        Assert.Equal(ResponseCacheLocation.None, attribute.Location);
+    }
+
+    [Fact]
     public async Task AddRelationship_Post_CreatesRelationshipAndRedirectsToSource()
     {
         IActionResult result = await controller.AddRelationship(1, 2, 3);

@@ -10,6 +10,7 @@ public sealed class BrowserApplication : IAsyncLifetime
     private readonly string databaseName = $"ScriptoriumNova_BrowserTest_{Guid.NewGuid():N}";
     private readonly List<string> logs = [];
     private Process? process;
+    private Process? additionalProcess;
     public string BaseUrl { get; private set; } = string.Empty;
     public string Root { get; } = FindRoot();
 
@@ -77,8 +78,67 @@ public sealed class BrowserApplication : IAsyncLifetime
         }
     }
 
+    public async Task<string> StartAdditionalAsync()
+    {
+        if (additionalProcess != null) throw new InvalidOperationException("The second test server is already running.");
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        string url = $"http://127.0.0.1:{port}";
+        string configuration = Directory.GetParent(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar))!.Name;
+        string webRoot = Path.Combine(Root, "Scriptorium_Nova.Web");
+        var start = new ProcessStartInfo("dotnet")
+        {
+            WorkingDirectory = webRoot,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        start.ArgumentList.Add(Path.Combine(webRoot, "bin", configuration, "net10.0", "Scriptorium_Nova.Web.dll"));
+        start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+        start.Environment["ASPNETCORE_URLS"] = url;
+        start.Environment["ConnectionStrings__DefaultConnection"] = $"Server=(localdb)\\MSSQLLocalDB;Database={databaseName};Trusted_Connection=True;TrustServerCertificate=True;";
+        start.Environment["Seed__DemoUsers"] = "false";
+        start.Environment["Seed__AdminEmail"] = "";
+        start.Environment["Seed__AdminPassword"] = "";
+        start.Environment["Email__Smtp__Enabled"] = "false";
+        additionalProcess = new Process { StartInfo = start };
+        additionalProcess.OutputDataReceived += (_, e) => Capture(e.Data);
+        additionalProcess.ErrorDataReceived += (_, e) => Capture(e.Data);
+        if (!additionalProcess.Start()) throw new InvalidOperationException("Could not start the second browser test server.");
+        additionalProcess.BeginOutputReadLine();
+        additionalProcess.BeginErrorReadLine();
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+        DateTime deadline = DateTime.UtcNow.AddSeconds(90);
+        while (DateTime.UtcNow < deadline)
+        {
+            if (additionalProcess.HasExited) throw new InvalidOperationException($"Second test server exited: {LogText()}");
+            try
+            {
+                using HttpResponseMessage response = await client.GetAsync(url);
+                if (response.IsSuccessStatusCode) return url;
+            }
+            catch (HttpRequestException) { }
+            catch (TaskCanceledException) { }
+            await Task.Delay(500);
+        }
+        throw new TimeoutException($"Second test server did not become ready: {LogText()}");
+    }
+
     public async Task DisposeAsync()
     {
+        if (additionalProcess != null)
+        {
+            if (!additionalProcess.HasExited)
+            {
+                additionalProcess.Kill(entireProcessTree: true);
+                await additionalProcess.WaitForExitAsync();
+            }
+            additionalProcess.Dispose();
+            additionalProcess = null;
+        }
         if (process != null)
         {
             if (!process.HasExited)

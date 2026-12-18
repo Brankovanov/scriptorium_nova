@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "name": "scriptorium-nova-web",
+  "version": "1.0.0",
+  "scripts": {
+    "vendor:signalr": "node -e \"const fs = require('fs'); fs.mkdirSync('wwwroot/lib/signalr', { recursive: true }); fs.copyFileSync('node_modules/@microsoft/signalr/dist/browser/signalr.min.js', 'wwwroot/lib/signalr/signalr.min.js');\""
+  },
+  "dependencies": {
+    "@microsoft/signalr": "10.0.0"
+  }
+}

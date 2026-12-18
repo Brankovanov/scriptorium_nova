@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Playwright;
 using Xunit.Abstractions;
 
@@ -27,6 +28,11 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
         {
             IPage owner = await ownerContext.NewPageAsync();
             IPage reader = await readerContext.NewPageAsync();
+            ConcurrentQueue<string> readerFrames = new();
+            reader.WebSocket += (_, socket) => socket.FrameReceived += (_, frame) =>
+            {
+                if (frame.Text is string text) readerFrames.Enqueue(text);
+            };
             string suffix = Guid.NewGuid().ToString("N")[..10];
             string ownerEmail = $"owner-{suffix}@example.test";
             string readerEmail = $"reader-{suffix}@example.test";
@@ -118,12 +124,28 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
             await Assertions.Expect(reader.GetByText("A note for collaborators.")).ToBeVisibleAsync();
             Assert.Equal(0, await reader.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true }).CountAsync());
             Assert.Equal(0, await reader.GetByRole(AriaRole.Button, new() { Name = "Add note" }).CountAsync());
+            await owner.GotoAsync(entryUrl);
+            await owner.EvaluateAsync("window.liveTestMarker = 'owner-still-here'");
+            await owner.Locator("#NewComment_Text").FillAsync("Owner's unsent draft");
             await reader.Locator("#NewComment_Text").FillAsync("Reader comment <script>not executable</script>");
             await reader.GetByRole(AriaRole.Button, new() { Name = "Add comment" }).ClickAsync();
             await Assertions.Expect(reader.GetByText("Reader comment <script>not executable</script>")).ToBeVisibleAsync();
             Assert.Equal(0, await reader.Locator("#comments article script").CountAsync());
-            await owner.GotoAsync(entryUrl);
             await Assertions.Expect(owner.GetByText("Reader comment <script>not executable</script>")).ToBeVisibleAsync();
+            Assert.Equal("owner-still-here", await owner.EvaluateAsync<string>("window.liveTestMarker"));
+            await Assertions.Expect(owner.Locator("#NewComment_Text")).ToHaveValueAsync("Owner's unsent draft");
+            await reader.EvaluateAsync("window.liveTestMarker = 'reader-still-here'");
+            await reader.Locator("#NewComment_Text").FillAsync("Reader's unsent draft");
+            IPage liveEditor = await ownerContext.NewPageAsync();
+            await liveEditor.GotoAsync(entryUrl);
+            await liveEditor.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true }).ClickAsync();
+            await liveEditor.Locator("#Summary").FillAsync("A live-edited summary.");
+            await liveEditor.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(reader.GetByText("A live-edited summary.")).ToBeVisibleAsync();
+            Assert.Equal("reader-still-here", await reader.EvaluateAsync<string>("window.liveTestMarker"));
+            await Assertions.Expect(reader.Locator("#NewComment_Text")).ToHaveValueAsync("Reader's unsent draft");
+            Assert.Contains(readerFrames, frame => frame.Contains("EntryChanged", StringComparison.Ordinal));
+            await liveEditor.CloseAsync();
             await owner.GetByRole(AriaRole.Button, new() { Name = "Delete comment" }).ClickAsync();
             await Assertions.Expect(owner.GetByText("Reader comment <script>not executable</script>")).Not.ToBeVisibleAsync();
             IResponse? forbiddenResponse = await reader.GotoAsync(membersUrl);
@@ -151,6 +173,17 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
             await owner.GetByRole(AriaRole.Row).Filter(new() { HasText = readerEmail }).GetByRole(AriaRole.Link, new() { Name = "Remove" }).ClickAsync();
             await owner.GetByRole(AriaRole.Button, new() { Name = "Remove member" }).ClickAsync();
             await Assertions.Expect(owner.GetByText("Member removed.")).ToBeVisibleAsync();
+            await Assertions.Expect(reader.Locator("[data-live-update-status]")).ToContainTextAsync("no longer available");
+            int updatesBeforeRemoval = readerFrames.Count(frame => frame.Contains("EntryChanged", StringComparison.Ordinal));
+            IPage afterRemoval = await ownerContext.NewPageAsync();
+            await afterRemoval.GotoAsync(entryUrl);
+            await afterRemoval.Locator("#NewComment_Text").FillAsync("Only remaining members can see this update.");
+            await afterRemoval.GetByRole(AriaRole.Button, new() { Name = "Add comment" }).ClickAsync();
+            await Assertions.Expect(afterRemoval.GetByText("Only remaining members can see this update.")).ToBeVisibleAsync();
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            Assert.Equal(0, await reader.GetByText("Only remaining members can see this update.").CountAsync());
+            Assert.Equal(updatesBeforeRemoval, readerFrames.Count(frame => frame.Contains("EntryChanged", StringComparison.Ordinal)));
+            await afterRemoval.CloseAsync();
             IResponse? response = await reader.GotoAsync(worldUrl);
             Assert.Equal(404, response?.Status);
 
@@ -195,9 +228,72 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
         }
     }
 
-    private async Task Register(IPage page, string email, string displayName)
+    [Fact]
+    public async Task LiveChangesAndRemovalWorkAcrossApplicationInstances()
     {
-        await page.GotoAsync($"{app.BaseUrl}/Identity/Account/Register");
+        string otherUrl = await app.StartAdditionalAsync();
+        using IPlaywright playwright = await Playwright.CreateAsync();
+        await using IBrowser browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+        await using IBrowserContext ownerContext = await browser.NewContextAsync();
+        await using IBrowserContext readerContext = await browser.NewContextAsync();
+        IPage owner = await ownerContext.NewPageAsync();
+        IPage reader = await readerContext.NewPageAsync();
+        string suffix = Guid.NewGuid().ToString("N")[..10];
+        string readerEmail = $"remote-reader-{suffix}@example.test";
+        await Register(owner, $"remote-owner-{suffix}@example.test", "Remote Owner");
+        await Register(reader, readerEmail, "Remote Reader", otherUrl);
+        await owner.GotoAsync($"{app.BaseUrl}/Worlds/Create");
+        await owner.Locator("#Name").FillAsync($"Remote World {suffix}");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Create", Exact = true }).ClickAsync();
+        string worldUrl = owner.Url;
+        string worldId = new Uri(worldUrl).Segments.Last().TrimEnd('/');
+        await owner.GotoAsync($"{app.BaseUrl}/Entries/Create?worldId={worldId}");
+        await owner.Locator("#Name").FillAsync("Remote entry");
+        await owner.Locator("#EntryTypeId").SelectOptionAsync(new SelectOptionValue { Label = $"Remote World {suffix}: Faction" });
+        await owner.Locator("#Summary").FillAsync("An entry shared between instances.");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Create", Exact = true }).ClickAsync();
+        string entryPath = new Uri(owner.Url).PathAndQuery;
+        await owner.GotoAsync(worldUrl);
+        await owner.GetByRole(AriaRole.Link, new() { Name = "Manage members" }).ClickAsync();
+        string membersUrl = owner.Url;
+        await owner.Locator("#Invitation_Email").FillAsync(readerEmail);
+        await owner.Locator("#Invitation_Role").SelectOptionAsync("1");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Send invitation" }).ClickAsync();
+        await reader.GotoAsync($"{otherUrl}/Invitations");
+        await reader.GetByRole(AriaRole.Button, new() { Name = "Accept" }).ClickAsync();
+        await owner.GotoAsync($"{app.BaseUrl}{entryPath}");
+        await reader.GotoAsync($"{otherUrl}{entryPath}");
+        await reader.EvaluateAsync("window.liveTestMarker = 'remote-reader'");
+        await owner.Locator("#NewComment_Text").FillAsync("A cross-instance comment.");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Add comment" }).ClickAsync();
+        await Assertions.Expect(reader.GetByText("A cross-instance comment.")).ToBeVisibleAsync();
+        Assert.Equal("remote-reader", await reader.EvaluateAsync<string>("window.liveTestMarker"));
+        IPage logoutTab = await readerContext.NewPageAsync();
+        await logoutTab.GotoAsync(app.BaseUrl);
+        await Assertions.Expect(logoutTab.Locator("nav").GetByRole(AriaRole.Link, new() { Name = "Remote Reader" })).ToBeVisibleAsync();
+        await logoutTab.GetByRole(AriaRole.Button, new() { Name = "Logout" }).ClickAsync();
+        await Assertions.Expect(reader.Locator("[data-live-update-status]")).ToContainTextAsync("no longer available");
+        await logoutTab.GotoAsync($"{otherUrl}/Identity/Account/Login");
+        await logoutTab.Locator("#Input_Email").FillAsync(readerEmail);
+        await logoutTab.Locator("#Input_Password").FillAsync("Test-Password123");
+        await logoutTab.Locator("#login-submit").ClickAsync();
+        await Assertions.Expect(logoutTab.Locator("nav").GetByRole(AriaRole.Link, new() { Name = "Remote Reader" })).ToBeVisibleAsync();
+        await reader.GotoAsync($"{otherUrl}{entryPath}");
+        await Assertions.Expect(reader.GetByText("A cross-instance comment.")).ToBeVisibleAsync();
+        await owner.GotoAsync(membersUrl);
+        await owner.GetByRole(AriaRole.Row).Filter(new() { HasText = readerEmail }).GetByRole(AriaRole.Link, new() { Name = "Remove" }).ClickAsync();
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Remove member" }).ClickAsync();
+        await Assertions.Expect(reader.Locator("[data-live-update-status]")).ToContainTextAsync("no longer available");
+        await owner.GotoAsync($"{app.BaseUrl}{entryPath}");
+        await owner.Locator("#NewComment_Text").FillAsync("Private after removal.");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Add comment" }).ClickAsync();
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        Assert.Equal(0, await reader.GetByText("Private after removal.").CountAsync());
+    }
+
+    private async Task Register(IPage page, string email, string displayName, string? baseUrl = null)
+    {
+        await page.GotoAsync($"{baseUrl ?? app.BaseUrl}/Identity/Account/Register");
         await page.Locator("#Input_DisplayName").FillAsync(displayName);
         await page.Locator("#Input_Email").FillAsync(email);
         await page.Locator("#Input_Password").FillAsync("Test-Password123");

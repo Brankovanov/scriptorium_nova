@@ -4,149 +4,25 @@
     ViewData["Title"] = Model.Name;
 }
 
-<div class="mb-4">
-    <span class="badge bg-secondary">@Model.EntryTypeName</span>
-    <span class="badge bg-info text-dark">@Model.Status</span>
-    @if (Model.CanPublish)
+<div data-entry-details-live
+     data-world-id="@Model.WorldId"
+     data-entry-id="@Model.Id"
+     data-fragment-url="@Url.Action("DetailsFragment", "Entries", new { id = Model.Id })">
+    <div class="alert alert-info d-none" role="status" data-live-update-status></div>
+    @if (!ViewData.ModelState.IsValid)
     {
-        <span class="badge @(Model.IsPublished ? "bg-success" : "bg-secondary")">@(Model.IsPublished ? "Published" : "Unpublished")</span>
+        <div class="alert alert-info" role="status">Live updates are paused while this form has errors.</div>
     }
-    <h1>@Model.Name</h1>
-    <p>World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
-    <p class="lead">@Model.Summary</p>
-    @if (Model.Tags.Count > 0)
-    {
-        <p class="d-flex flex-wrap gap-1" aria-label="Tags">
-            @foreach (string tag in Model.Tags)
-            {
-                <span class="badge bg-light text-dark border">@tag</span>
-            }
-        </p>
-    }
-    <p class="text-muted">Created on @Model.CreatedOn.ToString("dd MMM yyyy")</p>
-
-    @if (!string.IsNullOrWhiteSpace(Model.RenderedDetails))
-    {
-        <div class="entry-details">@Html.Raw(Model.RenderedDetails)</div>
-    }
-
-    <div class="d-flex gap-2">
-        @if (Model.CanEdit)
-        {
-            <a asp-controller="Entries" asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
-        }
-        @if (Model.CanDelete)
-        {
-            <a asp-controller="Entries" asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
-        }
-        @if (Model.CanEdit)
-        {
-            <a asp-controller="Entries" asp-action="History" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Revision history</a>
-        }
-        <a asp-controller="Entries" asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-link">More entries in this world</a>
+    <div data-entry-details-content>
+        <partial name="_EntryDetailsFragment" model="Model" />
     </div>
 </div>
 
-<section id="relationships" class="mb-4">
-    <h2>Relationships (@Model.Relationships.Count)</h2>
-    @if (!Model.Relationships.Any())
-    {
-        <p class="text-muted">No relationships yet.</p>
-    }
-    else
-    {
-        <ul class="list-group mb-3">
-            @foreach (EntryRelationshipViewModel relationship in Model.Relationships)
-            {
-                <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span><strong>@relationship.RelationshipTypeName</strong> <a asp-action="Details" asp-route-id="@relationship.RelatedEntryId">@relationship.RelatedEntryName</a> <span class="text-muted">(@relationship.RelatedEntryTypeName)</span></span>
-                    @if (Model.CanEdit)
-                    {
-                        <form asp-action="RemoveRelationship" method="post">
-                            <input type="hidden" name="entryId" value="@Model.Id" />
-                            <input type="hidden" name="relationshipId" value="@relationship.RelationshipId" />
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove connection</button>
-                        </form>
-                    }
-                </li>
-            }
-        </ul>
-    }
-
-    @if (Model.CanEdit)
-    {
-        @if (!Model.RelationshipOptions.Any())
-        {
-            <p class="text-muted">No valid relationship targets are available for this entry.</p>
-        }
-        else
-        {
-            <h3>Add a relationship</h3>
-            @foreach (EntryRelationshipTypeOptionViewModel option in Model.RelationshipOptions)
-            {
-                <form asp-action="AddRelationship" method="post" class="row row-cols-lg-auto g-2 align-items-center mb-2">
-                    <input type="hidden" name="sourceEntryId" value="@Model.Id" />
-                    <input type="hidden" name="relationshipTypeId" value="@option.Id" />
-                    <div class="col-12"><label class="form-label" for="target-@option.Id">@option.Name</label></div>
-                    <div class="col-12">
-                        <select id="target-@option.Id" name="targetEntryId" class="form-select">
-                            @foreach (EntryRelationshipTargetViewModel target in option.Targets)
-                            {
-                                <option value="@target.Id">@target.Name (@target.EntryTypeName)</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-12"><button type="submit" class="btn btn-primary">Add</button></div>
-                </form>
-            }
-        }
-    }
-</section>
-
-<h2 id="notes">Notes (@Model.Notes.Count()/@EntityValidation.Note.MaxNotesPerEntry)</h2>
-
-@if (Model.CanAddNote && Model.Notes.Count() < EntityValidation.Note.MaxNotesPerEntry)
-{
-    <partial name="_NoteForm" model="Model.NewNote" />
-}
-else
-{
-    <div asp-validation-summary="All" class="text-danger"></div>
-    @if (Model.CanAddNote)
-    {
-        <p class="text-muted">This entry has reached the limit of @EntityValidation.Note.MaxNotesPerEntry notes. Remove a note before adding another.</p>
-    }
-}
-
-@if (!Model.Notes.Any())
-{
-    <p class="text-muted">No notes yet.</p>
-}
-else
-{
-    @foreach (NoteViewModel note in Model.Notes)
-    {
-        <partial name="_NoteItem" model="note" />
-    }
-}
-
-<section id="comments" class="mt-4">
-    <h2>Comments (@Model.Comments.Count)</h2>
-    @foreach (CommentViewModel comment in Model.Comments)
-    {
-        <partial name="_CommentItem" model="comment" />
-    }
-    <form asp-controller="Comments" asp-action="Add" method="post">
-        <input asp-for="NewComment.EntryId" type="hidden" />
-        <div class="mb-3">
-            <label asp-for="NewComment.Text" class="form-label">Comment</label>
-            <textarea asp-for="NewComment.Text" class="form-control" rows="3"></textarea>
-            <span asp-validation-for="NewComment.Text" class="text-danger"></span>
-        </div>
-        <button type="submit" class="btn btn-primary">Add comment</button>
-    </form>
-</section>
-
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @if (ViewData.ModelState.IsValid)
+    {
+        <script src="~/lib/signalr/signalr.min.js"></script>
+        <script src="~/js/entry-details-live.js" asp-append-version="true"></script>
+    }
 }

@@ -16,14 +16,16 @@ public sealed class WorldMembershipService : IWorldMembershipService
     private readonly ICurrentUserService currentUser;
     private readonly IWorldAccessService worldAccess;
     private readonly ILookupNormalizer normalizer;
+    private readonly IWorldConnectionCoordinator connections;
 
     public WorldMembershipService(ApplicationDbContext context, ICurrentUserService currentUser,
-        IWorldAccessService worldAccess, ILookupNormalizer normalizer)
+        IWorldAccessService worldAccess, ILookupNormalizer normalizer, IWorldConnectionCoordinator connections)
     {
         this.context = context;
         this.currentUser = currentUser;
         this.worldAccess = worldAccess;
         this.normalizer = normalizer;
+        this.connections = connections;
     }
 
     public async Task<WorldMembersViewModel> GetMembersAsync(int worldId)
@@ -66,6 +68,7 @@ public sealed class WorldMembershipService : IWorldMembershipService
         if (await context.WorldInvitations.AnyAsync(invitation => invitation.WorldId == worldId && invitation.RecipientId == recipient.Id))
             return ServiceResult.Failure("This account already has a pending invitation.");
         context.WorldInvitations.Add(new WorldInvitation { WorldId = worldId, RecipientId = recipient.Id, Role = role });
+        context.Notifications.Add(new Notification { RecipientId = recipient.Id, WorldId = worldId, Kind = NotificationKind.InvitationReceived });
         Record(worldId, "invitation.created", recipient.Id, role.ToString());
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -91,7 +94,10 @@ public sealed class WorldMembershipService : IWorldMembershipService
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> RemoveMemberAsync(int worldId, string userId)
+    public Task<ServiceResult> RemoveMemberAsync(int worldId, string userId) =>
+        connections.SynchronizeAsync(() => RemoveMemberCoreAsync(worldId, userId));
+
+    private async Task<ServiceResult> RemoveMemberCoreAsync(int worldId, string userId)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         World world = await RequireOwnerAsync(worldId);
@@ -99,6 +105,7 @@ public sealed class WorldMembershipService : IWorldMembershipService
         WorldMember? member = await context.WorldMembers.SingleOrDefaultAsync(member => member.WorldId == worldId && member.UserId == userId);
         if (member == null) return ServiceResult.Failure("The member was not found.");
         if (member.Role == WorldRole.Owner) return ServiceResult.Failure("An owner cannot be removed here.");
+        await connections.RemoveMemberAsync(worldId, userId);
         context.WorldMembers.Remove(member);
         Record(worldId, "member.removed", userId, member.Role.ToString());
         await context.SaveChangesAsync();
@@ -160,6 +167,13 @@ public sealed class WorldMembershipService : IWorldMembershipService
             context.WorldMembers.Add(new WorldMember { WorldId = invitation.WorldId, UserId = userId, Role = invitation.Role });
         }
         context.WorldInvitations.Remove(invitation);
+        string ownerId = await context.Worlds.Where(world => world.Id == invitation.WorldId).Select(world => world.OwnerId).SingleAsync();
+        context.Notifications.Add(new Notification
+        {
+            RecipientId = ownerId,
+            WorldId = invitation.WorldId,
+            Kind = accept ? NotificationKind.InvitationAccepted : NotificationKind.InvitationDeclined
+        });
         Record(invitation.WorldId, accept ? "invitation.accepted" : "invitation.declined", userId, invitation.Role.ToString());
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
