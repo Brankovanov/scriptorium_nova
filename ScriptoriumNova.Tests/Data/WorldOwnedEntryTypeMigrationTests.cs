@@ -88,6 +88,13 @@ public sealed class WorldOwnedEntryTypeMigrationTests
                 return;
             }
 
+            List<World> worlds = await context.Worlds.OrderBy(world => world.Id).ToListAsync();
+            Assert.Equal(new[] { "world-101", "world-102" }, worlds.Select(world => world.Slug));
+            Assert.All(worlds, world => Assert.Equal(WorldVisibility.Private, world.Visibility));
+            Assert.All(worlds, world => Assert.Null(world.ShareToken));
+            Assert.All(worlds, world => Assert.Null(world.AllowedOrigins));
+            Assert.All(await context.Entries.ToListAsync(), entry => Assert.False(entry.IsPublished));
+
             Assert.Equal(12, await context.EntryTypes.CountAsync());
             Assert.Equal(6, await context.EntryTypes.CountAsync(type => type.WorldId == 101));
             Assert.Equal(6, await context.EntryTypes.CountAsync(type => type.WorldId == 102));

@@ -62,7 +62,7 @@ Unlisted worlds do not appear in the gallery. Their owner-only share URL contain
 
 The JSON API is read-only and versioned under `/api/v1/public/worlds/{slug}`. It includes the world, paged entries (search, type and tag filters), individual entries, tags and relationships. The API returns DTOs only. API documentation is available at `/openapi/v1.json`. Owners can list exact HTTP or HTTPS origins, one per line, on the world edit form; only those origins receive CORS response headers for that world's API. No credentials are sent through CORS.
 
-Before deploying this code, create and review the EF migration for visibility, slug, allowed origins and entry publication. Existing worlds must be backfilled to globally unique slugs before the unique index is created; all existing worlds and entries must remain private/unpublished. Back up the database before applying it.
+Before deploying this code, review and apply the `20261218092128_AddPublicPublishing` EF migration. It backfills globally unique `world-{Id}` slugs before creating the unique index and keeps existing worlds private and entries unpublished. Back up the database and verify the target connection before applying it. The application also applies pending migrations at startup.
 
 ## User profile
 
