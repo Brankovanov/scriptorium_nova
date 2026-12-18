@@ -6,7 +6,8 @@
 
 <h1>Create Entry</h1>
 
-<form asp-action="Create" method="post">
+<form asp-action="Create" method="post"
+      data-entry-preview-url-template="@Url.Content("~/worlds/{worldId}/entries/preview")">
     <partial name="_EntryFormFields" model="Model" />
     <button type="submit" class="btn btn-primary">Create</button>
     <a asp-action="Index" class="btn btn-link">Cancel</a>
@@ -14,4 +15,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/entry-preview.js" asp-append-version="true"></script>
 }
