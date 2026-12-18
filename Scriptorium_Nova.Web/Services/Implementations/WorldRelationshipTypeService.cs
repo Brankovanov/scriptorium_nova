@@ -135,7 +135,7 @@ public class WorldRelationshipTypeService : IWorldRelationshipTypeService
 
         int[] sourceTypeIds = await ValidateEntryTypeIdsAsync(worldId, model.SourceEntryTypeIds);
         int[] targetTypeIds = await ValidateEntryTypeIdsAsync(worldId, model.TargetEntryTypeIds);
-        var existingRelationships = await context.Relationships
+        var existingRelationships = await context.Relationships.IgnoreQueryFilters()
             .Where(relationship => relationship.RelationshipTypeId == id && relationship.WorldId == worldId)
             .Select(relationship => new
             {
@@ -201,7 +201,7 @@ public class WorldRelationshipTypeService : IWorldRelationshipTypeService
             WorldId = world.Id,
             WorldName = world.Name,
             Name = type.Name,
-            RelationshipsCount = await context.Relationships.CountAsync(relationship =>
+            RelationshipsCount = await context.Relationships.IgnoreQueryFilters().CountAsync(relationship =>
                 relationship.RelationshipTypeId == id && relationship.WorldId == worldId)
         };
     }
@@ -210,7 +210,7 @@ public class WorldRelationshipTypeService : IWorldRelationshipTypeService
     {
         await RequireOwnerAsync(worldId);
         RelationshipType type = await RequireTypeAsync(worldId, id);
-        int usage = await context.Relationships.CountAsync(relationship =>
+        int usage = await context.Relationships.IgnoreQueryFilters().CountAsync(relationship =>
             relationship.RelationshipTypeId == id && relationship.WorldId == worldId);
         if (usage > 0)
         {
@@ -219,6 +219,13 @@ public class WorldRelationshipTypeService : IWorldRelationshipTypeService
         }
 
         context.RelationshipTypes.Remove(type);
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = worldId,
+            ActorId = currentUser.GetRequiredUserId(),
+            Action = "relationship_type.deleted",
+            Detail = $"Relationship type ID: {id}"
+        });
         await context.SaveChangesAsync();
         return ServiceResult.Success();
     }

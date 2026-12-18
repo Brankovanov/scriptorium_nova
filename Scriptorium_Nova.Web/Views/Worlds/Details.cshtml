@@ -4,6 +4,8 @@
     ViewData["Title"] = Model.Name;
 }
 
+<partial name="~/Views/WorldEntryTypes/_StatusMessage.cshtml" />
+
 <div class="d-flex justify-content-between align-items-start mb-3">
     <div>
         <span class="badge bg-secondary mb-2">@Model.Role</span>
@@ -17,6 +19,7 @@
             <a asp-controller="WorldEntryTypes" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage entry types</a>
             <a asp-controller="WorldRelationshipTypes" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage relationship types</a>
             <a asp-controller="WorldMembers" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage members</a>
+            <a asp-controller="WorldActivity" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Activity</a>
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>
             <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
         </div>
@@ -31,6 +34,10 @@
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <p class="mb-0">This world has @Model.EntryCount entries and @Model.MemberCount members.</p>
     <a asp-controller="WorldTags" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary btn-sm">Browse tags</a>
+    @if (Model.Role >= WorldRole.Author)
+    {
+        <a asp-controller="EntryTrash" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary btn-sm">Entry trash</a>
+    }
 </div>
 
 <section class="row g-3 mb-4" aria-label="World dashboard">

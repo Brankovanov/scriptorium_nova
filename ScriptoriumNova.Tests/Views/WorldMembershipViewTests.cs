@@ -19,6 +19,7 @@ public sealed class WorldMembershipViewTests : IAsyncLifetime
         var model = new WorldDetailsViewModel { Id = 7, Name = "World", OwnerName = "Owner", CanManage = canManage };
         string html = await renderer.RenderAsync("/Views/Worlds/Details.cshtml", model, controllerName: "Worlds");
         Assert.Equal(canManage, html.Contains("Manage members", StringComparison.Ordinal));
+        Assert.Equal(canManage, html.Contains("/Worlds/7/Activity", StringComparison.Ordinal));
         if (canManage) Assert.Contains("/Worlds/7/Members", html);
     }
 
@@ -40,6 +41,17 @@ public sealed class WorldMembershipViewTests : IAsyncLifetime
         Assert.Contains("&lt;world&gt;", html);
         Assert.Contains("&lt;member&gt;", html);
         Assert.DoesNotContain("<member>", html);
+    }
+
+    [Fact]
+    public async Task TransferConfirmation_UsesProtectedPostAndEncodesNames()
+    {
+        var model = new TransferWorldOwnershipViewModel(7, "<world>", "member", "<member>");
+        string html = await renderer.RenderAsync("/Views/WorldMembers/Transfer.cshtml", model, controllerName: "WorldMembers", actionName: "Transfer");
+        Assert.Contains("/Worlds/7/Members/Transfer", html);
+        Assert.Contains("__RequestVerificationToken", html);
+        Assert.Contains("&lt;world&gt;", html);
+        Assert.Contains("&lt;member&gt;", html);
     }
 
     [Fact]

@@ -40,6 +40,8 @@ public sealed class WorldEntryTypeServiceTests : IDisposable
         Assert.Null(spell.Description);
         Assert.True((await service.DeleteAsync(world.Id, spell.Id)).Succeeded);
         Assert.Null(await context.EntryTypes.FindAsync(spell.Id));
+        ActivityLogEntry log = Assert.Single(await context.ActivityLogEntries.ToListAsync());
+        Assert.Equal(("entry_type.deleted", world.Id, "owner"), (log.Action, log.WorldId, log.ActorId));
     }
 
     [Fact]
@@ -78,7 +80,7 @@ public sealed class WorldEntryTypeServiceTests : IDisposable
         Assert.Equal(0, confirmation.RelationshipTypesCount);
         var result = await service.DeleteAsync(first.Id, entry.EntryTypeId);
         Assert.False(result.Succeeded);
-        Assert.Contains("Reassign or delete", result.Error);
+        Assert.Contains("Reassign active entries", result.Error);
         Assert.NotNull(await context.EntryTypes.FindAsync(entry.EntryTypeId));
     }
 

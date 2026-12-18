@@ -247,7 +247,7 @@ public sealed class WorldServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAsync_Owner_RemovesWorldMembersAndEntries()
+    public async Task DeleteAsync_Owner_HidesWorldMembersAndEntries()
     {
         int worldId;
         using (ApplicationDbContext setup = factory.CreateContext())
@@ -255,6 +255,7 @@ public sealed class WorldServiceTests : IDisposable
             TestData.AddUser(setup, "owner");
             World world = TestData.AddWorld(setup, "owner");
             worldId = world.Id;
+            TestData.AddWorld(setup, "owner", "Another world");
             Entry first = TestData.AddEntry(setup, worldId, "owner", "First entry");
             Entry second = TestData.AddEntry(setup, worldId, "owner", "Second entry");
             RelationshipType relationshipType = new() { WorldId = worldId, Name = "related to" };
@@ -282,13 +283,17 @@ public sealed class WorldServiceTests : IDisposable
 
         await using ApplicationDbContext verify = factory.CreateContext();
 
-        Assert.False(await verify.Worlds.AnyAsync());
-        Assert.False(await verify.WorldMembers.AnyAsync());
+        Assert.False(await verify.Worlds.AnyAsync(world => world.Id == worldId));
+        Assert.False(await verify.WorldMembers.AnyAsync(member => member.WorldId == worldId));
+        Assert.True(await verify.Worlds.IgnoreQueryFilters().AnyAsync(world => world.Id == worldId && world.DeletedOn != null));
+        Assert.Equal(2, await verify.Entries.IgnoreQueryFilters().CountAsync(entry => entry.WorldId == worldId));
         Assert.False(await verify.Entries.AnyAsync());
         Assert.False(await verify.Relationships.AnyAsync());
         Assert.False(await verify.RelationshipTypes.AnyAsync());
         Assert.False(await verify.Tags.AnyAsync());
         Assert.False(await verify.EntryTags.AnyAsync());
+        ActivityLogEntry log = Assert.Single(await verify.ActivityLogEntries.ToListAsync());
+        Assert.Equal(("world.deleted", worldId, "owner"), (log.Action, log.WorldId, log.ActorId));
     }
 
     [Fact]

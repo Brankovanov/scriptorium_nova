@@ -66,6 +66,7 @@ public sealed class WorldMembershipService : IWorldMembershipService
         if (await context.WorldInvitations.AnyAsync(invitation => invitation.WorldId == worldId && invitation.RecipientId == recipient.Id))
             return ServiceResult.Failure("This account already has a pending invitation.");
         context.WorldInvitations.Add(new WorldInvitation { WorldId = worldId, RecipientId = recipient.Id, Role = role });
+        Record(worldId, "invitation.created", recipient.Id, role.ToString());
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
@@ -80,7 +81,11 @@ public sealed class WorldMembershipService : IWorldMembershipService
         WorldMember? member = await context.WorldMembers.SingleOrDefaultAsync(member => member.WorldId == worldId && member.UserId == userId);
         if (member == null) return ServiceResult.Failure("The member was not found.");
         if (member.Role == WorldRole.Owner) return ServiceResult.Failure("An owner cannot be changed here.");
-        member.Role = role;
+        if (member.Role != role)
+        {
+            Record(worldId, "member.role_changed", userId, $"{member.Role} -> {role}");
+            member.Role = role;
+        }
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
@@ -95,6 +100,34 @@ public sealed class WorldMembershipService : IWorldMembershipService
         if (member == null) return ServiceResult.Failure("The member was not found.");
         if (member.Role == WorldRole.Owner) return ServiceResult.Failure("An owner cannot be removed here.");
         context.WorldMembers.Remove(member);
+        Record(worldId, "member.removed", userId, member.Role.ToString());
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> TransferOwnershipAsync(int worldId, string userId)
+    {
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        World authorized = await RequireOwnerAsync(worldId);
+        string ownerId = currentUser.GetRequiredUserId();
+        if (userId == ownerId) return ServiceResult.Failure("Choose another member.");
+        WorldMember? target = await context.WorldMembers.SingleOrDefaultAsync(member =>
+            member.WorldId == worldId && member.UserId == userId);
+        if (target == null || !IsMemberRole(target.Role))
+            return ServiceResult.Failure("Choose an existing reader or author.");
+        List<WorldMember> owners = await context.WorldMembers.Where(member =>
+            member.WorldId == worldId && member.Role == WorldRole.Owner).ToListAsync();
+        if (owners.Count != 1 || owners[0].UserId != ownerId)
+            return ServiceResult.Failure("The world's ownership is inconsistent; contact an administrator.");
+        if (!await context.Worlds.AnyAsync(world => world.OwnerId == ownerId && world.Id != worldId))
+            return ServiceResult.Failure("You must own another world before transferring your last one.");
+
+        World world = await context.Worlds.SingleAsync(item => item.Id == authorized.Id);
+        owners[0].Role = WorldRole.Author;
+        target.Role = WorldRole.Owner;
+        world.OwnerId = userId;
+        Record(worldId, "ownership.transferred", userId, "Previous owner became Author");
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
@@ -107,6 +140,7 @@ public sealed class WorldMembershipService : IWorldMembershipService
         WorldInvitation? invitation = await context.WorldInvitations.SingleOrDefaultAsync(item => item.WorldId == worldId && item.Id == invitationId);
         if (invitation == null) return ServiceResult.Failure("The invitation was not found.");
         context.WorldInvitations.Remove(invitation);
+        Record(worldId, "invitation.revoked", invitation.RecipientId, invitation.Role.ToString());
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
@@ -126,6 +160,7 @@ public sealed class WorldMembershipService : IWorldMembershipService
             context.WorldMembers.Add(new WorldMember { WorldId = invitation.WorldId, UserId = userId, Role = invitation.Role });
         }
         context.WorldInvitations.Remove(invitation);
+        Record(invitation.WorldId, accept ? "invitation.accepted" : "invitation.declined", userId, invitation.Role.ToString());
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
@@ -140,6 +175,16 @@ public sealed class WorldMembershipService : IWorldMembershipService
             throw new ForbiddenException("Only the world owner can manage members.");
         return world;
     }
+
+    private void Record(int worldId, string action, string subjectUserId, string detail) =>
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = worldId,
+            ActorId = currentUser.GetRequiredUserId(),
+            SubjectUserId = subjectUserId,
+            Action = action,
+            Detail = detail
+        });
 
     private static bool IsMemberRole(WorldRole role) => role is WorldRole.Reader or WorldRole.Author;
 }

@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
@@ -61,7 +62,8 @@ public class AdminWorldService : AdminServiceBase, IAdminWorldService
 	{
 		EnsureAdministrator();
 
-		World world = await context.Worlds.FindAsync(id)
+		await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+		World world = await context.Worlds.SingleOrDefaultAsync(item => item.Id == id)
 			?? throw new NotFoundException($"World {id} was not found.");
 
 		int ownedByOwner = await context.Worlds.CountAsync(w => w.OwnerId == world.OwnerId);
@@ -72,9 +74,25 @@ public class AdminWorldService : AdminServiceBase, IAdminWorldService
 				"This is the only world its owner has, so it cannot be deleted.");
 		}
 
-		// The database cascades to members, entries and (through entries) notes.
-		context.Worlds.Remove(world);
-		await context.SaveChangesAsync();
+		world.DeletedOn = DateTime.UtcNow;
+		world.Visibility = WorldVisibility.Private;
+		world.ShareToken = null;
+		context.ActivityLogEntries.Add(new ActivityLogEntry
+		{
+			WorldId = id,
+			ActorId = CurrentUserId,
+			SubjectUserId = world.OwnerId,
+			Action = "world.deleted_by_admin"
+		});
+		try
+		{
+			await context.SaveChangesAsync();
+		}
+		catch (DbUpdateConcurrencyException)
+		{
+			throw new WorldConcurrencyException();
+		}
+		await transaction.CommitAsync();
 
 		return ServiceResult.Success();
 	}

@@ -36,6 +36,12 @@ public class DomainExceptionFilter : IExceptionFilter
                 context.ExceptionHandled = true;
                 break;
 
+            case WorldConcurrencyException ex:
+                _logger.LogInformation("Concurrency conflict: {Message}", ex.Message);
+                context.Result = new ConflictObjectResult(ex.Message);
+                context.ExceptionHandled = true;
+                break;
+
             case DomainException ex:
                 _logger.LogInformation("Bad request: {Message}", ex.Message);
                 context.Result = new BadRequestObjectResult(ex.Message);

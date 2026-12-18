@@ -5,6 +5,7 @@ using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
+using Scriptorium_Nova.Web.ViewModels.Comments;
 using Scriptorium_Nova.Web.ViewModels.Notes;
 
 namespace Scriptorium_Nova.Web.Services.Implementations;
@@ -135,13 +136,28 @@ public class EntryService : IEntryService
                             m.UserId == currentUser.UserId && m.Role >= WorldRole.Author),
                         CreatedOn = n.CreatedOn
                     })
-                    .ToList()
+                    .ToList(),
+                NewComment = new CommentFormViewModel { EntryId = e.Id }
             })
             .FirstOrDefaultAsync();
 
         if (model != null)
         {
             model.Tags = await GetTagNamesAsync(id);
+            string? userId = currentUser.UserId;
+            model.Comments = await context.Comments.AsNoTracking()
+                .Where(comment => comment.EntryId == id && context.WorldMembers.Any(member =>
+                    member.WorldId == comment.Entry.WorldId && member.UserId == userId))
+                .OrderBy(comment => comment.CreatedOn).ThenBy(comment => comment.Id)
+                .Select(comment => new CommentViewModel
+                {
+                    Id = comment.Id,
+                    AuthorName = comment.Author.DisplayName,
+                    Text = comment.Text,
+                    CreatedOn = comment.CreatedOn,
+                    CanDelete = comment.AuthorId == userId || context.WorldMembers.Any(member =>
+                        member.WorldId == comment.Entry.WorldId && member.UserId == userId && member.Role == WorldRole.Owner)
+                }).ToListAsync();
         }
 
         return model;
@@ -225,6 +241,16 @@ public class EntryService : IEntryService
         await context.SaveChangesAsync();
         await SyncTagsAsync(entry.Id, model.WorldId, tags);
         AddRevision(entry, changeNote);
+        if (entry.IsPublished)
+        {
+            context.ActivityLogEntries.Add(new ActivityLogEntry
+            {
+                WorldId = entry.WorldId,
+                ActorId = currentUser.GetRequiredUserId(),
+                Action = "entry.publication_changed",
+                Detail = $"Entry ID: {entry.Id}; Published: True"
+            });
+        }
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -254,7 +280,7 @@ public class EntryService : IEntryService
         }
 
         if ((entry.WorldId != model.WorldId || entry.EntryTypeId != model.EntryTypeId) &&
-            await context.Relationships.AnyAsync(relationship =>
+            await context.Relationships.IgnoreQueryFilters().AnyAsync(relationship =>
                 relationship.SourceEntryId == id || relationship.TargetEntryId == id))
         {
             throw new InvalidEntryEditException(
@@ -266,6 +292,8 @@ public class EntryService : IEntryService
             throw new EntryConcurrencyException();
         }
 
+        bool wasPublished = entry.IsPublished;
+        int originalWorldId = entry.WorldId;
         entry.Name = model.Name.Trim();
         entry.NameNormalized = UniqueNameNormalizer.Normalize(entry.Name);
         entry.Summary = model.Summary.Trim();
@@ -281,6 +309,16 @@ public class EntryService : IEntryService
         }
         entry.EntryTypeId = model.EntryTypeId;
         entry.WorldId = model.WorldId;
+        if (wasPublished != entry.IsPublished || (wasPublished && originalWorldId != entry.WorldId))
+        {
+            context.ActivityLogEntries.Add(new ActivityLogEntry
+            {
+                WorldId = originalWorldId,
+                ActorId = currentUser.GetRequiredUserId(),
+                Action = "entry.publication_changed",
+                Detail = $"Entry ID: {entry.Id}; Published: {entry.IsPublished}; Destination world ID: {entry.WorldId}"
+            });
+        }
 
         await SyncTagsAsync(entry.Id, model.WorldId, tags);
         AddRevision(entry, changeNote);
@@ -382,7 +420,7 @@ public class EntryService : IEntryService
 
         string restoredName = revision.Name.Trim();
         string normalizedName = UniqueNameNormalizer.Normalize(restoredName);
-        bool nameExists = await context.Entries.AnyAsync(candidate =>
+        bool nameExists = await context.Entries.IgnoreQueryFilters().AnyAsync(candidate =>
             candidate.Id != id &&
             candidate.WorldId == entry.WorldId &&
             candidate.EntryTypeId == entry.EntryTypeId &&
@@ -398,6 +436,13 @@ public class EntryService : IEntryService
         entry.Details = revision.Details;
         entry.Status = revision.Status;
         AddRevision(entry, $"Restored revision {revision.Id}");
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = entry.WorldId,
+            ActorId = currentUser.GetRequiredUserId(),
+            Action = "entry.revision_restored",
+            Detail = $"Entry ID: {entry.Id}; Revision ID: {revision.Id}"
+        });
         try
         {
             await context.SaveChangesAsync();
@@ -419,16 +464,23 @@ public class EntryService : IEntryService
             return false;
         }
 
-        List<Relationship> relationships = await context.Relationships
-            .Where(relationship => relationship.SourceEntryId == id || relationship.TargetEntryId == id)
-            .ToListAsync();
-        context.Relationships.RemoveRange(relationships);
-        List<EntryTag> entryTags = await context.EntryTags
-            .Where(entryTag => entryTag.EntryId == id)
-            .ToListAsync();
-        context.EntryTags.RemoveRange(entryTags);
-        context.Entries.Remove(entry);
-        await context.SaveChangesAsync();
+        entry.DeletedOn = DateTime.UtcNow;
+        entry.IsPublished = false;
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = entry.WorldId,
+            ActorId = currentUser.GetRequiredUserId(),
+            Action = "entry.deleted",
+            Detail = $"Entry ID: {entry.Id}"
+        });
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new EntryConcurrencyException();
+        }
 
         return true;
     }
@@ -464,7 +516,7 @@ public class EntryService : IEntryService
     {
         await worldAccess.RequireRoleAsync(worldId, WorldRole.Author);
         string normalized = UniqueNameNormalizer.Normalize(name.Trim());
-        return await context.Entries.AnyAsync(e =>
+        return await context.Entries.IgnoreQueryFilters().AnyAsync(e =>
             e.WorldId == worldId &&
             e.EntryTypeId == entryTypeId &&
             e.NameNormalized == normalized &&

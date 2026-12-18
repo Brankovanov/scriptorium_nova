@@ -1,0 +1,12 @@
+@model Scriptorium_Nova.Web.ViewModels.WorldMembers.TransferWorldOwnershipViewModel
+@{
+	ViewData["Title"] = "Transfer ownership";
+}
+<h1>Transfer ownership</h1>
+<p>Transfer ownership of @Model.WorldName to @Model.DisplayName? They will control this world, and you will remain an author.</p>
+<p>You must own another world before transferring your last one.</p>
+<form asp-action="TransferConfirmed" asp-route-worldId="@Model.WorldId" method="post">
+	<input type="hidden" name="userId" value="@Model.UserId" />
+	<button type="submit" class="btn btn-outline-danger">Confirm ownership transfer</button>
+	<a asp-action="Index" asp-route-worldId="@Model.WorldId" class="btn btn-outline-secondary">Cancel</a>
+</form>

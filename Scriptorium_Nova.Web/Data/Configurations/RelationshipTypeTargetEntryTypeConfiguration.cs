@@ -8,6 +8,7 @@ public class RelationshipTypeTargetEntryTypeConfiguration : IEntityTypeConfigura
 {
     public void Configure(EntityTypeBuilder<RelationshipTypeTargetEntryType> builder)
     {
+        builder.HasQueryFilter(item => item.RelationshipType.World.DeletedOn == null);
         builder.HasKey(allowedType => new { allowedType.RelationshipTypeId, allowedType.EntryTypeId });
 
         builder.HasOne(allowedType => allowedType.RelationshipType)

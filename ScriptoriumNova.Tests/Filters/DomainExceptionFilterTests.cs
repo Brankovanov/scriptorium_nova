@@ -72,4 +72,17 @@ public class DomainExceptionFilterTests
         Assert.Contains("Reload the page", Assert.IsType<string>(result.Value));
         Assert.True(context.ExceptionHandled);
     }
+
+    [Fact]
+    public void OnException_WorldConcurrencyException_SetsConflictResultAndHandles()
+    {
+        var context = CreateContext(new WorldConcurrencyException());
+
+        _filter.OnException(context);
+
+        var result = Assert.IsType<ConflictObjectResult>(context.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, result.StatusCode);
+        Assert.Contains("Reload the page", Assert.IsType<string>(result.Value));
+        Assert.True(context.ExceptionHandled);
+    }
 }

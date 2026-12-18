@@ -57,7 +57,7 @@ public sealed class WorldRelationshipTypeViewTests : IAsyncLifetime
         }
         else
         {
-            Assert.Contains("Remove those relationships", html);
+            Assert.Contains("Restore trashed entries", html);
         }
     }
 

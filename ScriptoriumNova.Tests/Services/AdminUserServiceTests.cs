@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
@@ -72,6 +73,8 @@ public sealed class AdminUserServiceTests : IDisposable
 		Assert.True(result.Succeeded);
 		ApplicationUser locked = (await Users(scope).FindByIdAsync("member-1"))!;
 		Assert.True(await Users(scope).IsLockedOutAsync(locked));
+		ActivityLogEntry log = Assert.Single(await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
+		Assert.Equal(("account.locked", "admin-1", "member-1"), (log.Action, log.ActorId, log.SubjectUserId));
 	}
 
 	[Fact]
@@ -110,6 +113,8 @@ public sealed class AdminUserServiceTests : IDisposable
 		Assert.True(result.Succeeded);
 		ApplicationUser unlocked = (await Users(scope).FindByIdAsync("member-1"))!;
 		Assert.False(await Users(scope).IsLockedOutAsync(unlocked));
+		Assert.Equal(new[] { "account.locked", "account.unlocked" },
+			await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.OrderBy(entry => entry.Id).Select(entry => entry.Action).ToListAsync());
 	}
 
 	[Fact]
@@ -124,6 +129,7 @@ public sealed class AdminUserServiceTests : IDisposable
 		Assert.True(result.Succeeded);
 		ApplicationUser promoted = (await Users(scope).FindByIdAsync("member-1"))!;
 		Assert.True(await Users(scope).IsInRoleAsync(promoted, RoleNames.Administrator));
+		Assert.Equal("account.administrator_granted", (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.SingleAsync()).Action);
 	}
 
 	[Fact]
@@ -138,6 +144,23 @@ public sealed class AdminUserServiceTests : IDisposable
 		Assert.True(result.Succeeded);
 		ApplicationUser demoted = (await Users(scope).FindByIdAsync("admin-2"))!;
 		Assert.False(await Users(scope).IsInRoleAsync(demoted, RoleNames.Administrator));
+		Assert.Equal("account.administrator_removed", (await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.SingleAsync()).Action);
+	}
+
+	[Fact]
+	public async Task AuditFailure_RollsBackIdentityChanges()
+	{
+		using IServiceScope scope = host.CreateScope();
+		await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "admin-1", RoleNames.Administrator);
+		await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "member-1", RoleNames.User);
+		var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+		await context.Database.ExecuteSqlRawAsync("CREATE TRIGGER reject_audit BEFORE INSERT ON ActivityLogEntries BEGIN SELECT RAISE(ABORT, 'audit rejected'); END;");
+		await Assert.ThrowsAsync<DbUpdateException>(() => CreateService(scope, "admin-1").SetAdministratorAsync("member-1", true));
+
+		using IServiceScope verify = host.CreateScope();
+		ApplicationUser user = (await Users(verify).FindByIdAsync("member-1"))!;
+		Assert.False(await Users(verify).IsInRoleAsync(user, RoleNames.Administrator));
+		Assert.Empty(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
 	}
 
 	[Fact]

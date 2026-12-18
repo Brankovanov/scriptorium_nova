@@ -11,6 +11,7 @@ public class Entry : AuditableEntity
     public Entry()
     {
         Notes = new HashSet<Note>();
+        Comments = new HashSet<Comment>();
         OutgoingRelationships = new HashSet<Relationship>();
         IncomingRelationships = new HashSet<Relationship>();
         EntryTags = new HashSet<EntryTag>();
@@ -20,6 +21,8 @@ public class Entry : AuditableEntity
     public int Id { get; set; }
 
     public Guid RowVersion { get; set; }
+
+    public DateTime? DeletedOn { get; set; }
 
     [Required]
     [StringLength(
@@ -73,6 +76,8 @@ public class Entry : AuditableEntity
     public virtual ApplicationUser CreatedBy { get; set; } = null!;
 
     public virtual ICollection<Note> Notes { get; set; }
+
+    public virtual ICollection<Comment> Comments { get; set; }
 
     public virtual ICollection<Relationship> OutgoingRelationships { get; set; }
 

@@ -8,6 +8,7 @@ public class WorldInvitationConfiguration : IEntityTypeConfiguration<WorldInvita
 {
     public void Configure(EntityTypeBuilder<WorldInvitation> builder)
     {
+        builder.HasQueryFilter(invitation => invitation.World.DeletedOn == null);
         builder.ToTable(table => table.HasCheckConstraint("CK_WorldInvitations_Role", "[Role] IN (1, 2)"));
         builder.HasIndex(invitation => new { invitation.WorldId, invitation.RecipientId }).IsUnique();
         builder.HasIndex(invitation => invitation.RecipientId);

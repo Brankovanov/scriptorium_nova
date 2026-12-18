@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Exceptions;
+using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Profile;
@@ -11,11 +12,13 @@ public class ProfileService : IProfileService
 {
     private readonly UserManager<ApplicationUser> users;
     private readonly ICurrentUserService currentUser;
+    private readonly ApplicationDbContext context;
 
-    public ProfileService(UserManager<ApplicationUser> users, ICurrentUserService currentUser)
+    public ProfileService(UserManager<ApplicationUser> users, ICurrentUserService currentUser, ApplicationDbContext context)
     {
         this.users = users;
         this.currentUser = currentUser;
+        this.context = context;
     }
 
     public async Task<ProfileViewModel> GetAsync()
@@ -54,9 +57,20 @@ public class ProfileService : IProfileService
             return ServiceResult.Failure("Enter your current password and a new password of at most 100 characters.");
         }
 
+        await using var transaction = await context.Database.BeginTransactionAsync();
         IdentityResult result = await users.ChangePasswordAsync(user, currentPassword, newPassword);
-        return result.Succeeded ? ServiceResult.Success()
-            : ServiceResult.Failure(string.Join("; ", result.Errors.Select(error => error.Description)));
+        if (!result.Succeeded)
+            return ServiceResult.Failure(string.Join("; ", result.Errors.Select(error => error.Description)));
+
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            ActorId = user.Id,
+            SubjectUserId = user.Id,
+            Action = "account.password_changed"
+        });
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return ServiceResult.Success();
     }
 
     private async Task<ApplicationUser> RequireUserAsync() =>

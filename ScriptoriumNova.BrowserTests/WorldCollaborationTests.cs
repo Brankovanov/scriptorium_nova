@@ -118,8 +118,21 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
             await Assertions.Expect(reader.GetByText("A note for collaborators.")).ToBeVisibleAsync();
             Assert.Equal(0, await reader.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true }).CountAsync());
             Assert.Equal(0, await reader.GetByRole(AriaRole.Button, new() { Name = "Add note" }).CountAsync());
+            await reader.Locator("#NewComment_Text").FillAsync("Reader comment <script>not executable</script>");
+            await reader.GetByRole(AriaRole.Button, new() { Name = "Add comment" }).ClickAsync();
+            await Assertions.Expect(reader.GetByText("Reader comment <script>not executable</script>")).ToBeVisibleAsync();
+            Assert.Equal(0, await reader.Locator("#comments article script").CountAsync());
+            await owner.GotoAsync(entryUrl);
+            await Assertions.Expect(owner.GetByText("Reader comment <script>not executable</script>")).ToBeVisibleAsync();
+            await owner.GetByRole(AriaRole.Button, new() { Name = "Delete comment" }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("Reader comment <script>not executable</script>")).Not.ToBeVisibleAsync();
             IResponse? forbiddenResponse = await reader.GotoAsync(membersUrl);
             Assert.Equal(403, forbiddenResponse?.Status);
+            Assert.Equal(403, (await reader.GotoAsync($"{app.BaseUrl}/Worlds/{worldId}/Activity"))?.Status);
+            await owner.GotoAsync(worldUrl);
+            await owner.GetByRole(AriaRole.Link, new() { Name = "Activity", Exact = true }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("invitation.created")).ToBeVisibleAsync();
+            await Assertions.Expect(owner.GetByText("invitation.accepted")).ToBeVisibleAsync();
             string entryId = new Uri(entryUrl).Segments.Last().TrimEnd('/');
             IResponse? editResponse = await reader.GotoAsync($"{app.BaseUrl}/Entries/Edit/{entryId}");
             Assert.Equal(404, editResponse?.Status);
@@ -140,6 +153,36 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
             await Assertions.Expect(owner.GetByText("Member removed.")).ToBeVisibleAsync();
             IResponse? response = await reader.GotoAsync(worldUrl);
             Assert.Equal(404, response?.Status);
+
+            await owner.Locator("#Invitation_Email").FillAsync(readerEmail);
+            await owner.Locator("#Invitation_Role").SelectOptionAsync("1");
+            await owner.GetByRole(AriaRole.Button, new() { Name = "Send invitation" }).ClickAsync();
+            await reader.GotoAsync($"{app.BaseUrl}/Invitations");
+            await reader.GetByRole(AriaRole.Button, new() { Name = "Accept" }).ClickAsync();
+            await owner.GotoAsync(membersUrl);
+            await owner.GetByRole(AriaRole.Row).Filter(new() { HasText = readerEmail }).GetByRole(AriaRole.Link, new() { Name = "Transfer ownership" }).ClickAsync();
+            await Assertions.Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Transfer ownership" })).ToBeVisibleAsync();
+            await owner.GetByRole(AriaRole.Button, new() { Name = "Confirm ownership transfer" }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("Ownership transferred. You remain an author.")).ToBeVisibleAsync();
+            Assert.Equal(403, (await owner.GotoAsync(membersUrl))?.Status);
+            await reader.GotoAsync(membersUrl);
+            await Assertions.Expect(reader.GetByRole(AriaRole.Heading, new() { Name = "Members of Collaborative World" })).ToBeVisibleAsync();
+            await Assertions.Expect(reader.GetByRole(AriaRole.Row).Filter(new() { HasText = ownerEmail })).ToContainTextAsync("Author");
+            await Assertions.Expect(reader.GetByRole(AriaRole.Row).Filter(new() { HasText = readerEmail })).ToContainTextAsync("Owner");
+            Assert.Equal(403, (await owner.GotoAsync($"{app.BaseUrl}/Worlds/{worldId}/Activity"))?.Status);
+            await reader.GotoAsync($"{app.BaseUrl}/Worlds/{worldId}/Activity");
+            await Assertions.Expect(reader.GetByText("ownership.transferred")).ToBeVisibleAsync();
+
+            await reader.GotoAsync(entryUrl);
+            await reader.GetByRole(AriaRole.Link, new() { Name = "Delete", Exact = true }).ClickAsync();
+            await reader.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync();
+            Assert.Equal(404, (await owner.GotoAsync(entryUrl))?.Status);
+            await owner.GotoAsync(worldUrl);
+            await owner.GetByRole(AriaRole.Link, new() { Name = "Entry trash" }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("Example Entry 1")).ToBeVisibleAsync();
+            await owner.GetByRole(AriaRole.Row).Filter(new() { HasText = "Example Entry 1" }).GetByRole(AriaRole.Button, new() { Name = "Restore" }).ClickAsync();
+            await Assertions.Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Example Entry 1" })).ToBeVisibleAsync();
+            await Assertions.Expect(owner.GetByText("A note for collaborators.")).ToBeVisibleAsync();
         }
         catch
         {

@@ -8,6 +8,7 @@ public class EntryTagConfiguration : IEntityTypeConfiguration<EntryTag>
 {
     public void Configure(EntityTypeBuilder<EntryTag> builder)
     {
+        builder.HasQueryFilter(entryTag => entryTag.Entry.DeletedOn == null && entryTag.Entry.World.DeletedOn == null);
         builder.HasKey(entryTag => new { entryTag.EntryId, entryTag.TagId });
         builder.HasIndex(entryTag => new { entryTag.TagId, entryTag.WorldId });
 

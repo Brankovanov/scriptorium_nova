@@ -7,11 +7,7 @@
 <h1>Delete Entry</h1>
 
 <div class="alert alert-warning">
-    Are you sure you want to delete <strong>@Model.Name</strong> (@Model.EntryTypeName)?
-    @if (Model.NotesCount > 0)
-    {
-        <div>This will also delete its @Model.NotesCount note(s).</div>
-    }
+    Move <strong>@Model.Name</strong> (@Model.EntryTypeName) to trash? Its notes, comments, revisions, tags and relationships are retained but hidden until restoration. It will be unpublished and will remain unpublished if restored.
 </div>
 
 <p>World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>

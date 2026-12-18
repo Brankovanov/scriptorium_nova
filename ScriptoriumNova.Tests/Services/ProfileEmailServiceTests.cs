@@ -2,6 +2,7 @@ using System.Net.Mail;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -68,6 +69,32 @@ public sealed class ProfileEmailServiceTests : IDisposable
         Assert.Equal("me", (await Users(verify).FindByNameAsync(NewEmail))!.Id);
         Assert.Equal(new[] { RoleNames.User }, await Users(verify).GetRolesAsync(saved));
         Assert.False((await Service(verify).ConfirmChangeAsync(NewEmail, Code(token!))).Succeeded);
+        ActivityLogEntry log = Assert.Single(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
+        Assert.Equal(("account.email_changed", "me", "me"), (log.Action, log.ActorId, log.SubjectUserId));
+        Assert.Null(log.Detail);
+    }
+
+    [Fact]
+    public async Task Confirmation_AuditFailureRollsBackEmailLoginAndSecurityStamp()
+    {
+        string stamp;
+        using (IServiceScope scope = host.CreateScope())
+        {
+            ApplicationUser user = await AddMe(scope);
+            stamp = user.SecurityStamp!;
+            string code = Code(await Users(scope).GenerateChangeEmailTokenAsync(user, NewEmail));
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await context.Database.ExecuteSqlRawAsync("CREATE TRIGGER reject_profile_audit BEFORE INSERT ON ActivityLogEntries BEGIN SELECT RAISE(ABORT, 'audit rejected'); END;");
+            await Assert.ThrowsAsync<DbUpdateException>(() => Service(scope).ConfirmChangeAsync(NewEmail, code));
+        }
+        using IServiceScope verify = host.CreateScope();
+        ApplicationUser saved = (await Users(verify).FindByIdAsync("me"))!;
+        Assert.Equal("me@test.local", saved.Email);
+        Assert.Equal("me@test.local", saved.UserName);
+        Assert.False(saved.EmailConfirmed);
+        Assert.Equal(stamp, saved.SecurityStamp);
+        Assert.True(await Users(verify).CheckPasswordAsync(saved, Password));
+        Assert.Empty(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
     }
 
     [Theory]

@@ -1,4 +1,5 @@
 ﻿using Scriptorium_Nova.Web.Data.Models;
+using Scriptorium_Nova.Web.ViewModels.Comments;
 using Scriptorium_Nova.Web.ViewModels.Notes;
 
 namespace Scriptorium_Nova.Web.ViewModels.Entries;
@@ -40,6 +41,10 @@ public class EntryDetailsViewModel
     public NoteFormViewModel NewNote { get; set; } = new NoteFormViewModel();
 
     public IEnumerable<NoteViewModel> Notes { get; set; } = new List<NoteViewModel>();
+
+    public CommentFormViewModel NewComment { get; set; } = new();
+
+    public IReadOnlyList<CommentViewModel> Comments { get; set; } = [];
 
     public IReadOnlyList<EntryRelationshipViewModel> Relationships { get; set; } = [];
 

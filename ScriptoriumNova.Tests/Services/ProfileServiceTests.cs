@@ -22,7 +22,8 @@ public sealed class ProfileServiceTests : IDisposable
     public void Dispose() => host.Dispose();
 
     private static ProfileService Service(IServiceScope scope, string id) => new(
-        scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(), TestData.CurrentUser(id));
+        scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(), TestData.CurrentUser(id),
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
 
     [Fact]
     public async Task Get_ReturnsOnlyCurrentAccountDetails()
@@ -105,7 +106,8 @@ public sealed class ProfileServiceTests : IDisposable
     {
         using IServiceScope scope = host.CreateScope();
         var service = new ProfileService(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
-            new CurrentUserService(new Microsoft.AspNetCore.Http.HttpContextAccessor()));
+            new CurrentUserService(new Microsoft.AspNetCore.Http.HttpContextAccessor()),
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
         await Assert.ThrowsAsync<ForbiddenException>(() => service.GetAsync());
         await Assert.ThrowsAsync<ForbiddenException>(() => service.UpdateDisplayNameAsync("Name"));
     }
@@ -154,6 +156,37 @@ public sealed class ProfileServiceTests : IDisposable
         Assert.Equal("me@test.local", saved.Email);
         Assert.Equal("User me", saved.DisplayName);
         Assert.True(await verifyUsers.CheckPasswordAsync((await verifyUsers.FindByIdAsync("other"))!, "Test-Passw0rd!"));
+        var logs = await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync();
+        if (success)
+        {
+            var log = Assert.Single(logs);
+            Assert.Equal(("account.password_changed", "me", "me"), (log.Action, log.ActorId, log.SubjectUserId));
+            Assert.Null(log.Detail);
+        }
+        else Assert.Empty(logs);
+    }
+
+    [Fact]
+    public async Task PasswordChange_AuditFailureRollsBackPasswordAndSecurityStamp()
+    {
+        string stamp;
+        using (IServiceScope scope = host.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            ApplicationUser user = await TestIdentityHost.AddUserAsync(scope.ServiceProvider, "me", RoleNames.User);
+            Assert.True((await users.AddPasswordAsync(user, "Test-Passw0rd!")).Succeeded);
+            stamp = user.SecurityStamp!;
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await context.Database.ExecuteSqlRawAsync("CREATE TRIGGER reject_profile_audit BEFORE INSERT ON ActivityLogEntries BEGIN SELECT RAISE(ABORT, 'audit rejected'); END;");
+            await Assert.ThrowsAsync<DbUpdateException>(() => Service(scope, "me").ChangePasswordAsync("Test-Passw0rd!", "New-Passw0rd!"));
+        }
+        using IServiceScope verify = host.CreateScope();
+        var verifyUsers = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser saved = (await verifyUsers.FindByIdAsync("me"))!;
+        Assert.True(await verifyUsers.CheckPasswordAsync(saved, "Test-Passw0rd!"));
+        Assert.False(await verifyUsers.CheckPasswordAsync(saved, "New-Passw0rd!"));
+        Assert.Equal(stamp, saved.SecurityStamp);
+        Assert.Empty(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
     }
 
     [Fact]
@@ -162,7 +195,8 @@ public sealed class ProfileServiceTests : IDisposable
         using IServiceScope scope = host.CreateScope();
         await Assert.ThrowsAsync<NotFoundException>(() => Service(scope, "missing").ChangePasswordAsync("Old", "New"));
         var anonymous = new ProfileService(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
-            new CurrentUserService(new Microsoft.AspNetCore.Http.HttpContextAccessor()));
+            new CurrentUserService(new Microsoft.AspNetCore.Http.HttpContextAccessor()),
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
         await Assert.ThrowsAsync<ForbiddenException>(() => anonymous.ChangePasswordAsync("Old", "New"));
     }
 

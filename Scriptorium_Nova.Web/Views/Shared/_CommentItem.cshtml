@@ -1,0 +1,15 @@
+@model CommentViewModel
+
+<article class="card mb-2">
+	<div class="card-body">
+		<p class="mb-1"><strong>@Model.AuthorName</strong> <span class="text-muted">@Model.CreatedOn.ToString("dd MMM yyyy HH:mm 'UTC'")</span></p>
+		<p class="mb-2" style="white-space: pre-wrap">@Model.Text</p>
+		@if (Model.CanDelete)
+		{
+			<form asp-controller="Comments" asp-action="Delete" method="post">
+				<input type="hidden" name="id" value="@Model.Id" />
+				<button type="submit" class="btn btn-sm btn-outline-danger">Delete comment</button>
+			</form>
+		}
+	</div>
+</article>

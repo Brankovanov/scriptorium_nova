@@ -211,6 +211,39 @@ public sealed class IdentitySeederTests : IDisposable
         var context = verify.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         Assert.Equal(1, await context.Worlds.CountAsync());
         Assert.Equal(5, await context.EntryTypes.CountAsync());
+        ActivityLogEntry log = Assert.Single(await context.ActivityLogEntries.ToListAsync());
+        Assert.Equal("account.administrator_password_recovered", log.Action);
+        Assert.Equal("system:admin-password-recovery", log.ActorId);
+        Assert.Equal(saved.Id, log.SubjectUserId);
+        Assert.Null(log.Detail);
+        Assert.Null(log.WorldId);
+    }
+
+    [Fact]
+    public async Task Recovery_AuditFailureRollsBackPasswordAndSecurityStamp()
+    {
+        await using ServiceProvider initial = BuildServices(AdminEmail, AdminPassword);
+        await SeedAsync(initial);
+        string stamp;
+        await using (AsyncServiceScope setup = initial.CreateAsyncScope())
+        {
+            var users = setup.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            stamp = (await users.FindByEmailAsync(AdminEmail))!.SecurityStamp!;
+            var context = setup.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await context.Database.ExecuteSqlRawAsync("CREATE TRIGGER reject_recovery_audit BEFORE INSERT ON ActivityLogEntries BEGIN SELECT RAISE(ABORT, 'audit rejected'); END;");
+        }
+        await using ServiceProvider recovery = BuildServices(AdminEmail, "Recovered-Passw0rd!");
+        await using (AsyncServiceScope scope = recovery.CreateAsyncScope())
+        {
+            await Assert.ThrowsAsync<DbUpdateException>(() => IdentitySeeder.RecoverAdminPasswordAsync(scope.ServiceProvider));
+        }
+        await using AsyncServiceScope verify = initial.CreateAsyncScope();
+        var verifyUsers = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        ApplicationUser saved = (await verifyUsers.FindByEmailAsync(AdminEmail))!;
+        Assert.True(await verifyUsers.CheckPasswordAsync(saved, AdminPassword));
+        Assert.False(await verifyUsers.CheckPasswordAsync(saved, "Recovered-Passw0rd!"));
+        Assert.Equal(stamp, saved.SecurityStamp);
+        Assert.Empty(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
     }
 
     [Theory]
@@ -270,6 +303,7 @@ public sealed class IdentitySeederTests : IDisposable
         await using AsyncServiceScope verify = initial.CreateAsyncScope();
         var users = verify.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         Assert.True(await users.CheckPasswordAsync((await users.FindByEmailAsync(AdminEmail))!, AdminPassword));
+        Assert.Empty(await verify.ServiceProvider.GetRequiredService<ApplicationDbContext>().ActivityLogEntries.ToListAsync());
     }
 
     [Fact]

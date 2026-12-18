@@ -87,6 +87,13 @@ public class ProfileEmailService : IProfileEmailService
             await context.Entry(user).ReloadAsync();
             return ServiceResult.Failure(string.Join("; ", result.Errors.Select(error => error.Description)));
         }
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            ActorId = user.Id,
+            SubjectUserId = user.Id,
+            Action = "account.email_changed"
+        });
+        await context.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Success();
     }

@@ -1,0 +1,5 @@
+@model IReadOnlyList<Scriptorium_Nova.Web.Data.Models.ActivityLogEntry>
+@{ ViewData["Title"] = "World activity"; }
+<h1>World activity</h1>
+<a asp-controller="Worlds" asp-action="Details" asp-route-id="@ViewData["WorldId"]">Back to world</a>
+<partial name="_ActivityLog" model="Model" />

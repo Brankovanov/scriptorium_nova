@@ -414,7 +414,7 @@ public sealed class EntryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAsync_RemovesEntryAndNotes()
+    public async Task DeleteAsync_HidesEntryAndNotes()
     {
         await using ApplicationDbContext context = factory.CreateContext();
         EntryType type = AddType(context);
@@ -451,6 +451,8 @@ public sealed class EntryServiceTests : IDisposable
         Assert.False(await context.Relationships.AnyAsync(relationship =>
             relationship.SourceEntryId == entry.Id || relationship.TargetEntryId == entry.Id));
         Assert.False(await context.EntryTags.AnyAsync(link => link.EntryId == entry.Id));
+        ActivityLogEntry log = Assert.Single(await context.ActivityLogEntries.ToListAsync());
+        Assert.Equal(("entry.deleted", world.Id, UserId, $"Entry ID: {entry.Id}"), (log.Action, log.WorldId, log.ActorId, log.Detail));
     }
 
     [Fact]

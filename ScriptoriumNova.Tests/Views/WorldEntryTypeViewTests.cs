@@ -74,7 +74,7 @@ public sealed class WorldEntryTypeViewTests : IAsyncLifetime
         }
         else
         {
-            Assert.Contains("Reassign or delete", html);
+            Assert.Contains("Restore and reassign trashed entries", html);
             Assert.Contains("View entries", html);
         }
         Assert.Contains("/Worlds/7/EntryTypes", html);

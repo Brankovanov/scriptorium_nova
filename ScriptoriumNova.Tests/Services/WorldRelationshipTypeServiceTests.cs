@@ -91,6 +91,8 @@ public sealed class WorldRelationshipTypeServiceTests : IDisposable
         Assert.Empty(listed.TargetEntryTypeNames);
         Assert.True((await service.DeleteAsync(world.Id, created.Id)).Succeeded);
         Assert.False(await context.RelationshipTypes.AnyAsync(type => type.Id == created.Id));
+        ActivityLogEntry log = Assert.Single(await context.ActivityLogEntries.ToListAsync());
+        Assert.Equal(("relationship_type.deleted", world.Id, "owner"), (log.Action, log.WorldId, log.ActorId));
     }
 
     [Fact]

@@ -8,6 +8,7 @@ public class RelationshipTypeConfiguration : IEntityTypeConfiguration<Relationsh
 {
     public void Configure(EntityTypeBuilder<RelationshipType> builder)
     {
+        builder.HasQueryFilter(type => type.World.DeletedOn == null);
         builder.HasIndex(type => new { type.WorldId, type.NameNormalized }).IsUnique();
         builder.HasAlternateKey(type => new { type.Id, type.WorldId });
 

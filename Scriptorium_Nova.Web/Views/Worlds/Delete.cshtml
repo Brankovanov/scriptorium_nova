@@ -7,8 +7,7 @@
 <h1>Delete World</h1>
 
 <div class="alert alert-warning">
-    Are you sure you want to delete <strong>@Model.Name</strong>?
-    This will permanently delete its @Model.EntryCount entries (with their notes) and remove its @Model.MemberCount member(s).
+    Move <strong>@Model.Name</strong> to trash? Its @Model.EntryCount active entries, entries already in trash, and @Model.MemberCount member(s) are retained but hidden. The owner can restore the world privately. You must own another active world.
 </div>
 
 <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post">

@@ -9,6 +9,8 @@ public class WorldConfiguration : IEntityTypeConfiguration<World>
 {
     public void Configure(EntityTypeBuilder<World> builder)
     {
+        builder.HasQueryFilter(world => world.DeletedOn == null);
+        builder.Property(world => world.DeletedOn).IsConcurrencyToken();
         builder.Property(world => world.Visibility).HasDefaultValue(WorldVisibility.Private);
         builder.Property(world => world.Slug).HasMaxLength(EntityValidation.World.SlugMaxLength).IsRequired();
         builder.Property(world => world.ShareToken).HasMaxLength(EntityValidation.World.ShareTokenMaxLength);

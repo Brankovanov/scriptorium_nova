@@ -198,6 +198,13 @@ public class RelationshipService : IRelationshipService
 
         await worldAccess.RequireRoleAsync(relationship.WorldId, WorldRole.Author);
         context.Relationships.Remove(relationship);
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = relationship.WorldId,
+            ActorId = currentUser.GetRequiredUserId(),
+            Action = "relationship.deleted",
+            Detail = $"Relationship ID: {relationship.Id}"
+        });
         await context.SaveChangesAsync();
         return true;
     }

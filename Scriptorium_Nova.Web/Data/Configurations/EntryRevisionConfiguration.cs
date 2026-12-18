@@ -8,6 +8,7 @@ public class EntryRevisionConfiguration : IEntityTypeConfiguration<EntryRevision
 {
     public void Configure(EntityTypeBuilder<EntryRevision> builder)
     {
+        builder.HasQueryFilter(revision => revision.Entry.DeletedOn == null && revision.Entry.World.DeletedOn == null);
         builder.HasOne(revision => revision.Entry)
             .WithMany()
             .HasForeignKey(revision => revision.EntryId)

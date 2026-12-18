@@ -121,6 +121,8 @@ public sealed class NoteServiceTests : IDisposable
 
         Assert.Equal(entry.Id, entryId);
         Assert.False(await context.Notes.AnyAsync(n => n.Id == note.Id));
+        ActivityLogEntry log = Assert.Single(await context.ActivityLogEntries.ToListAsync());
+        Assert.Equal(("note.deleted", entry.WorldId, UserId, UserId), (log.Action, log.WorldId, log.ActorId, log.SubjectUserId));
     }
 
     [Fact]

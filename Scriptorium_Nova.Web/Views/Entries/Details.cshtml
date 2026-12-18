@@ -130,6 +130,23 @@ else
     }
 }
 
+<section id="comments" class="mt-4">
+    <h2>Comments (@Model.Comments.Count)</h2>
+    @foreach (CommentViewModel comment in Model.Comments)
+    {
+        <partial name="_CommentItem" model="comment" />
+    }
+    <form asp-controller="Comments" asp-action="Add" method="post">
+        <input asp-for="NewComment.EntryId" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="NewComment.Text" class="form-label">Comment</label>
+            <textarea asp-for="NewComment.Text" class="form-control" rows="3"></textarea>
+            <span asp-validation-for="NewComment.Text" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Add comment</button>
+    </form>
+</section>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

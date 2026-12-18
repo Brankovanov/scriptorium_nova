@@ -8,6 +8,7 @@ public class TagConfiguration : IEntityTypeConfiguration<Tag>
 {
     public void Configure(EntityTypeBuilder<Tag> builder)
     {
+        builder.HasQueryFilter(tag => tag.World.DeletedOn == null);
         builder.HasIndex(tag => new { tag.WorldId, tag.NameNormalized }).IsUnique();
         builder.HasAlternateKey(tag => new { tag.Id, tag.WorldId });
 

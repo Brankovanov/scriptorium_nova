@@ -49,6 +49,7 @@
 							<button type="submit" class="btn btn-sm btn-outline-secondary">Save role</button>
 						</form>
 						<a asp-action="Remove" asp-route-worldId="@Model.WorldId" asp-route-userId="@member.UserId" class="btn btn-sm btn-outline-danger">Remove</a>
+						<a asp-action="Transfer" asp-route-worldId="@Model.WorldId" asp-route-userId="@member.UserId" class="btn btn-sm btn-outline-secondary">Transfer ownership</a>
 					}
 				</td>
 			</tr>

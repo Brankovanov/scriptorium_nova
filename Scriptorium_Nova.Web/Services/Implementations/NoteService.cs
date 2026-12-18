@@ -77,7 +77,7 @@ public class NoteService : INoteService
             return null;
         }
 
-        Note? note = await context.Notes.FirstOrDefaultAsync(n => n.Id == id &&
+        Note? note = await context.Notes.Include(n => n.Entry).FirstOrDefaultAsync(n => n.Id == id &&
             context.WorldMembers.Any(m => m.WorldId == n.Entry.WorldId &&
                 m.UserId == userId && m.Role >= WorldRole.Author));
 
@@ -89,6 +89,14 @@ public class NoteService : INoteService
         int entryId = note.EntryId;
 
         context.Notes.Remove(note);
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = note.Entry.WorldId,
+            ActorId = userId,
+            SubjectUserId = note.AuthorId,
+            Action = "note.deleted",
+            Detail = $"Note ID: {note.Id}; Entry ID: {entryId}"
+        });
         await context.SaveChangesAsync();
 
         return entryId;

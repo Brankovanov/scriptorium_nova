@@ -22,9 +22,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Tag> Tags { get; set; } = null!;
     public DbSet<EntryTag> EntryTags { get; set; } = null!;
     public DbSet<Note> Notes { get; set; } = null!;
+    public DbSet<Comment> Comments { get; set; } = null!;
     public DbSet<World> Worlds { get; set; } = null!;
     public DbSet<WorldMember> WorldMembers { get; set; } = null!;
     public DbSet<WorldInvitation> WorldInvitations { get; set; } = null!;
+    public DbSet<ActivityLogEntry> ActivityLogEntries { get; set; } = null!;
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

@@ -17,6 +17,8 @@ public class World : AuditableEntity
     [Key]
     public int Id { get; set; }
 
+    public DateTime? DeletedOn { get; set; }
+
     [Required]
     [StringLength(
         EntityValidation.World.NameMaxLength,

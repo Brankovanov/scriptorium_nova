@@ -13,7 +13,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - See per-type entry counts, recent edits and a clickable tag cloud on each world dashboard
 - Optionally choose an active world in the navbar; the selection is remembered and entries can still be browsed across all worlds
 - See each entry's world on cards, details and delete confirmation; follow world links to browse its contents
-- Create, view, edit and delete entries (full CRUD), with explicit world selection
+- Create, view and edit entries, move them to trash and restore them, with explicit world selection
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
 - Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
@@ -50,9 +50,23 @@ The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, prof
 1. Sign in as the world owner, open **Worlds**, select the world, and choose **Manage members** (`/Worlds/{worldId}/Members`).
 2. Enter an existing account's login email, choose **Reader** or **Author**, and select **Send invitation**. Only one invitation per world and recipient can be pending at a time, and existing members cannot be invited again.
 3. The recipient signs in and opens **Invitations** (`/Invitations`) in the navbar to accept or decline. The invitation is in-app only: no email is sent, and access is granted only after acceptance. An accepted world appears under **Worlds**.
-4. From **Manage members**, the owner can revoke pending invitations, change a member between Reader and Author, or remove a member after confirmation. Accepted, declined and revoked invitations are removed rather than retained as history.
+4. From **Manage members**, the owner can revoke pending invitations, change a member between Reader and Author, remove a member, or confirm an ownership transfer to a member. Accepted, declined and revoked invitations are removed rather than retained as history.
 
-The owner's own membership cannot be changed or removed; ownership transfer is not supported. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
+The owner's own membership cannot be changed or removed directly. An owner may transfer the world only while they own another world; they remain an Author after transfer. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
+
+World owners can open **Activity** on their world; administrators can open the global Activity page. The latest 200 recorded actions show account and world identifiers. Invitation, membership and ownership changes; entry and world deletion and restoration; direct deletion of notes, comments, relationships and their types; publishing settings; entry publication and revision restoration; self-service password and confirmed email changes; administrator password recovery; and administrator lock, unlock and role changes are recorded atomically with the action. Account-change records contain neither credentials nor email addresses. Earlier actions are not backfilled, and coverage of other sensitive actions is incomplete. Records for trashed worlds remain visible to administrators.
+
+The `20261218115830_AddActivityLog`, `20261218121356_AddEntryTrash` and `20261218122745_AddWorldTrash` migrations have been applied to the configured LocalDB database after a verified backup. Back up and verify other target databases before applying migrations or restarting the application, which automatically applies pending migrations at startup.
+
+### Entry trash
+
+Authors and owners can delete an entry and open **Entry trash** from its world to restore it. Deletion immediately unpublishes it and hides it and its notes, comments, revisions, tags and relationships from normal private and public reads. Restoration brings these records back but leaves the entry unpublished. Deletion and restoration are recorded in the activity log.
+
+Trash has no automatic expiry or purge: entries and worlds are retained until restored, with no permanent-delete interface. Entry names remain reserved within their world and type; related entry and relationship types cannot be deleted while retained entries or relationships use them. Restore and reassign entries or remove their relationships first.
+
+### World trash
+
+Owners can move a world to trash if they own another active world. Administrators can do the same, but cannot trash an owner's last active world. The owner can restore it from **World trash** on the Worlds page. Members, invitations, entries (including entry trash), and all dependent content are retained but hidden until restoration. Trashed world slugs remain reserved. A restored world is Private and its old unlisted share link is revoked; entries previously marked published remain marked, so republishing the world can expose them again. Deletion and restoration are recorded in the activity log.
 
 ## Public site and read-only API
 
@@ -328,7 +342,7 @@ To reset an existing administrator's password, set `Seed:AdminEmail` to that acc
 dotnet run --project Scriptorium_Nova.Web\Scriptorium_Nova.Web.csproj -- --recover-admin-password
 ```
 
-The command uses the project's launch-profile environment (Development for local user-secrets). In deployment, use the appropriate environment and secret store. It resets only an existing account already in the Administrator role and exits without starting the web server, applying migrations or seeding data. Missing configuration, a missing/non-administrator account, or a rejected password fails the command. It does not unlock the account or change its email, roles or profile. Password recovery changes the security stamp, invalidating existing sessions at their next stamp check (within about a minute). Clear the recovery password from the secret store afterward if it is no longer needed; normal restarts will not reapply it.
+The command uses the project's launch-profile environment (Development for local user-secrets). In deployment, use the appropriate environment and secret store. It resets only an existing account already in the Administrator role and exits without starting the web server, applying migrations or seeding data. The activity-log migration must already be applied; if logging fails, recovery rolls back. The global activity record identifies the actor as `system:admin-password-recovery` and the target account, not the operating-system operator. Missing configuration, a missing/non-administrator account, or a rejected password fails the command. It does not unlock the account or change its email, roles or profile. Password recovery changes the security stamp, invalidating existing sessions at their next stamp check (within about a minute). Clear the recovery password from the secret store afterward if it is no longer needed; normal restarts will not reapply it.
 
 ## Seed data and demo accounts
 
@@ -393,7 +407,7 @@ Measured on 4 December 2026 in Release using the 406-test suite above (migration
 | Service layer (`Scriptorium_Nova.Web.Services.*`) | 91.8% |
 | Whole application | 86.5% |
 
-The service layer exceeds the assignment's 65% business-logic coverage target. Rerun the script after code changes to refresh the reports; its default Debug configuration may produce different figures. Open `coverage-report/services/index.html` for per-class service coverage.
+The 18 December 2026 Release run (546 passed, one opt-in SQL Server test skipped) measured 95.8% service-layer and 85.4% whole-application line coverage with the same exclusions. The service layer remains above the recorded 91.8% baseline and the assignment's 65% business-logic target. Rerun the script after code changes to refresh the reports; its default Debug configuration may produce different figures. Open `coverage-report/services/index.html` for per-class service coverage.
 
 ## Browser support
 
@@ -408,16 +422,16 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 ## Known limitations
 
 - There is no persistent active-world switcher; users select a world when creating or editing an entry and can filter entries by world.
-- Invitations are in-app only, require an existing account and do not send email notifications; ownership transfer is not supported.
-- Notes are plain text; entry details support sanitized Markdown and same-world cross-links.
+- Invitations are in-app only, require an existing account and do not send email notifications. An owner can transfer a world to an existing member after confirmation, provided they own another world; the former owner remains an author. Activity logging does not yet cover every sensitive action.
+- Notes and comments are plain text; entry details support sanitized Markdown and same-world cross-links. World members can comment; comment authors and world owners can delete comments.
 - Public publishing requires applying the world visibility, slug, CORS origin and entry publication migration before rollout.
-- Entry and world deletion is currently permanent. Soft delete with recovery is planned for Phase 5 but is not implemented.
-- Entry creation and edits record revision snapshots with optional change notes; authors can review history, compare a snapshot with the current entry, and restore a snapshot as a new revision. History and restore require author access to the entry's current world and every revision's recorded world. Concurrent edits are rejected with a reload-and-reapply prompt rather than overwriting newer content. Deleting an entry permanently deletes its revisions. Back up and verify the application database before applying pending migrations or restarting the app, which applies them automatically.
+- Entry and world trash have no automatic expiry or permanent purge interface; records remain stored until restored.
+- Entry creation and edits record revision snapshots with optional change notes; authors can review history, compare a snapshot with the current entry, and restore a snapshot as a new revision. History and restore require author access to the entry's current world and every revision's recorded world. Concurrent edits are rejected with a reload-and-reapply prompt rather than overwriting newer content. Revisions remain in trash with their entries. Back up and verify the application database before applying pending migrations or restarting the app, which applies them automatically.
 - Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
 
 ## Possible future features
 
-- Explicit active-world selection and ownership transfer
+- Persistent active-world selection
 - Parent and child relations between entries
 - Images and rich text for entries
 - Many-to-many tags

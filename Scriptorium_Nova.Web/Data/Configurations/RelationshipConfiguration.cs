@@ -8,6 +8,7 @@ public class RelationshipConfiguration : IEntityTypeConfiguration<Relationship>
 {
     public void Configure(EntityTypeBuilder<Relationship> builder)
     {
+        builder.HasQueryFilter(relationship => relationship.SourceEntry.DeletedOn == null && relationship.TargetEntry.DeletedOn == null && relationship.SourceEntry.World.DeletedOn == null);
         builder.HasIndex(relationship => new
         {
             relationship.SourceEntryId,

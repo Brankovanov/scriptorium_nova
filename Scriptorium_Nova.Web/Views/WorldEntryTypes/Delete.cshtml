@@ -10,7 +10,7 @@
 {
 	@if (Model.EntriesCount > 0)
 	{
-		<div class="alert alert-warning">@Model.Name is used by @Model.EntriesCount entries. Reassign or delete those entries before deleting this type.</div>
+		<div class="alert alert-warning">@Model.Name is used by @Model.EntriesCount entries, including entries in trash. Restore and reassign trashed entries before deleting this type.</div>
 		<a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">View entries</a>
 	}
 	@if (Model.RelationshipTypesCount > 0)

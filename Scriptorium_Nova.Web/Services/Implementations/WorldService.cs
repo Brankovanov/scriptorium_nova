@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Common.Attributes;
@@ -52,7 +53,7 @@ public class WorldService : IWorldService
         string userId = currentUser.GetRequiredUserId();
         string name = model.Name.Trim();
         HashSet<string> existingSlugs = new(
-            await context.Worlds.Select(world => world.Slug).ToListAsync(),
+            await context.Worlds.IgnoreQueryFilters().Select(world => world.Slug).ToListAsync(),
             StringComparer.OrdinalIgnoreCase);
 
         World world = new World
@@ -192,6 +193,8 @@ public class WorldService : IWorldService
             throw new InvalidWorldSettingsException("The world publishing settings are invalid.");
         }
 
+        WorldVisibility previousVisibility = world.Visibility;
+        string? previousOrigins = world.AllowedOrigins;
         world.Name = model.Name.Trim();
         world.Description = NormalizeOptional(model.Description);
         world.Visibility = model.Visibility;
@@ -199,8 +202,25 @@ public class WorldService : IWorldService
         world.ShareToken = model.Visibility == WorldVisibility.Unlisted
             ? world.ShareToken ?? WorldShareToken.Generate()
             : null;
+        if (previousVisibility != world.Visibility || previousOrigins != world.AllowedOrigins)
+        {
+            context.ActivityLogEntries.Add(new ActivityLogEntry
+            {
+                WorldId = worldId,
+                ActorId = currentUser.GetRequiredUserId(),
+                Action = "world.publishing_settings_changed",
+                Detail = $"Visibility: {previousVisibility} -> {world.Visibility}; Origins changed: {previousOrigins != world.AllowedOrigins}"
+            });
+        }
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new WorldConcurrencyException();
+        }
     }
 
     public async Task<WorldDeleteViewModel> GetForDeleteAsync(int worldId)
@@ -223,25 +243,33 @@ public class WorldService : IWorldService
 
     public async Task DeleteAsync(int worldId)
     {
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         await worldAccess.RequireRoleAsync(worldId, WorldRole.Owner);
-
-        World world = await context.Worlds.FindAsync(worldId)
+        string userId = currentUser.GetRequiredUserId();
+        World world = await context.Worlds.SingleOrDefaultAsync(item => item.Id == worldId && item.OwnerId == userId)
             ?? throw new NotFoundException(NotFoundMessage(worldId));
+        if (!await context.Worlds.AnyAsync(item => item.OwnerId == userId && item.Id != worldId))
+            throw new InvalidWorldSettingsException("You must own another active world before deleting this one.");
 
-        // Relationships use Restrict foreign keys to both entries and their type.
-        List<Relationship> relationships = await context.Relationships
-            .Where(relationship => relationship.WorldId == worldId)
-            .ToListAsync();
-        context.Relationships.RemoveRange(relationships);
-
-        List<EntryTag> entryTags = await context.EntryTags
-            .Where(entryTag => entryTag.WorldId == worldId)
-            .ToListAsync();
-        context.EntryTags.RemoveRange(entryTags);
-
-        // The database cascades to members, entries, types, tags and (through entries) notes.
-        context.Worlds.Remove(world);
-        await context.SaveChangesAsync();
+        world.DeletedOn = DateTime.UtcNow;
+        world.Visibility = WorldVisibility.Private;
+        world.ShareToken = null;
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            WorldId = worldId,
+            ActorId = userId,
+            SubjectUserId = world.OwnerId,
+            Action = "world.deleted"
+        });
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new WorldConcurrencyException();
+        }
+        await transaction.CommitAsync();
     }
 
     private static string? NormalizeOptional(string? value) =>

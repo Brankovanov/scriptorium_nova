@@ -125,7 +125,7 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Assert.Equal(canWrite, html.Contains(">Delete</a>", StringComparison.Ordinal));
         Assert.Equal(canWrite, html.Contains("Add a note", StringComparison.Ordinal));
         Assert.Equal(canWrite, html.Contains(">Remove</button>", StringComparison.Ordinal));
-        Assert.Equal(canWrite, html.Contains("<form", StringComparison.Ordinal));
+        Assert.Contains("Add comment", html);
         Assert.Contains("Visible note text.", html);
         Assert.Contains(">Draft</span>", html);
         Assert.Contains("ancient", html);
@@ -175,12 +175,14 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Details_ReaderAtLimitHasNoMutationFormsOrWriterInstructions()
+    public async Task Details_ReaderAtLimitCanCommentButHasNoNoteMutationControls()
     {
         string html = await renderer.RenderAsync("/Views/Entries/Details.cshtml",
             Details(false, EntityValidation.Note.MaxNotesPerEntry));
 
-        Assert.DoesNotContain("<form", html);
+        Assert.Contains("Add comment", html);
+        Assert.DoesNotContain("Add a note", html);
+        Assert.DoesNotContain(">Remove</button>", html);
         Assert.DoesNotContain("Remove a note before adding another", html);
         Assert.Contains("Visible note text.", html);
     }

@@ -97,9 +97,19 @@ public static class IdentitySeeder
             throw new InvalidOperationException("Admin password recovery requires an existing administrator.");
         }
 
+        ApplicationDbContext context = services.GetRequiredService<ApplicationDbContext>();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         string resetToken = await userManager.GeneratePasswordResetTokenAsync(admin);
         IdentityResult reset = await userManager.ResetPasswordAsync(admin, resetToken, password);
         EnsureSucceeded(reset, "recover the administrator password");
+        context.ActivityLogEntries.Add(new ActivityLogEntry
+        {
+            ActorId = "system:admin-password-recovery",
+            SubjectUserId = admin.Id,
+            Action = "account.administrator_password_recovered"
+        });
+        await context.SaveChangesAsync();
+        await transaction.CommitAsync();
         services.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(IdentitySeeder))
             .LogInformation("Administrator password recovery completed. Normal startup will not reset this password.");
     }
@@ -153,7 +163,7 @@ public static class IdentitySeeder
         }
 
         HashSet<string> existingSlugs = new(
-            await context.Worlds.Select(world => world.Slug).ToListAsync(),
+            await context.Worlds.IgnoreQueryFilters().Select(world => world.Slug).ToListAsync(),
             StringComparer.OrdinalIgnoreCase);
 
         foreach (ApplicationUser user in usersWithoutWorld)

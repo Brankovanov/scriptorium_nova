@@ -75,6 +75,7 @@ public class AdminUserService : AdminServiceBase, IAdminUserService
 		}
 
 		ApplicationUser user = await GetUserAsync(userId);
+		await using var transaction = await context.Database.BeginTransactionAsync();
 
 		IdentityResult enabled = await userManager.SetLockoutEnabledAsync(user, true);
 		if (!enabled.Succeeded)
@@ -89,7 +90,11 @@ public class AdminUserService : AdminServiceBase, IAdminUserService
 		}
 
 		// Invalidates the user's existing sign-in cookie at its next validation.
-		return FromIdentity(await userManager.UpdateSecurityStampAsync(user));
+		IdentityResult stamp = await userManager.UpdateSecurityStampAsync(user);
+		if (!stamp.Succeeded) return FromIdentity(stamp);
+		await RecordAsync("account.locked", userId);
+		await transaction.CommitAsync();
+		return ServiceResult.Success();
 	}
 
 	public async Task<ServiceResult> UnlockAsync(string userId)
@@ -97,6 +102,7 @@ public class AdminUserService : AdminServiceBase, IAdminUserService
 		EnsureAdministrator();
 
 		ApplicationUser user = await GetUserAsync(userId);
+		await using var transaction = await context.Database.BeginTransactionAsync();
 
 		IdentityResult unlocked = await userManager.SetLockoutEndDateAsync(user, null);
 		if (!unlocked.Succeeded)
@@ -104,7 +110,11 @@ public class AdminUserService : AdminServiceBase, IAdminUserService
 			return FromIdentity(unlocked);
 		}
 
-		return FromIdentity(await userManager.ResetAccessFailedCountAsync(user));
+		IdentityResult reset = await userManager.ResetAccessFailedCountAsync(user);
+		if (!reset.Succeeded) return FromIdentity(reset);
+		await RecordAsync("account.unlocked", userId);
+		await transaction.CommitAsync();
+		return ServiceResult.Success();
 	}
 
 	public async Task<ServiceResult> SetAdministratorAsync(string userId, bool isAdministrator)
@@ -124,6 +134,7 @@ public class AdminUserService : AdminServiceBase, IAdminUserService
 			return ServiceResult.Failure("You cannot remove your own Administrator role.");
 		}
 
+		await using var transaction = await context.Database.BeginTransactionAsync();
 		IdentityResult changed = isAdministrator
 			? await userManager.AddToRoleAsync(user, RoleNames.Administrator)
 			: await userManager.RemoveFromRoleAsync(user, RoleNames.Administrator);
@@ -133,7 +144,22 @@ public class AdminUserService : AdminServiceBase, IAdminUserService
 			return FromIdentity(changed);
 		}
 
-		return FromIdentity(await userManager.UpdateSecurityStampAsync(user));
+		IdentityResult stamp = await userManager.UpdateSecurityStampAsync(user);
+		if (!stamp.Succeeded) return FromIdentity(stamp);
+		await RecordAsync(isAdministrator ? "account.administrator_granted" : "account.administrator_removed", userId);
+		await transaction.CommitAsync();
+		return ServiceResult.Success();
+	}
+
+	private async Task RecordAsync(string action, string subjectUserId)
+	{
+		context.ActivityLogEntries.Add(new ActivityLogEntry
+		{
+			ActorId = CurrentUserId,
+			SubjectUserId = subjectUserId,
+			Action = action
+		});
+		await context.SaveChangesAsync();
 	}
 
 	private async Task<ApplicationUser> GetUserAsync(string userId) =>

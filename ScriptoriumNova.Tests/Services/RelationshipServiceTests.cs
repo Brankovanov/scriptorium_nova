@@ -239,5 +239,7 @@ public sealed class RelationshipServiceTests : IDisposable
         await Assert.ThrowsAsync<ForbiddenException>(() => CreateService(context, "relationship-reader").RemoveAsync(id));
         Assert.True(await CreateService(context).RemoveAsync(id));
         Assert.False(await context.Relationships.AnyAsync(item => item.Id == id));
+        ActivityLogEntry log = Assert.Single(await context.ActivityLogEntries.ToListAsync());
+        Assert.Equal(("relationship.deleted", world.Id, OwnerId), (log.Action, log.WorldId, log.ActorId));
     }
 }

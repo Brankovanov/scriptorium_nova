@@ -77,7 +77,7 @@ public class RegisterModel : PageModel
 
         string worldName = $"{user.DisplayName}'s World";
         HashSet<string> existingSlugs = new(
-            await context.Worlds.Select(world => world.Slug).ToListAsync(),
+            await context.Worlds.IgnoreQueryFilters().Select(world => world.Slug).ToListAsync(),
             StringComparer.OrdinalIgnoreCase);
         World world = new()
         {

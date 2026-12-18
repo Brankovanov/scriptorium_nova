@@ -8,6 +8,7 @@ public class WorldMemberConfiguration : IEntityTypeConfiguration<WorldMember>
 {
     public void Configure(EntityTypeBuilder<WorldMember> builder)
     {
+        builder.HasQueryFilter(member => member.World.DeletedOn == null);
         builder.HasKey(m => new { m.WorldId, m.UserId });
 
         builder

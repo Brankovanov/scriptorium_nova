@@ -57,7 +57,7 @@ public sealed class AdminWorldServiceTests : IDisposable
 	}
 
 	[Fact]
-	public async Task DeleteAsync_ExtraWorld_RemovesWorldMembersAndEntries()
+	public async Task DeleteAsync_ExtraWorld_HidesWorldMembersAndEntries()
 	{
 		int extraWorldId;
 		using (ApplicationDbContext setup = factory.CreateContext())
@@ -78,6 +78,8 @@ public sealed class AdminWorldServiceTests : IDisposable
 		Assert.False(await verify.Entries.AnyAsync());
 		Assert.Equal(1, await verify.WorldMembers.CountAsync());
 		Assert.Equal(1, await verify.Worlds.CountAsync());
+		ActivityLogEntry log = Assert.Single(await verify.ActivityLogEntries.ToListAsync());
+		Assert.Equal(("world.deleted_by_admin", extraWorldId, "admin", "a"), (log.Action, log.WorldId, log.ActorId, log.SubjectUserId));
 	}
 
 	[Fact]

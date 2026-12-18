@@ -63,6 +63,26 @@ public sealed class WorldMembersController : Controller
         return RedirectToAction(nameof(Index), new { worldId });
     }
 
+    [HttpGet("Transfer")]
+    public async Task<IActionResult> Transfer([FromRoute] int worldId, string userId)
+    {
+        WorldMembersViewModel model = await memberships.GetMembersAsync(worldId);
+        WorldMemberItem? member = model.Members.SingleOrDefault(item => item.UserId == userId && !item.IsOwner);
+        if (member == null) return NotFound();
+        return View(new TransferWorldOwnershipViewModel(worldId, model.WorldName, member.UserId, member.DisplayName));
+    }
+
+    [HttpPost("Transfer")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> TransferConfirmed([FromRoute] int worldId, string userId)
+    {
+        ServiceResult result = await memberships.TransferOwnershipAsync(worldId, userId);
+        SetResult(result, "Ownership transferred. You remain an author.");
+        return result.Succeeded
+            ? RedirectToAction("Details", "Worlds", new { id = worldId })
+            : RedirectToAction(nameof(Index), new { worldId });
+    }
+
     [HttpPost("Revoke")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Revoke([FromRoute] int worldId, int invitationId)

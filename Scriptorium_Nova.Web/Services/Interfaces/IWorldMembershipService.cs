@@ -10,6 +10,7 @@ public interface IWorldMembershipService
     Task<ServiceResult> InviteAsync(int worldId, string email, WorldRole role);
     Task<ServiceResult> ChangeRoleAsync(int worldId, string userId, WorldRole role);
     Task<ServiceResult> RemoveMemberAsync(int worldId, string userId);
+    Task<ServiceResult> TransferOwnershipAsync(int worldId, string userId);
     Task<ServiceResult> RevokeAsync(int worldId, int invitationId);
     Task<ServiceResult> RespondAsync(int invitationId, bool accept);
 }

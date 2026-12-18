@@ -11,6 +11,7 @@ public class EntryConfiguration : IEntityTypeConfiguration<Entry>
         builder.Property(e => e.RowVersion).IsConcurrencyToken();
         builder.Property(e => e.Status).HasDefaultValue(EntryStatus.Draft);
         builder.Property(e => e.IsPublished).HasDefaultValue(false);
+        builder.HasQueryFilter(e => e.DeletedOn == null && e.World.DeletedOn == null);
 
         builder
             .HasOne(e => e.EntryType)

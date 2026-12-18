@@ -8,7 +8,7 @@
 <p>World: @Model.WorldName</p>
 @if (Model.RelationshipsCount > 0)
 {
-    <div class="alert alert-warning">@Model.Name is used by @Model.RelationshipsCount relationships. Remove those relationships before deleting this type.</div>
+    <div class="alert alert-warning">@Model.Name is used by @Model.RelationshipsCount relationships, including those connected to trashed entries. Restore trashed entries and remove those relationships before deleting this type.</div>
 }
 else
 {

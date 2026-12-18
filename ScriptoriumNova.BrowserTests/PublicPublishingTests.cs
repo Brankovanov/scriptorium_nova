@@ -102,6 +102,20 @@ public sealed class PublicPublishingTests : IClassFixture<BrowserApplication>
         await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         Assert.Equal(200, (await anonymous.GotoAsync($"{publicUrl}/entries/{publishedId}"))?.Status);
 
+        await owner.GotoAsync($"{app.BaseUrl}/Entries/Delete/{publishedId}");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync();
+        Assert.Equal(404, (await anonymous.GotoAsync($"{publicUrl}/entries/{publishedId}"))?.Status);
+        Assert.Equal(404, (await anonymousContext.APIRequest.GetAsync($"{apiUrl}/entries/{publishedId}")).Status);
+        Assert.DoesNotContain("Visible Citadel", await (await anonymousContext.APIRequest.GetAsync($"{apiUrl}/entries")).TextAsync());
+        Assert.DoesNotContain("public-tag", await (await anonymousContext.APIRequest.GetAsync($"{apiUrl}/tags")).TextAsync());
+        await owner.GotoAsync($"{app.BaseUrl}/Worlds/{worldId}/Trash");
+        await owner.GetByRole(AriaRole.Row).Filter(new() { HasText = "Visible Citadel" }).GetByRole(AriaRole.Button, new() { Name = "Restore" }).ClickAsync();
+        Assert.Equal(404, (await anonymous.GotoAsync($"{publicUrl}/entries/{publishedId}"))?.Status);
+        await owner.GotoAsync($"{app.BaseUrl}/Entries/Edit/{publishedId}");
+        await owner.Locator("#IsPublished").CheckAsync();
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        Assert.Equal(200, (await anonymous.GotoAsync($"{publicUrl}/entries/{publishedId}"))?.Status);
+
         await owner.GotoAsync($"{app.BaseUrl}/worlds/{worldId}/edit");
         await owner.Locator("#Visibility").SelectOptionAsync("1");
         await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
@@ -117,6 +131,18 @@ public sealed class PublicPublishingTests : IClassFixture<BrowserApplication>
         await Assertions.Expect(anonymous.GetByRole(AriaRole.Link, new() { Name = "Visible Citadel" })).ToBeVisibleAsync();
         await anonymous.GotoAsync($"{app.BaseUrl}/public");
         Assert.Equal(0, await anonymous.GetByRole(AriaRole.Link, new() { Name = "Publishing Test World" }).CountAsync());
+
+        await owner.GotoAsync($"{app.BaseUrl}/worlds/{worldId}/delete");
+        await owner.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true }).ClickAsync();
+        Assert.Equal(404, (await anonymous.GotoAsync(new Uri(new Uri(app.BaseUrl), shareUrl).ToString()))?.Status);
+        Assert.Equal(404, (await owner.GotoAsync($"{app.BaseUrl}/Entries/Details/{publishedId}"))?.Status);
+        await owner.GotoAsync($"{app.BaseUrl}/worlds");
+        await owner.GetByRole(AriaRole.Link, new() { Name = "World trash" }).ClickAsync();
+        await owner.GetByRole(AriaRole.Row).Filter(new() { HasText = "Publishing Test World" }).GetByRole(AriaRole.Button, new() { Name = "Restore" }).ClickAsync();
+        await Assertions.Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Publishing Test World", Exact = true })).ToBeVisibleAsync();
+        Assert.Equal(404, (await anonymous.GotoAsync(new Uri(new Uri(app.BaseUrl), shareUrl).ToString()))?.Status);
+        await owner.GotoAsync($"{app.BaseUrl}/Entries/Details/{publishedId}");
+        await Assertions.Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Visible Citadel" })).ToBeVisibleAsync();
     }
 
     private async Task<string> CreateEntry(IPage owner, string worldId, string name, bool published, string tag, string summary)

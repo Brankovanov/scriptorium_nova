@@ -8,6 +8,7 @@ public class EntryTypeConfiguration : IEntityTypeConfiguration<EntryType>
 {
     public void Configure(EntityTypeBuilder<EntryType> builder)
     {
+        builder.HasQueryFilter(type => type.World.DeletedOn == null);
         builder.HasIndex(t => new { t.WorldId, t.NameNormalized }).IsUnique();
         builder.HasAlternateKey(t => new { t.Id, t.WorldId });
 
