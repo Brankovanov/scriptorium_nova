@@ -52,6 +52,8 @@ public class Entry : AuditableEntity
 
     public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
+    public bool IsPublished { get; set; }
+
     [ForeignKey(nameof(EntryType))]
     public int EntryTypeId { get; set; }
 

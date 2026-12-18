@@ -9,6 +9,7 @@ public class EntryConfiguration : IEntityTypeConfiguration<Entry>
     public void Configure(EntityTypeBuilder<Entry> builder)
     {
         builder.Property(e => e.Status).HasDefaultValue(EntryStatus.Draft);
+        builder.Property(e => e.IsPublished).HasDefaultValue(false);
 
         builder
             .HasOne(e => e.EntryType)

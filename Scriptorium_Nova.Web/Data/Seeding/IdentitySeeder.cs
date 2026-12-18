@@ -152,11 +152,17 @@ public static class IdentitySeeder
             return;
         }
 
+        HashSet<string> existingSlugs = new(
+            await context.Worlds.Select(world => world.Slug).ToListAsync(),
+            StringComparer.OrdinalIgnoreCase);
+
         foreach (ApplicationUser user in usersWithoutWorld)
         {
+            string worldName = $"{user.DisplayName}'s World";
             World world = new()
             {
-                Name = $"{user.DisplayName}'s World",
+                Name = worldName,
+                Slug = WorldSlug.CreateUnique(worldName, existingSlugs),
                 OwnerId = user.Id,
                 EntryTypes = DefaultEntryTypes.Create(),
                 RelationshipTypes = DefaultRelationshipTypes.Create()

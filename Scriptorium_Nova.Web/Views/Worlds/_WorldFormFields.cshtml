@@ -13,3 +13,25 @@
     <textarea asp-for="Description" class="form-control" rows="4"></textarea>
     <span asp-validation-for="Description" class="text-danger"></span>
 </div>
+
+@if (Model.Id > 0)
+{
+    <div class="mb-3">
+        <label asp-for="Visibility" class="form-label"></label>
+        <select asp-for="Visibility" class="form-select" asp-items="Html.GetEnumSelectList<WorldVisibility>()"></select>
+        <span asp-validation-for="Visibility" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="AllowedOriginsInput" class="form-label"></label>
+        <textarea asp-for="AllowedOriginsInput" class="form-control" rows="3"></textarea>
+        <span asp-validation-for="AllowedOriginsInput" class="text-danger"></span>
+        <div class="form-text">One exact HTTP or HTTPS origin per line. This controls browser access to the read-only API.</div>
+    </div>
+
+    @if (Model.Visibility == WorldVisibility.Unlisted && !string.IsNullOrEmpty(Model.ShareToken))
+    {
+        <p class="form-text">Unlisted share link: <a asp-area="Public" asp-controller="Worlds" asp-action="Details"
+            asp-route-slug="@Model.Slug" asp-route-token="@Model.ShareToken">Open this private link</a>. Anyone with it can view published entries.</p>
+    }
+}

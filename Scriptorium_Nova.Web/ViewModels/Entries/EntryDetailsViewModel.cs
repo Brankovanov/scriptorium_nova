@@ -17,6 +17,10 @@ public class EntryDetailsViewModel
 
     public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
+    public bool IsPublished { get; set; }
+
+    public bool CanPublish { get; set; }
+
     public DateTime CreatedOn { get; set; }
 
     public int EntryTypeId { get; set; }

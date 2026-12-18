@@ -1,0 +1,95 @@
+@model PublicWorldPageViewModel
+
+@{
+	ViewData["Title"] = Model.World.Name;
+	string? token = Model.ShareToken;
+}
+
+<p><a asp-area="Public" asp-action="Index">Public worlds</a></p>
+<h1>@Model.World.Name</h1>
+@if (!string.IsNullOrWhiteSpace(Model.World.Description))
+{
+	<p class="lead">@Model.World.Description</p>
+}
+
+<div class="d-flex flex-wrap gap-2 mb-3" aria-label="Browse by type">
+	@foreach (string type in Model.World.EntryTypes)
+	{
+		<a class="badge bg-secondary text-decoration-none" asp-area="Public" asp-action="Details"
+		   asp-route-slug="@Model.World.Slug" asp-route-type="@type" asp-route-token="@token">@type</a>
+	}
+</div>
+<div class="d-flex flex-wrap gap-2 mb-3" aria-label="Browse by tag">
+	@foreach (PublicTagDto tag in Model.World.Tags)
+	{
+		<a class="badge bg-light text-dark border text-decoration-none" asp-area="Public" asp-action="Details"
+		   asp-route-slug="@Model.World.Slug" asp-route-tag="@tag.Name" asp-route-token="@token">@tag.Name (@tag.EntryCount)</a>
+	}
+</div>
+
+<form method="get" asp-area="Public" asp-action="Details" asp-route-slug="@Model.World.Slug" class="row g-2 mb-4">
+	<input type="hidden" name="token" value="@token" />
+	<input type="hidden" name="tag" value="@Model.Query.Tag" />
+	<input type="hidden" name="type" value="@Model.Query.Type" />
+	<div class="col-sm-8">
+		<label for="search" class="visually-hidden">Search published entries</label>
+		<input id="search" name="searchTerm" value="@Model.Query.SearchTerm" class="form-control" placeholder="Search published entries" />
+	</div>
+	<div class="col-sm-auto"><button type="submit" class="btn btn-primary">Search</button></div>
+	@if (Model.Query.Tag != null || Model.Query.Type != null || Model.Query.SearchTerm != null)
+	{
+		<div class="col-sm-auto"><a asp-area="Public" asp-action="Details" asp-route-slug="@Model.World.Slug" asp-route-token="@token" class="btn btn-outline-secondary">Clear filters</a></div>
+	}
+</form>
+
+<h2 class="h4">Published entries <span class="text-muted">(@Model.Entries.TotalCount)</span></h2>
+@if (Model.Entries.Items.Count == 0)
+{
+	<p class="text-muted">No published entries match these filters.</p>
+}
+else
+{
+	<div class="row">
+		@foreach (PublicEntrySummaryDto entry in Model.Entries.Items)
+		{
+			<div class="col-md-6 col-lg-4 mb-3">
+				<article class="card h-100">
+					<div class="card-body">
+						<span class="badge bg-secondary">@entry.TypeName</span>
+						<h3 class="h5 mt-2"><a asp-area="Public" asp-action="Entry" asp-route-slug="@Model.World.Slug" asp-route-entryId="@entry.Id" asp-route-token="@token">@entry.Name</a></h3>
+						<p>@entry.Summary</p>
+						@if (entry.Tags.Count > 0)
+						{
+							<p class="d-flex flex-wrap gap-1 mb-0">
+								@foreach (string tag in entry.Tags)
+								{
+									<a class="badge bg-light text-dark border text-decoration-none" asp-area="Public" asp-action="Details"
+									   asp-route-slug="@Model.World.Slug" asp-route-tag="@tag" asp-route-token="@token">@tag</a>
+								}
+							</p>
+						}
+					</div>
+				</article>
+			</div>
+		}
+	</div>
+}
+
+@if (Model.Entries.TotalPages > 1)
+{
+	<nav aria-label="Entry pages" class="d-flex gap-2">
+		@if (Model.Entries.HasPrevious)
+		{
+			<a class="btn btn-outline-secondary" asp-area="Public" asp-action="Details" asp-route-slug="@Model.World.Slug"
+			   asp-route-page="@(Model.Entries.Page - 1)" asp-route-searchTerm="@Model.Query.SearchTerm" asp-route-tag="@Model.Query.Tag"
+			   asp-route-type="@Model.Query.Type" asp-route-token="@token">Previous</a>
+		}
+		<span class="align-self-center">Page @Model.Entries.Page of @Model.Entries.TotalPages</span>
+		@if (Model.Entries.HasNext)
+		{
+			<a class="btn btn-outline-secondary" asp-area="Public" asp-action="Details" asp-route-slug="@Model.World.Slug"
+			   asp-route-page="@(Model.Entries.Page + 1)" asp-route-searchTerm="@Model.Query.SearchTerm" asp-route-tag="@Model.Query.Tag"
+			   asp-route-type="@Model.Query.Type" asp-route-token="@token">Next</a>
+		}
+	</nav>
+}

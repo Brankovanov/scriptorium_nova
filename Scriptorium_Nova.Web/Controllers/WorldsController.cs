@@ -60,6 +60,9 @@ public class WorldsController : Controller
     {
         if (!ModelState.IsValid)
         {
+            WorldFormViewModel current = await worldService.GetForEditAsync(id);
+            model.Slug = current.Slug;
+            model.ShareToken = current.ShareToken;
             return View(model);
         }
 

@@ -39,6 +39,14 @@
     <span asp-validation-for="Status" class="text-danger"></span>
 </div>
 
+@if (Model.CanPublish)
+{
+    <div class="form-check mb-3">
+        <input asp-for="IsPublished" class="form-check-input" />
+        <label asp-for="IsPublished" class="form-check-label"></label>
+    </div>
+}
+
 <div class="mb-3">
     <label asp-for="Summary" class="form-label"></label>
     <textarea asp-for="Summary" class="form-control" rows="3"></textarea>

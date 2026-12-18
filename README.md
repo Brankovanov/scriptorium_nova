@@ -8,6 +8,8 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 - Browse entries as cards with **search by name or summary, filter by tag, status, world and type, sorting and pagination** (6 per page, filters kept while paging)
 - Browse a world's tags with usage counts; select a tag to see the entries that use it
+- Publish worlds and selected entries on a read-only public site; private worlds and unpublished entries stay hidden
+- Expose published world data through a versioned read-only JSON API with owner-configured CORS origins
 - See per-type entry counts, recent edits and a clickable tag cloud on each world dashboard
 - Optionally choose an active world in the navbar; the selection is remembered and entries can still be browsed across all worlds
 - See each entry's world on cards, details and delete confirmation; follow world links to browse its contents
@@ -51,6 +53,16 @@ The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, prof
 4. From **Manage members**, the owner can revoke pending invitations, change a member between Reader and Author, or remove a member after confirmation. Accepted, declined and revoked invitations are removed rather than retained as history.
 
 The owner's own membership cannot be changed or removed; ownership transfer is not supported. An administrator who does not own the world cannot manage its members. Permission changes apply on subsequent requests. Removing a member does not delete their previously created entries or notes.
+
+## Public site and read-only API
+
+Worlds are private by default. An owner can change visibility on the world's **Edit** page. Public worlds appear in the gallery at `/public` and are available at `/public/worlds/{slug}`. Slugs are generated once, are globally unique, and stay stable if the world name changes. An owner can publish individual entries; entry status does not affect public visibility. Unpublished entries, their tags, relationships and cross-links are excluded from public output.
+
+Unlisted worlds do not appear in the gallery. Their owner-only share URL contains a random token; the token is required for public pages and API requests, and token-bearing responses use `no-store` and `noindex`. Keep the URL private. Setting a world back to Private or Public revokes its unlisted token.
+
+The JSON API is read-only and versioned under `/api/v1/public/worlds/{slug}`. It includes the world, paged entries (search, type and tag filters), individual entries, tags and relationships. The API returns DTOs only. API documentation is available at `/openapi/v1.json`. Owners can list exact HTTP or HTTPS origins, one per line, on the world edit form; only those origins receive CORS response headers for that world's API. No credentials are sent through CORS.
+
+Before deploying this code, create and review the EF migration for visibility, slug, allowed origins and entry publication. Existing worlds must be backfilled to globally unique slugs before the unique index is created; all existing worlds and entries must remain private/unpublished. Back up the database before applying it.
 
 ## User profile
 
@@ -103,6 +115,7 @@ Role and lock changes take effect for signed-in users within about a minute.
 - .NET 10 (`net10.0`), ASP.NET Core MVC and Razor Pages
 - Entity Framework Core 10 (code first, migrations) with SQL Server
 - ASP.NET Core Identity, including custom `ApplicationUser`, `User` and `Administrator` roles
+- ASP.NET Core OpenAPI for the versioned public JSON API
 - xUnit, NSubstitute and SQLite-backed test infrastructure; Playwright and SQL Server LocalDB for browser tests
 - Razor views with a shared layout, partial views and sections
 - Bootstrap 5, plus a custom theme in `wwwroot/css/site.css`
@@ -116,9 +129,10 @@ The solution is one web project, organized by responsibility:
 Scriptorium_Nova.Web/
   Areas/Admin/     MVC Administration area (dashboard, user and world controllers/views)
   Areas/Identity/  Registration, login and ASP.NET Core Identity Razor Pages (not an MVC area)
+  Areas/Public/    Anonymous read-only world gallery and published entry pages
   Common/          Validation constants, role names, paging types, service result and exception filter
-  Controllers/     Home, Entries, EntryTypes, WorldEntryTypes, Notes, Worlds, WorldMembers,
-                   WorldInvitations, Profile and ProfileEmail
+  Controllers/     Home, Entries, PublicWorlds, PublicApi, EntryTypes, WorldEntryTypes, Notes,
+                    Worlds, WorldMembers, WorldInvitations, Profile and ProfileEmail
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
   Services/        Service interfaces and implementations for domain, profile/email and administration
@@ -140,9 +154,9 @@ ScriptoriumNova.Tests/
 ScriptoriumNova.BrowserTests/  Playwright journeys and isolated LocalDB test host
 ```
 
-- **Entities:** `EntryType`, `Entry`, `RelationshipType`, `Relationship`, `Tag`, `EntryTag`, `Note`, `World`, `WorldMember`, `WorldInvitation` and `ApplicationUser`. Entries have a Draft, Canon or Retconned status (Draft by default); authors can change it. Relationship types belong to a world, may define inverse names and optional allowed entry types, and are managed by the owner. Tags are world-scoped, normalized case-insensitively, and assigned through an explicit join; authors can set up to 10 on each entry. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
+- **Entities:** `EntryType`, `Entry`, `RelationshipType`, `Relationship`, `Tag`, `EntryTag`, `Note`, `World`, `WorldMember`, `WorldInvitation` and `ApplicationUser`. Entries have a Draft, Canon or Retconned status (Draft by default); owners can publish entries independently of status. Worlds have Private, Unlisted or Public visibility (Private by default), a stable unique slug, an unlisted share token, and allowed API origins. Relationship types belong to a world, may define inverse names and optional allowed entry types, and are managed by the owner. Tags are world-scoped, normalized case-insensitively, and assigned through an explicit join; authors can set up to 10 on each entry. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
-- **Services and dependency injection:** entry, entry-type, note, world-access, membership, world, navigation, profile, profile-email and administration services are registered with `AddScoped`. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
+- **Services and dependency injection:** entry, entry-type, note, world-access, membership, world, navigation, publishing, profile, profile-email and administration services are registered with `AddScoped`. The single `IPublishingService` gates anonymous site and API output and filters unpublished entries and references. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
 - **Access and delete behavior:** entry and note queries are limited to worlds the current user belongs to; role checks are enforced in services. Deleting an entry cascades to its notes; entry types cannot be deleted while entries use them (restrict). All world owners manage entry types from their world details page; administrator status alone does not permit changes to someone else's world types.
 - **Validation:**
@@ -177,6 +191,10 @@ erDiagram
     World {
         int Id PK
         string Name
+        string Slug UK
+        int Visibility
+        string ShareToken
+        string AllowedOrigins
         string Description
         string OwnerId FK
         datetime CreatedOn
@@ -206,6 +224,7 @@ erDiagram
         string Name
         string Summary
         string Details
+        bool IsPublished
         int EntryTypeId FK
         int WorldId FK
         string CreatedById FK
@@ -391,6 +410,7 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 - There is no persistent active-world switcher; users select a world when creating or editing an entry and can filter entries by world.
 - Invitations are in-app only, require an existing account and do not send email notifications; ownership transfer is not supported.
 - Notes are plain text; entry details support sanitized Markdown and same-world cross-links.
+- Public publishing requires applying the world visibility, slug, CORS origin and entry publication migration before rollout.
 - Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
 
 ## Possible future features

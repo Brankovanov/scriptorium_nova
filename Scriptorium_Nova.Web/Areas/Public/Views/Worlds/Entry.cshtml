@@ -1,0 +1,45 @@
+@model PublicEntryPageViewModel
+
+@{
+	ViewData["Title"] = Model.Entry.Name;
+	string? token = Model.ShareToken;
+}
+
+<p><a asp-area="Public" asp-action="Details" asp-route-slug="@Model.Slug" asp-route-token="@token">@Model.WorldName</a></p>
+<article>
+	<span class="badge bg-secondary">@Model.Entry.TypeName</span>
+	<h1>@Model.Entry.Name</h1>
+	<p class="lead">@Model.Entry.Summary</p>
+	@if (Model.Entry.Tags.Count > 0)
+	{
+		<p class="d-flex flex-wrap gap-1" aria-label="Tags">
+			@foreach (string tag in Model.Entry.Tags)
+			{
+				<a class="badge bg-light text-dark border text-decoration-none" asp-area="Public" asp-action="Details"
+				   asp-route-slug="@Model.Slug" asp-route-tag="@tag" asp-route-token="@token">@tag</a>
+			}
+		</p>
+	}
+	@if (!string.IsNullOrWhiteSpace(Model.Entry.RenderedDetails))
+	{
+		<div class="entry-details">@Html.Raw(Model.Entry.RenderedDetails)</div>
+	}
+</article>
+
+@if (Model.Entry.Relationships.Count > 0)
+{
+	<section class="mt-4">
+		<h2 class="h4">Connections</h2>
+		<ul class="list-group">
+			@foreach (PublicRelationshipDto relationship in Model.Entry.Relationships)
+			{
+				bool outgoing = relationship.SourceEntryId == Model.Entry.Id;
+				int otherId = outgoing ? relationship.TargetEntryId : relationship.SourceEntryId;
+				string otherName = outgoing ? relationship.TargetEntryName : relationship.SourceEntryName;
+				string label = outgoing ? relationship.TypeName : relationship.InverseName ?? relationship.TypeName;
+				<li class="list-group-item"><strong>@label</strong> <a asp-area="Public" asp-action="Entry"
+					asp-route-slug="@Model.Slug" asp-route-entryId="@otherId" asp-route-token="@token">@otherName</a></li>
+			}
+		</ul>
+	</section>
+}

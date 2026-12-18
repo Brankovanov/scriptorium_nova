@@ -109,6 +109,9 @@ public class EntryService : IEntryService
                 Summary = e.Summary,
                 Details = e.Details,
                 Status = e.Status,
+                IsPublished = e.IsPublished,
+                CanPublish = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role == WorldRole.Owner),
                 CreatedOn = e.CreatedOn,
                 EntryTypeId = e.EntryTypeId,
                 EntryTypeName = e.EntryType.Name,
@@ -155,6 +158,9 @@ public class EntryService : IEntryService
                 Summary = e.Summary,
                 Details = e.Details,
                 Status = e.Status,
+                IsPublished = e.IsPublished,
+                CanPublish = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
+                    m.UserId == currentUser.UserId && m.Role == WorldRole.Owner),
                 EntryTypeId = e.EntryTypeId,
                 WorldId = e.WorldId
             })
@@ -194,7 +200,7 @@ public class EntryService : IEntryService
 
     public async Task<int> CreateAsync(EntryFormViewModel model)
     {
-        await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+        WorldRole role = await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         ValidateStatus(model.Status);
         List<string> tags = ParseTags(model.TagInput);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
@@ -206,6 +212,7 @@ public class EntryService : IEntryService
             Summary = model.Summary.Trim(),
             Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim(),
             Status = model.Status,
+            IsPublished = role == WorldRole.Owner && model.IsPublished,
             EntryTypeId = model.EntryTypeId,
             WorldId = model.WorldId,
             CreatedById = currentUser.GetRequiredUserId()
@@ -230,7 +237,7 @@ public class EntryService : IEntryService
             return false;
         }
 
-        await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
+        WorldRole role = await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         ValidateStatus(model.Status);
         List<string> tags = ParseTags(model.TagInput);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
@@ -255,6 +262,14 @@ public class EntryService : IEntryService
         entry.Summary = model.Summary.Trim();
         entry.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         entry.Status = model.Status;
+        if (role == WorldRole.Owner)
+        {
+            entry.IsPublished = model.IsPublished;
+        }
+        else if (entry.WorldId != model.WorldId)
+        {
+            entry.IsPublished = false;
+        }
         entry.EntryTypeId = model.EntryTypeId;
         entry.WorldId = model.WorldId;
 

@@ -21,6 +21,7 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add<DomainExceptionFilter>();
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 });
+builder.Services.AddOpenApi();
 
 builder.Services.AddRazorPages();
 
@@ -103,6 +104,7 @@ builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IWorldEntryTypeService, WorldEntryTypeService>();
 builder.Services.AddScoped<IWorldTagService, WorldTagService>();
+builder.Services.AddScoped<IPublishingService, PublishingService>();
 builder.Services.AddScoped<IAdminWorldService, AdminWorldService>();
 
 var app = builder.Build();
@@ -133,6 +135,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapStaticAssets();
+app.MapOpenApi("/openapi/{documentName}.json");
 
 app.MapControllerRoute(
     name: "areas",

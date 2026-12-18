@@ -38,6 +38,9 @@
                         <li class="nav-item">
                             <a class="nav-link @HomeActive()" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="Public" asp-controller="Worlds" asp-action="Index">Public worlds</a>
+                        </li>
                         @if (signedIn)
                         {
                             <li class="nav-item">

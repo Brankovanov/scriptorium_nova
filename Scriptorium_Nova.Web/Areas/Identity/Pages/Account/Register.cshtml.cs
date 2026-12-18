@@ -75,11 +75,17 @@ public class RegisterModel : PageModel
             return Page();
         }
 
+        string worldName = $"{user.DisplayName}'s World";
+        HashSet<string> existingSlugs = new(
+            await context.Worlds.Select(world => world.Slug).ToListAsync(),
+            StringComparer.OrdinalIgnoreCase);
         World world = new()
         {
-            Name = $"{user.DisplayName}'s World",
+            Name = worldName,
+            Slug = WorldSlug.CreateUnique(worldName, existingSlugs),
             OwnerId = user.Id,
-            EntryTypes = DefaultEntryTypes.Create()
+            EntryTypes = DefaultEntryTypes.Create(),
+            RelationshipTypes = DefaultRelationshipTypes.Create()
         };
         world.Members.Add(new WorldMember { UserId = user.Id, Role = WorldRole.Owner });
         context.Worlds.Add(world);

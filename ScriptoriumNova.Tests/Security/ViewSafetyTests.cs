@@ -35,6 +35,7 @@ public class ViewSafetyTests
 	{
 		List<string> views = ViewFiles().ToList();
 		string detailsViewPath = Path.Combine(FindWebProjectDirectory(), "Views", "Entries", "Details.cshtml");
+		string publicEntryViewPath = Path.Combine(FindWebProjectDirectory(), "Areas", "Public", "Views", "Worlds", "Entry.cshtml");
 		List<string> rawViews = views
 			.Where(path => File.ReadAllText(path).Contains("Html.Raw", StringComparison.Ordinal))
 			.ToList();
@@ -44,12 +45,16 @@ public class ViewSafetyTests
 
 		Assert.NotEmpty(views);
 		Assert.Empty(htmlStringViews);
-		Assert.Single(rawViews);
-		Assert.Equal(detailsViewPath, rawViews[0]);
+		Assert.Equal(2, rawViews.Count);
+		Assert.Contains(detailsViewPath, rawViews);
+		Assert.Contains(publicEntryViewPath, rawViews);
 
 		string detailsView = File.ReadAllText(detailsViewPath);
 		Assert.Equal(1, detailsView.Split("Html.Raw", StringSplitOptions.None).Length - 1);
 		Assert.Contains("@Html.Raw(Model.RenderedDetails)", detailsView, StringComparison.Ordinal);
+		string publicEntryView = File.ReadAllText(publicEntryViewPath);
+		Assert.Equal(1, publicEntryView.Split("Html.Raw", StringSplitOptions.None).Length - 1);
+		Assert.Contains("@Html.Raw(Model.Entry.RenderedDetails)", publicEntryView, StringComparison.Ordinal);
 	}
 
 	[Theory]

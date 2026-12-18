@@ -223,6 +223,8 @@ public class EntriesController : Controller
         model.EntryTypes = (await entryTypeService.GetAllAsync())
             .Where(type => model.Worlds.Any(world => world.Id == type.WorldId))
             .ToList();
+        model.CanPublish = model.Worlds.Any(world =>
+            world.Id == model.WorldId && world.Role == WorldRole.Owner);
     }
 
     private void ValidateWorld(EntryFormViewModel model)

@@ -76,10 +76,13 @@ public class WorldsControllerTests
 	public async Task Edit_Post_InvalidModel_ReturnsTheFormWithoutSaving()
 	{
 		controller.ModelState.AddModelError("Name", "Please enter a name.");
+		worldService.GetForEditAsync(3).Returns(new WorldFormViewModel { Slug = "world", ShareToken = "secret" });
 
-		IActionResult result = await controller.Edit(3, Form());
+		ViewResult result = Assert.IsType<ViewResult>(await controller.Edit(3, Form()));
 
-		Assert.IsType<ViewResult>(result);
+		WorldFormViewModel form = Assert.IsType<WorldFormViewModel>(result.Model);
+		Assert.Equal("world", form.Slug);
+		Assert.Equal("secret", form.ShareToken);
 		await worldService.DidNotReceive().EditAsync(Arg.Any<int>(), Arg.Any<WorldFormViewModel>());
 	}
 

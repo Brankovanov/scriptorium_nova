@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	@if (ViewData["NoIndex"] is true)
+	{
+		<meta name="robots" content="noindex, nofollow" />
+	}
+	<title>@ViewData["Title"] - Scriptorium Nova</title>
+	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/Scriptorium_Nova.Web.styles.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+	<header class="border-bottom mb-4">
+		<nav class="navbar navbar-expand-md navbar-codex">
+			<div class="container">
+				<a class="navbar-brand" asp-area="Public" asp-controller="Worlds" asp-action="Index">Scriptorium Nova — Public worlds</a>
+				<a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Private site</a>
+			</div>
+		</nav>
+	</header>
+	<div class="container flex-grow-1">
+		<main role="main" class="pb-4">
+			@RenderBody()
+		</main>
+	</div>
+	<footer class="footer-codex py-3 mt-4">
+		<div class="container">&copy; @DateTime.UtcNow.Year - Scriptorium Nova</div>
+	</footer>
+</body>
+</html>

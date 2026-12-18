@@ -124,6 +124,8 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 
 **Goal:** the main goal: publish a world publicly (like newportmaeve.com) while keeping the permission model intact. Three surfaces over one service layer: the private UI, a server-rendered public area, a JSON API.
 
+**Progress:** The model, owner controls, `IPublishingService`, public gallery/world/entry pages, filtered DTO API, OpenAPI document, per-world CORS, cache/noindex headers and unpublished-content filters are implemented. Targeted service/controller/security tests pass. The schema migration and existing-world slug backfill remain pending, so do not deploy or mark Phase 4 accepted until the migration is generated, reviewed and applied, the full suite passes, and the acceptance scenario is manually verified.
+
 - Model: `World.Visibility` (Private, Unlisted, Public), unique `Slug`, random share token for unlisted links, `Entry.IsPublished`. Owner-only controls.
 - **`IPublishingService` is the one gate** (central risk). Rules: any published entry is exposed whatever its status; cross-links, relationships and tags pointing at unpublished entries are removed from public output; unlisted worlds are reachable only with the token and carry `noindex`; private worlds return 404 to anonymous users.
 - Public area (`Areas/Public`): gallery of public worlds, world home, entry pages, browse by type and tag, search; read-only layout; no authoring chrome, no comments.

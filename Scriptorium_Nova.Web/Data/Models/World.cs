@@ -24,6 +24,18 @@ public class World : AuditableEntity
         ErrorMessage = "Name must be between {2} and {1} characters.")]
     public string Name { get; set; } = null!;
 
+    [Required]
+    [StringLength(EntityValidation.World.SlugMaxLength)]
+    public string Slug { get; set; } = null!;
+
+    public WorldVisibility Visibility { get; set; } = WorldVisibility.Private;
+
+    [StringLength(EntityValidation.World.ShareTokenMaxLength)]
+    public string? ShareToken { get; set; }
+
+    [StringLength(EntityValidation.World.AllowedOriginsMaxLength)]
+    public string? AllowedOrigins { get; set; }
+
     [StringLength(
         EntityValidation.World.DescriptionMaxLength,
         ErrorMessage = "Description cannot exceed {1} characters.")]

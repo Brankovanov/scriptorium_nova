@@ -43,6 +43,8 @@ public sealed class WorldServiceTests : IDisposable
         World world = await verify.Worlds.Include(w => w.Members).SingleAsync(w => w.Id == worldId);
 
         Assert.Equal("user-1", world.OwnerId);
+        Assert.Equal("the-ashen-marches", world.Slug);
+        Assert.Equal(WorldVisibility.Private, world.Visibility);
         WorldMember member = Assert.Single(world.Members);
         Assert.Equal("user-1", member.UserId);
         Assert.Equal(WorldRole.Owner, member.Role);
@@ -52,6 +54,27 @@ public sealed class WorldServiceTests : IDisposable
         Assert.Equal(new[] { "based in", "member of" },
             await verify.RelationshipTypes.Where(type => type.WorldId == worldId)
                 .OrderBy(type => type.Name).Select(type => type.Name).ToArrayAsync());
+    }
+
+    [Fact]
+    public async Task CreateAsync_AssignsUniqueSlugWhenWorldNamesMatch()
+    {
+        using (ApplicationDbContext setup = factory.CreateContext())
+        {
+            TestData.AddUser(setup, "owner-1");
+            TestData.AddUser(setup, "owner-2");
+        }
+
+        await using (ApplicationDbContext context = factory.CreateContext())
+        {
+            await CreateService(context, "owner-1").CreateAsync(Form("The Ashen Marches"));
+            await CreateService(context, "owner-2").CreateAsync(Form("The Ashen Marches"));
+        }
+
+        await using ApplicationDbContext verify = factory.CreateContext();
+        Assert.Equal(
+            new[] { "the-ashen-marches", "the-ashen-marches-2" },
+            await verify.Worlds.OrderBy(world => world.Id).Select(world => world.Slug).ToArrayAsync());
     }
 
     [Fact]

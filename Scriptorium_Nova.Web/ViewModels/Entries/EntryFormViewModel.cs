@@ -33,6 +33,11 @@ public class EntryFormViewModel
     [Display(Name = "Status")]
     public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
+    [Display(Name = "Published to public site")]
+    public bool IsPublished { get; set; }
+
+    public bool CanPublish { get; set; }
+
     [Display(Name = "Type")]
     [Range(1, int.MaxValue, ErrorMessage = "Please select a type.")]
     public int EntryTypeId { get; set; }

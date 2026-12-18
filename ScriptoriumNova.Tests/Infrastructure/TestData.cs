@@ -33,7 +33,16 @@ public static class TestData
 
     public static World AddWorld(ApplicationDbContext context, string ownerId, string name = "Test world")
     {
-        World world = new() { Name = name, OwnerId = ownerId, EntryTypes = DefaultEntryTypes.Create() };
+        HashSet<string> existingSlugs = new(
+            context.Worlds.Select(world => world.Slug).ToList(),
+            StringComparer.OrdinalIgnoreCase);
+        World world = new()
+        {
+            Name = name,
+            Slug = WorldSlug.CreateUnique(name, existingSlugs),
+            OwnerId = ownerId,
+            EntryTypes = DefaultEntryTypes.Create()
+        };
         world.Members.Add(new WorldMember { UserId = ownerId, Role = WorldRole.Owner });
 
         context.Worlds.Add(world);

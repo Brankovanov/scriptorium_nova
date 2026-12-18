@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Attributes;
 using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
@@ -49,10 +50,15 @@ public class WorldService : IWorldService
     public async Task<int> CreateAsync(WorldFormViewModel model)
     {
         string userId = currentUser.GetRequiredUserId();
+        string name = model.Name.Trim();
+        HashSet<string> existingSlugs = new(
+            await context.Worlds.Select(world => world.Slug).ToListAsync(),
+            StringComparer.OrdinalIgnoreCase);
 
         World world = new World
         {
-            Name = model.Name.Trim(),
+            Name = name,
+            Slug = WorldSlug.CreateUnique(name, existingSlugs),
             Description = NormalizeOptional(model.Description),
             OwnerId = userId,
             EntryTypes = DefaultEntryTypes.Create(),
@@ -162,8 +168,12 @@ public class WorldService : IWorldService
             .Select(w => new WorldFormViewModel
             {
                 Id = w.Id,
+                Slug = w.Slug,
                 Name = w.Name,
-                Description = w.Description
+                Description = w.Description,
+                Visibility = w.Visibility,
+                AllowedOriginsInput = w.AllowedOrigins,
+                ShareToken = w.ShareToken
             })
             .FirstOrDefaultAsync()
             ?? throw new NotFoundException(NotFoundMessage(worldId));
@@ -176,8 +186,19 @@ public class WorldService : IWorldService
         World world = await context.Worlds.FindAsync(worldId)
             ?? throw new NotFoundException(NotFoundMessage(worldId));
 
+        if (!Enum.IsDefined(model.Visibility)
+            || !new WorldOriginsAttribute().IsValid(model.AllowedOriginsInput))
+        {
+            throw new InvalidWorldSettingsException("The world publishing settings are invalid.");
+        }
+
         world.Name = model.Name.Trim();
         world.Description = NormalizeOptional(model.Description);
+        world.Visibility = model.Visibility;
+        world.AllowedOrigins = WorldOrigin.Normalize(model.AllowedOriginsInput);
+        world.ShareToken = model.Visibility == WorldVisibility.Unlisted
+            ? world.ShareToken ?? WorldShareToken.Generate()
+            : null;
 
         await context.SaveChangesAsync();
     }
