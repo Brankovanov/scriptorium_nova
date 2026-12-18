@@ -49,7 +49,7 @@ public class EntryFormViewModel
     [StringLength(EntityValidation.Tag.InputMaxLength)]
     [TagList]
     [Display(Name = "Tags (comma separated)")]
-    public string TagInput { get; set; } = string.Empty;
+    public string? TagInput { get; set; }
 
     public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 

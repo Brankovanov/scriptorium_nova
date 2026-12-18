@@ -37,7 +37,7 @@ Cut order if short on time: Phase 8 (attributes and graphs), 7 (images), 6 (Sign
 3. **Public front end is a Razor area** in the same app, sharing services with the read-only API.
 4. **Each account has one personal world**, and **entry types are scoped to a world**; entries can reference only a type in their own world.
 5. **Relationship type allowed-type sets are scoped to their world.** An empty source or target set means any entry type in that world; non-empty sets explicitly restrict that side.
-6. **Soft delete is open.** Leading option: soft delete for entries and worlds (trash with a recovery window) because it pairs with revision history; alternative is hard delete with confirmation. Decide when Phase 5 starts and record the decision here.
+6. **Choose soft delete for entries and worlds.** The planned trash and recovery window will preserve data for restoration and work alongside entry revisions. Before implementing it, define the retention period, purge and restore permissions, name-conflict behavior, and treatment of dependent content. Deleted content must be excluded from private and public reads until restored. Existing deletion remains permanent until this work is implemented.
 
 ---
 
@@ -124,7 +124,7 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 
 **Goal:** the main goal: publish a world publicly (like newportmaeve.com) while keeping the permission model intact. Three surfaces over one service layer: the private UI, a server-rendered public area, a JSON API.
 
-**Progress:** The model, owner controls, `IPublishingService`, public gallery/world/entry pages, filtered DTO API, OpenAPI document, per-world CORS, cache/noindex headers and unpublished-content filters are implemented. Migration `20261218092128_AddPublicPublishing` backfills unique slugs and has been tested on empty and populated disposable SQL Server databases; the default suite passes. It has not been applied to the configured application database. Review and apply it to the verified target after taking a backup; the app applies pending migrations on startup. Phase 4 acceptance still requires the manual publishing scenario and the other phase gates.
+**Progress:** The model, owner controls, `IPublishingService`, public gallery/world/entry pages, filtered DTO API, OpenAPI document, per-world CORS, no-store/noindex headers and unpublished-content filters are implemented. Migration `20261218092128_AddPublicPublishing` backfills unique slugs and has been tested on empty and populated disposable SQL Server databases. A Chromium journey verifies publishing, anonymous access, unpublishing, unlisted access and a cross-origin API request on a disposable database. This does not verify the configured application database: review and apply the migration to the verified target after taking a backup; the app applies pending migrations on startup. Phase 4 acceptance still requires manual verification on the intended environment and the other phase gates.
 
 - Model: `World.Visibility` (Private, Unlisted, Public), unique `Slug`, random share token for unlisted links, `Entry.IsPublished`. Owner-only controls.
 - **`IPublishingService` is the one gate** (central risk). Rules: any published entry is exposed whatever its status; cross-links, relationships and tags pointing at unpublished entries are removed from public output; unlisted worlds are reachable only with the token and carry `noindex`; private worlds return 404 to anonymous users.
@@ -140,6 +140,8 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 ## Phase 5: Trust: revisions, activity log, ownership transfer, comments (L)
 
 **Goal:** mistakes are recoverable and sensitive actions are traceable.
+
+**Progress:** Soft delete for entries and worlds is the selected direction (see decisions); it is not implemented. Phase 4's application-database migration and environment acceptance remain pending and must be completed before Phase 5 is accepted or deployed.
 
 - **Decide soft delete first** (see decisions). Record it in this file.
 - **Revisions:** `EntryRevision` snapshot (name, summary, details, status), author, time, change note, written on every save **in the same transaction**. History page, diff, restore as a new revision. Add `RowVersion` concurrency token on `Entry` with a clear conflict message.

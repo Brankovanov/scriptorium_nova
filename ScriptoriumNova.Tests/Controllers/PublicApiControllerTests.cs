@@ -42,7 +42,7 @@ public sealed class PublicApiControllerTests
 
         Assert.IsType<OkObjectResult>(result);
         Assert.False(controller.Response.Headers.ContainsKey("Access-Control-Allow-Origin"));
-        Assert.Equal("public, max-age=60", controller.Response.Headers.CacheControl);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl);
     }
 
     [Fact]

@@ -58,7 +58,7 @@ The owner's own membership cannot be changed or removed; ownership transfer is n
 
 Worlds are private by default. An owner can change visibility on the world's **Edit** page. Public worlds appear in the gallery at `/public` and are available at `/public/worlds/{slug}`. Slugs are generated once, are globally unique, and stay stable if the world name changes. An owner can publish individual entries; entry status does not affect public visibility. Unpublished entries, their tags, relationships and cross-links are excluded from public output.
 
-Unlisted worlds do not appear in the gallery. Their owner-only share URL contains a random token; the token is required for public pages and API requests, and token-bearing responses use `no-store` and `noindex`. Keep the URL private. Setting a world back to Private or Public revokes its unlisted token.
+Unlisted worlds do not appear in the gallery. Their owner-only share URL contains a random token; the token is required for public pages and API requests, and token-bearing responses use `noindex`. Keep the URL private. Setting a world back to Private or Public revokes its unlisted token. Public pages and API responses use `no-store` to avoid serving stale content after visibility or publication changes; it cannot erase content already saved by readers or caches.
 
 The JSON API is read-only and versioned under `/api/v1/public/worlds/{slug}`. It includes the world, paged entries (search, type and tag filters), individual entries, tags and relationships. The API returns DTOs only. API documentation is available at `/openapi/v1.json`. Owners can list exact HTTP or HTTPS origins, one per line, on the world edit form; only those origins receive CORS response headers for that world's API. No credentials are sent through CORS.
 
@@ -376,7 +376,7 @@ dotnet build ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c
 dotnet test ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c Release --no-build
 ```
 
-The test starts its own application on a loopback port and applies migrations to a uniquely named `ScriptoriumNova_BrowserTest_*` LocalDB database, which it drops during cleanup. It does not use the development database or seed demo/admin users. The Chromium journey covers registration/login, profile, world and entry creation, notes, search/pagination, invitations and role changes, validation and access denial. Failed journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution; it is not currently configured in CI.
+The tests start their own applications on loopback ports and apply migrations to uniquely named `ScriptoriumNova_BrowserTest_*` LocalDB databases, which they drop during cleanup. They do not use the development database or seed demo/admin users. Chromium journeys cover collaboration and permissions, plus public publishing, anonymous access, unpublished-entry filtering, visibility changes and cross-origin API access. Failed collaboration journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution; it is not currently configured in CI.
 
 ### Coverage
 
@@ -411,6 +411,7 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 - Invitations are in-app only, require an existing account and do not send email notifications; ownership transfer is not supported.
 - Notes are plain text; entry details support sanitized Markdown and same-world cross-links.
 - Public publishing requires applying the world visibility, slug, CORS origin and entry publication migration before rollout.
+- Entry and world deletion is currently permanent. Soft delete with recovery is planned for Phase 5 but is not implemented.
 - Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
 
 ## Possible future features

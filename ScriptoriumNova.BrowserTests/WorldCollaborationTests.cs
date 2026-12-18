@@ -78,7 +78,7 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
             await owner.GetByRole(AriaRole.Link, new() { Name = "Next page" }).ClickAsync();
             await Assertions.Expect(owner.GetByText("Showing 7 to 7 of 7 entries")).ToBeVisibleAsync();
             await owner.Locator("input[name=searchTerm]").FillAsync("Entry 1");
-            await owner.GetByRole(AriaRole.Button, new() { Name = "Search" }).ClickAsync();
+            await owner.GetByRole(AriaRole.Button, new() { Name = "Apply filters" }).ClickAsync();
             await Assertions.Expect(owner.GetByText("Showing 1 to 1 of 1 entries")).ToBeVisibleAsync();
 
             await owner.GotoAsync(worldUrl);

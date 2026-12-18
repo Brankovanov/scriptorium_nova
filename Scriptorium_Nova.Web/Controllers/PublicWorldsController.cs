@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -19,11 +20,17 @@ public sealed class PublicWorldsController : Controller
         this.publishing = publishing;
     }
 
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        Response.Headers.CacheControl = "no-store";
+        base.OnActionExecuting(context);
+    }
+
     [HttpGet("")]
     [HttpGet("worlds")]
     public async Task<IActionResult> Index()
     {
-        Response.Headers.CacheControl = "public, max-age=60";
+        Response.Headers.CacheControl = "no-store";
         return View(new PublicGalleryViewModel { Worlds = await publishing.GetGalleryAsync() });
     }
 
@@ -74,15 +81,14 @@ public sealed class PublicWorldsController : Controller
 
     private void SetCacheHeaders(WorldVisibility visibility)
     {
+        Response.Headers.CacheControl = "no-store";
         if (visibility == WorldVisibility.Unlisted)
         {
-            Response.Headers.CacheControl = "no-store";
             Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
             ViewData["NoIndex"] = true;
             return;
         }
 
-        Response.Headers.CacheControl = "public, max-age=60";
         ViewData["NoIndex"] = false;
     }
 }

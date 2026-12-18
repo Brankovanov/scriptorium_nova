@@ -31,7 +31,7 @@
 
     @if (Model.Visibility == WorldVisibility.Unlisted && !string.IsNullOrEmpty(Model.ShareToken))
     {
-        <p class="form-text">Unlisted share link: <a asp-area="Public" asp-controller="Worlds" asp-action="Details"
+        <p class="form-text">Unlisted share link: <a asp-area="Public" asp-controller="PublicWorlds" asp-action="Details"
             asp-route-slug="@Model.Slug" asp-route-token="@Model.ShareToken">Open this private link</a>. Anyone with it can view published entries.</p>
     }
 }

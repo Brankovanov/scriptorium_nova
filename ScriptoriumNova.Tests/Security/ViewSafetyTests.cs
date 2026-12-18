@@ -35,7 +35,7 @@ public class ViewSafetyTests
 	{
 		List<string> views = ViewFiles().ToList();
 		string detailsViewPath = Path.Combine(FindWebProjectDirectory(), "Views", "Entries", "Details.cshtml");
-		string publicEntryViewPath = Path.Combine(FindWebProjectDirectory(), "Areas", "Public", "Views", "Worlds", "Entry.cshtml");
+		string publicEntryViewPath = Path.Combine(FindWebProjectDirectory(), "Areas", "Public", "Views", "PublicWorlds", "Entry.cshtml");
 		List<string> rawViews = views
 			.Where(path => File.ReadAllText(path).Contains("Html.Raw", StringComparison.Ordinal))
 			.ToList();

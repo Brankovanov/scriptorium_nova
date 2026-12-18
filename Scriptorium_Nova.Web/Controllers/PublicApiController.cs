@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -10,7 +11,7 @@ namespace Scriptorium_Nova.Web.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/v1/public")]
-public sealed class PublicApiController : ControllerBase
+public sealed class PublicApiController : ControllerBase, IActionFilter
 {
     private readonly IPublishingService publishing;
 
@@ -19,11 +20,20 @@ public sealed class PublicApiController : ControllerBase
         this.publishing = publishing;
     }
 
+    public void OnActionExecuting(ActionExecutingContext context)
+    {
+        Response.Headers.CacheControl = "no-store";
+    }
+
+    public void OnActionExecuted(ActionExecutedContext context)
+    {
+    }
+
     [HttpGet("worlds")]
     [ProducesResponseType(typeof(IReadOnlyList<PublicWorldSummaryDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Worlds()
     {
-        Response.Headers.CacheControl = "public, max-age=60";
+        Response.Headers.CacheControl = "no-store";
         return Ok(await publishing.GetGalleryAsync());
     }
 
@@ -147,13 +157,10 @@ public sealed class PublicApiController : ControllerBase
 
     private void SetCacheHeaders(WorldVisibility visibility)
     {
+        Response.Headers.CacheControl = "no-store";
         if (visibility == WorldVisibility.Unlisted)
         {
-            Response.Headers.CacheControl = "no-store";
             Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-            return;
         }
-
-        Response.Headers.CacheControl = "public, max-age=60";
     }
 }
