@@ -95,6 +95,16 @@ public sealed class WorldOwnedEntryTypeMigrationTests
             Assert.All(worlds, world => Assert.Null(world.AllowedOrigins));
             Assert.All(await context.Entries.ToListAsync(), entry => Assert.False(entry.IsPublished));
 
+            List<EntryRevision> revisions = await context.EntryRevisions.OrderBy(revision => revision.EntryId).ToListAsync();
+            Assert.Equal(2, revisions.Count);
+            Assert.All(revisions, revision => Assert.True(revision.IsBaseline));
+            Assert.All(revisions, revision => Assert.Null(revision.AuthorId));
+            Assert.Equal((201, 101, "First entry", "Original summary", "Original details", EntryStatus.Draft),
+                (revisions[0].EntryId, revisions[0].WorldId, revisions[0].Name, revisions[0].Summary, revisions[0].Details, revisions[0].Status));
+            Assert.Equal((202, 102, "Second entry", "Other summary", null, EntryStatus.Draft),
+                (revisions[1].EntryId, revisions[1].WorldId, revisions[1].Name, revisions[1].Summary, revisions[1].Details, revisions[1].Status));
+            Assert.All(revisions, revision => Assert.InRange(revision.RecordedOn, DateTime.UtcNow.AddMinutes(-5), DateTime.UtcNow.AddMinutes(1)));
+
             Assert.Equal(12, await context.EntryTypes.CountAsync());
             Assert.Equal(6, await context.EntryTypes.CountAsync(type => type.WorldId == 101));
             Assert.Equal(6, await context.EntryTypes.CountAsync(type => type.WorldId == 102));
@@ -121,6 +131,7 @@ public sealed class WorldOwnedEntryTypeMigrationTests
             Assert.Equal(6, await context.EntryTypes.CountAsync());
             Assert.Equal(202, (await context.Entries.SingleAsync()).Id);
             Assert.Empty(await context.Notes.ToListAsync());
+            Assert.Equal(202, (await context.EntryRevisions.SingleAsync()).EntryId);
         }
         finally
         {

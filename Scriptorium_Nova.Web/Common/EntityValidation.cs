@@ -18,6 +18,11 @@ public static class EntityValidation
         public const int DetailsMaxLength = 4000;
     }
 
+    public static class EntryRevision
+    {
+        public const int ChangeNoteMaxLength = 300;
+    }
+
     public static class RelationshipType
     {
         public const int NameMinLength = 3;

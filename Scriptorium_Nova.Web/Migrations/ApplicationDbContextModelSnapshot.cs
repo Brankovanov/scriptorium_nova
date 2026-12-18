@@ -294,6 +294,59 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("Entries");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AuthorId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ChangeNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsBaseline")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("RecordedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("EntryId", "RecordedOn", "Id");
+
+                    b.ToTable("EntryRevisions");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryTag", b =>
                 {
                     b.Property<int>("EntryId")
@@ -709,6 +762,24 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("EntryType");
 
                     b.Navigation("World");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryRevision", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "Entry")
+                        .WithMany()
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("Entry");
                 });
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryTag", b =>

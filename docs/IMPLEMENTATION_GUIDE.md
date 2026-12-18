@@ -141,7 +141,7 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 
 **Goal:** mistakes are recoverable and sensitive actions are traceable.
 
-**Progress:** Soft delete for entries and worlds is the selected direction (see decisions); it is not implemented. Phase 4's application-database migration and environment acceptance remain pending and must be completed before Phase 5 is accepted or deployed.
+**Progress:** Soft delete for entries and worlds is the selected direction (see decisions); it is not implemented. Revision storage and migration `20261218095701_AddEntryRevisions` are drafted: existing entries receive an unattributed baseline at migration time. The baseline records the entry's world at that time; history access must authorize both the recorded world and current entry world if the entry has moved. The author and original edit time cannot be inferred. Subsequent saves are not yet recorded, and history, restore and concurrency handling are not implemented. Existing permanent deletion also deletes revision rows. Do not rely on this storage for recovery yet. The migration has not been applied to the configured application database; back up and verify the target first. The app applies pending migrations at startup. Phase 4's application-database migration and environment acceptance remain pending and must be completed before Phase 5 is accepted or deployed.
 
 - **Decide soft delete first** (see decisions). Record it in this file.
 - **Revisions:** `EntryRevision` snapshot (name, summary, details, status), author, time, change note, written on every save **in the same transaction**. History page, diff, restore as a new revision. Add `RowVersion` concurrency token on `Entry` with a clear conflict message.
