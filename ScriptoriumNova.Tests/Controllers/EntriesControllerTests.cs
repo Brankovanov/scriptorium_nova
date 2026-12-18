@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Exceptions;
 using Scriptorium_Nova.Web.Controllers;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
@@ -39,7 +40,8 @@ public class EntriesControllerTests
         Name = "North Watch",
         Summary = "A long enough summary.",
         EntryTypeId = 1,
-        WorldId = 2
+        WorldId = 2,
+        RowVersion = Guid.NewGuid()
     };
 
     private static List<EntryTypeSelectViewModel> Types() => new()
@@ -260,6 +262,20 @@ public class EntriesControllerTests
         entryService.EditAsync(4, Arg.Any<EntryFormViewModel>()).Returns(false);
 
         Assert.IsType<NotFoundResult>(await controller.Edit(4, ValidForm()));
+    }
+
+    [Fact]
+    public async Task Edit_Post_ConcurrencyConflict_ReturnsTheFormWithAHelpfulError()
+    {
+        entryTypeService.ExistsAsync(1).Returns(true);
+        entryService.NameExistsInTypeAsync("North Watch", 1, 2, 4).Returns(false);
+        entryService.EditAsync(4, Arg.Any<EntryFormViewModel>())
+            .Returns<Task<bool>>(_ => throw new EntryConcurrencyException());
+
+        ViewResult result = Assert.IsType<ViewResult>(await controller.Edit(4, ValidForm()));
+
+        Assert.Contains("Reload the page and reapply", controller.ModelState[string.Empty]!.Errors.Single().ErrorMessage);
+        Assert.NotNull(result.Model);
     }
 
     [Fact]

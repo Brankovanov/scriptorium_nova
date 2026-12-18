@@ -68,6 +68,27 @@ public sealed class WorldCollaborationTests : IClassFixture<BrowserApplication>
                 if (i == 1) entryUrl = owner.Url;
             }
             await owner.GotoAsync(entryUrl);
+            IPage staleWriter = await ownerContext.NewPageAsync();
+            await staleWriter.GotoAsync(entryUrl);
+            await staleWriter.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true }).ClickAsync();
+            await owner.GetByRole(AriaRole.Link, new() { Name = "Edit", Exact = true }).ClickAsync();
+            await owner.Locator("#Summary").FillAsync("A revised summary for history.");
+            await owner.Locator("#ChangeNote").FillAsync("Revision journey check.");
+            await owner.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("A revised summary for history.")).ToBeVisibleAsync();
+            await staleWriter.Locator("#Summary").FillAsync("Stale overwrite must not persist.");
+            await staleWriter.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(staleWriter.GetByText("This entry changed after you opened it. Reload the page and reapply your changes.")).ToBeVisibleAsync();
+            await staleWriter.CloseAsync();
+            await owner.GotoAsync(entryUrl);
+            await owner.GetByRole(AriaRole.Link, new() { Name = "Revision history" }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("Revision journey check.")).ToBeVisibleAsync();
+            await owner.GetByRole(AriaRole.Link, new() { Name = "Compare with current" }).Last.ClickAsync();
+            await Assertions.Expect(owner.GetByText("A sample entry for testing.")).ToBeVisibleAsync();
+            await owner.GetByRole(AriaRole.Button, new() { Name = "Restore this revision" }).ClickAsync();
+            await Assertions.Expect(owner.GetByText("A sample entry for testing.")).ToBeVisibleAsync();
+
+            await owner.GotoAsync(entryUrl);
             await owner.Locator("#Title").FillAsync("Test note");
             await owner.Locator("#Text").FillAsync("A note for collaborators.");
             await owner.GetByRole(AriaRole.Button, new() { Name = "Add note" }).ClickAsync();

@@ -59,4 +59,17 @@ public class DomainExceptionFilterTests
         Assert.Equal(StatusCodes.Status403Forbidden, result.StatusCode);
         Assert.True(context.ExceptionHandled);
     }
+
+    [Fact]
+    public void OnException_EntryConcurrencyException_SetsConflictResultAndHandles()
+    {
+        var context = CreateContext(new EntryConcurrencyException());
+
+        _filter.OnException(context);
+
+        var result = Assert.IsType<ConflictObjectResult>(context.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, result.StatusCode);
+        Assert.Contains("Reload the page", Assert.IsType<string>(result.Value));
+        Assert.True(context.ExceptionHandled);
+    }
 }

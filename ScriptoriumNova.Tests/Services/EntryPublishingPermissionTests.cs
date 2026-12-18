@@ -82,7 +82,8 @@ public sealed class EntryPublishingPermissionTests : IDisposable
                 EntryTypeId = sourceTypeId,
                 Name = "Published entry",
                 Summary = "A valid summary.",
-                IsPublished = false
+                IsPublished = false,
+                RowVersion = context.Entries.Single(entry => entry.Id == entryId).RowVersion
             }));
             Assert.True(context.Entries.Single(entry => entry.Id == entryId).IsPublished);
 
@@ -92,7 +93,8 @@ public sealed class EntryPublishingPermissionTests : IDisposable
                 EntryTypeId = targetTypeId,
                 Name = "Moved entry",
                 Summary = "A valid summary.",
-                IsPublished = true
+                IsPublished = true,
+                RowVersion = context.Entries.Single(entry => entry.Id == entryId).RowVersion
             }));
             Entry moved = context.Entries.Single(entry => entry.Id == entryId);
             Assert.Equal(targetWorldId, moved.WorldId);

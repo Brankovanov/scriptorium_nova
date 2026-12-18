@@ -412,7 +412,7 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 - Notes are plain text; entry details support sanitized Markdown and same-world cross-links.
 - Public publishing requires applying the world visibility, slug, CORS origin and entry publication migration before rollout.
 - Entry and world deletion is currently permanent. Soft delete with recovery is planned for Phase 5 but is not implemented.
-- Revision storage is an initial schema slice only: later edits are not yet recorded, and revision history and restore are not available. Back up and verify the application database before applying pending migrations or restarting the app, which applies them automatically.
+- Entry creation and edits record revision snapshots with optional change notes; authors can review history, compare a snapshot with the current entry, and restore a snapshot as a new revision. History and restore require author access to the entry's current world and every revision's recorded world. Concurrent edits are rejected with a reload-and-reapply prompt rather than overwriting newer content. Deleting an entry permanently deletes its revisions. Back up and verify the application database before applying pending migrations or restarting the app, which applies them automatically.
 - Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
 
 ## Possible future features

@@ -61,5 +61,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entry.Property(e => e.CreatedOn).IsModified = false;
             entry.Property(e => e.ModifiedOn).CurrentValue = now;
         }
+
+        foreach (EntityEntry<Entry> entry in ChangeTracker.Entries<Entry>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+            {
+                continue;
+            }
+
+            entry.Property(e => e.RowVersion).CurrentValue = Guid.NewGuid();
+            if (entry.State == EntityState.Modified)
+            {
+                entry.Property(e => e.RowVersion).IsModified = true;
+            }
+        }
     }
 }

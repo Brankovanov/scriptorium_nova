@@ -17,6 +17,12 @@ public interface IEntryService
 
     Task<bool> EditAsync(int id, EntryFormViewModel model);
 
+    Task<EntryRevisionHistoryViewModel?> GetRevisionHistoryAsync(int id);
+
+    Task<EntryRevisionCompareViewModel?> CompareRevisionAsync(int id, int revisionId);
+
+    Task<bool> RestoreRevisionAsync(int id, int revisionId);
+
     Task<bool> DeleteAsync(int id);
 
     Task<IEnumerable<EntryListItemViewModel>> GetRecentAsync(int count);

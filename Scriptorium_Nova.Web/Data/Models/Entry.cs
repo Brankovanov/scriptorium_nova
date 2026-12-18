@@ -19,6 +19,8 @@ public class Entry : AuditableEntity
     [Key]
     public int Id { get; set; }
 
+    public Guid RowVersion { get; set; }
+
     [Required]
     [StringLength(
         EntityValidation.Entry.NameMaxLength,

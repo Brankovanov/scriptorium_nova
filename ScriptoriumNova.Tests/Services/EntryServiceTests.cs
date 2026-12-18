@@ -238,7 +238,8 @@ public sealed class EntryServiceTests : IDisposable
             Name = "Second tagged entry",
             Summary = "Another valid summary.",
             EntryTypeId = type.Id,
-            TagInput = "Future, time"
+            TagInput = "Future, time",
+            RowVersion = (await service.GetForEditAsync(secondId))!.RowVersion
         }));
 
         Assert.Equal(new[] { "ancient", "future", "magic", "time" }, await context.Tags
@@ -322,7 +323,8 @@ public sealed class EntryServiceTests : IDisposable
             Summary = "  New summary  ",
             Details = "   ",
             Status = EntryStatus.Canon,
-            EntryTypeId = location.Id
+            EntryTypeId = location.Id,
+            RowVersion = entry.RowVersion
         });
 
         await context.Entry(entry).ReloadAsync();

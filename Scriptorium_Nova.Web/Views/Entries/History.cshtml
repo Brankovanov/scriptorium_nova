@@ -1,0 +1,42 @@
+@model EntryRevisionHistoryViewModel
+
+@{
+	ViewData["Title"] = $"Revision history - {Model.EntryName}";
+}
+
+<h1>Revision history</h1>
+<p><a asp-action="Details" asp-route-id="@Model.EntryId">@Model.EntryName</a></p>
+
+@if (Model.Revisions.Count == 0)
+{
+	<p class="text-muted">No revisions have been recorded.</p>
+}
+else
+{
+	<div class="list-group mb-3">
+		@foreach (EntryRevisionItemViewModel revision in Model.Revisions)
+		{
+			<article class="list-group-item">
+				<div class="d-flex flex-wrap justify-content-between gap-2">
+					<h2 class="h5 mb-1">@revision.Name <span class="badge bg-info text-dark">@revision.Status</span></h2>
+					<span class="text-muted">@revision.RecordedOn.ToString("dd MMM yyyy HH:mm 'UTC'")</span>
+				</div>
+				<p class="mb-1">@revision.Summary</p>
+				<p class="text-muted mb-2">
+					@(revision.AuthorName ?? "Unknown author")
+					@if (revision.IsBaseline)
+					{
+						<span> · Baseline snapshot</span>
+					}
+					@if (!string.IsNullOrWhiteSpace(revision.ChangeNote))
+					{
+						<span> · @revision.ChangeNote</span>
+					}
+				</p>
+				<a asp-action="Compare" asp-route-id="@Model.EntryId" asp-route-revisionId="@revision.Id" class="btn btn-sm btn-outline-secondary">Compare with current</a>
+			</article>
+		}
+	</div>
+}
+
+<a asp-action="Details" asp-route-id="@Model.EntryId" class="btn btn-link">Back to entry</a>

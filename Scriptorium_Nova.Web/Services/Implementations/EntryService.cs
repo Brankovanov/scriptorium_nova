@@ -159,6 +159,7 @@ public class EntryService : IEntryService
                 Details = e.Details,
                 Status = e.Status,
                 IsPublished = e.IsPublished,
+                RowVersion = e.RowVersion,
                 CanPublish = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
                     m.UserId == currentUser.UserId && m.Role == WorldRole.Owner),
                 EntryTypeId = e.EntryTypeId,
@@ -202,6 +203,7 @@ public class EntryService : IEntryService
     {
         WorldRole role = await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         ValidateStatus(model.Status);
+        string? changeNote = ValidateChangeNote(model.ChangeNote);
         List<string> tags = ParseTags(model.TagInput);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
         string name = model.Name.Trim();
@@ -222,6 +224,7 @@ public class EntryService : IEntryService
         await context.Entries.AddAsync(entry);
         await context.SaveChangesAsync();
         await SyncTagsAsync(entry.Id, model.WorldId, tags);
+        AddRevision(entry, changeNote);
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -239,6 +242,7 @@ public class EntryService : IEntryService
 
         WorldRole role = await worldAccess.RequireRoleAsync(model.WorldId, WorldRole.Author);
         ValidateStatus(model.Status);
+        string? changeNote = ValidateChangeNote(model.ChangeNote);
         List<string> tags = ParseTags(model.TagInput);
         await RequireWorldTypeAsync(model.WorldId, model.EntryTypeId);
 
@@ -255,6 +259,11 @@ public class EntryService : IEntryService
         {
             throw new InvalidEntryEditException(
                 "Remove this entry's relationships before changing its world or type.");
+        }
+
+        if (!model.RowVersion.HasValue || model.RowVersion.Value != entry.RowVersion)
+        {
+            throw new EntryConcurrencyException();
         }
 
         entry.Name = model.Name.Trim();
@@ -274,7 +283,129 @@ public class EntryService : IEntryService
         entry.WorldId = model.WorldId;
 
         await SyncTagsAsync(entry.Id, model.WorldId, tags);
-        await context.SaveChangesAsync();
+        AddRevision(entry, changeNote);
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new EntryConcurrencyException();
+        }
+
+        return true;
+    }
+
+    public async Task<EntryRevisionHistoryViewModel?> GetRevisionHistoryAsync(int id)
+    {
+        Entry? entry = await GetWritableEntries()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (entry == null)
+        {
+            return null;
+        }
+
+        await worldAccess.RequireRoleAsync(entry.WorldId, WorldRole.Author);
+        List<EntryRevision> revisions = await context.EntryRevisions
+            .AsNoTracking()
+            .Include(revision => revision.Author)
+            .Where(revision => revision.EntryId == id)
+            .OrderByDescending(revision => revision.RecordedOn)
+            .ThenByDescending(revision => revision.Id)
+            .ToListAsync();
+        foreach (int worldId in revisions.Select(revision => revision.WorldId).Distinct())
+        {
+            await worldAccess.RequireRoleAsync(worldId, WorldRole.Author);
+        }
+
+        return new EntryRevisionHistoryViewModel
+        {
+            EntryId = entry.Id,
+            EntryName = entry.Name,
+            Revisions = revisions.Select(ToRevisionItem).ToList()
+        };
+    }
+
+    public async Task<EntryRevisionCompareViewModel?> CompareRevisionAsync(int id, int revisionId)
+    {
+        Entry? entry = await GetWritableEntries()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (entry == null)
+        {
+            return null;
+        }
+
+        EntryRevision? revision = await context.EntryRevisions
+            .AsNoTracking()
+            .Include(candidate => candidate.Author)
+            .FirstOrDefaultAsync(candidate => candidate.Id == revisionId && candidate.EntryId == id);
+        if (revision == null)
+        {
+            return null;
+        }
+
+        await worldAccess.RequireRoleAsync(entry.WorldId, WorldRole.Author);
+        await worldAccess.RequireRoleAsync(revision.WorldId, WorldRole.Author);
+
+        return new EntryRevisionCompareViewModel
+        {
+            EntryId = entry.Id,
+            EntryName = entry.Name,
+            Revision = ToRevisionItem(revision),
+            CurrentName = entry.Name,
+            CurrentSummary = entry.Summary,
+            CurrentDetails = entry.Details,
+            CurrentStatus = entry.Status
+        };
+    }
+
+    public async Task<bool> RestoreRevisionAsync(int id, int revisionId)
+    {
+        Entry? entry = await GetWritableEntries().FirstOrDefaultAsync(candidate => candidate.Id == id);
+        if (entry == null)
+        {
+            return false;
+        }
+
+        EntryRevision? revision = await context.EntryRevisions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.Id == revisionId && candidate.EntryId == id);
+        if (revision == null)
+        {
+            return false;
+        }
+
+        await worldAccess.RequireRoleAsync(entry.WorldId, WorldRole.Author);
+        await worldAccess.RequireRoleAsync(revision.WorldId, WorldRole.Author);
+
+        string restoredName = revision.Name.Trim();
+        string normalizedName = UniqueNameNormalizer.Normalize(restoredName);
+        bool nameExists = await context.Entries.AnyAsync(candidate =>
+            candidate.Id != id &&
+            candidate.WorldId == entry.WorldId &&
+            candidate.EntryTypeId == entry.EntryTypeId &&
+            candidate.NameNormalized == normalizedName);
+        if (nameExists)
+        {
+            throw new InvalidEntryEditException("The revision cannot be restored because another entry in this world and type uses its name.");
+        }
+
+        entry.Name = restoredName;
+        entry.NameNormalized = normalizedName;
+        entry.Summary = revision.Summary;
+        entry.Details = revision.Details;
+        entry.Status = revision.Status;
+        AddRevision(entry, $"Restored revision {revision.Id}");
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new EntryConcurrencyException();
+        }
 
         return true;
     }
@@ -468,6 +599,45 @@ public class EntryService : IEntryService
                 context.EntryTags.Add(new EntryTag { EntryId = entryId, WorldId = worldId, Tag = tag });
             }
         }
+    }
+
+    private void AddRevision(Entry entry, string? changeNote)
+    {
+        context.EntryRevisions.Add(new EntryRevision
+        {
+            EntryId = entry.Id,
+            WorldId = entry.WorldId,
+            Name = entry.Name,
+            Summary = entry.Summary,
+            Details = entry.Details,
+            Status = entry.Status,
+            AuthorId = currentUser.GetRequiredUserId(),
+            RecordedOn = DateTime.UtcNow,
+            ChangeNote = changeNote
+        });
+    }
+
+    private static EntryRevisionItemViewModel ToRevisionItem(EntryRevision revision) => new()
+    {
+        Id = revision.Id,
+        RecordedOn = revision.RecordedOn,
+        AuthorName = revision.Author?.DisplayName,
+        ChangeNote = revision.ChangeNote,
+        IsBaseline = revision.IsBaseline,
+        Name = revision.Name,
+        Summary = revision.Summary,
+        Details = revision.Details,
+        Status = revision.Status
+    };
+
+    private static string? ValidateChangeNote(string? changeNote)
+    {
+        if (changeNote?.Length > EntityValidation.EntryRevision.ChangeNoteMaxLength)
+        {
+            throw new InvalidEntryEditException($"Change note cannot exceed {EntityValidation.EntryRevision.ChangeNoteMaxLength} characters.");
+        }
+
+        return string.IsNullOrWhiteSpace(changeNote) ? null : changeNote.Trim();
     }
 
     private static void ValidateStatus(EntryStatus status)

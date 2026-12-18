@@ -99,9 +99,12 @@ public class AuditableEntityTests : IDisposable
         (int id, int worldId) = SeedEntry();
 
         DateTime originalCreatedOn;
+        Guid originalRowVersion;
         await using (ApplicationDbContext read = factory.CreateContext())
         {
-            originalCreatedOn = (await read.Entries.FindAsync(id))!.CreatedOn;
+            Entry existing = (await read.Entries.FindAsync(id))!;
+            originalCreatedOn = existing.CreatedOn;
+            originalRowVersion = existing.RowVersion;
         }
 
         await using (ApplicationDbContext context = factory.CreateContext())
@@ -114,7 +117,8 @@ public class AuditableEntityTests : IDisposable
                 EntryTypeId = 1,
                 WorldId = worldId,
                 CreatedById = UserId,
-                CreatedOn = DateTime.UtcNow.AddYears(-5)
+                CreatedOn = DateTime.UtcNow.AddYears(-5),
+                RowVersion = originalRowVersion
             };
 
             context.Update(detached);

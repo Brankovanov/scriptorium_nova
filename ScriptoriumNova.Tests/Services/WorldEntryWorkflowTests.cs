@@ -148,8 +148,10 @@ public sealed class WorldEntryWorkflowTests : IDisposable
         context.Notes.Add(new Note { EntryId = entry.Id, AuthorId = UserId, Title = "A note", Text = "Note text" });
         await context.SaveChangesAsync();
 
-        Assert.True(await CreateService(context).EditAsync(entry.Id, Form(destination.Id, entry.Name,
-            destination.EntryTypes.Single(type => type.Name == "Faction").Id)));
+        EntryFormViewModel edit = Form(destination.Id, entry.Name,
+            destination.EntryTypes.Single(type => type.Name == "Faction").Id);
+        edit.RowVersion = entry.RowVersion;
+        Assert.True(await CreateService(context).EditAsync(entry.Id, edit));
 
         await using ApplicationDbContext verify = factory.CreateContext();
         Assert.Equal(destination.Id, (await verify.Entries.SingleAsync(e => e.Id == entry.Id)).WorldId);

@@ -36,6 +36,12 @@ public class EntryFormViewModel
     [Display(Name = "Published to public site")]
     public bool IsPublished { get; set; }
 
+    [Display(Name = "Change note (optional)")]
+    [StringLength(EntityValidation.EntryRevision.ChangeNoteMaxLength)]
+    public string? ChangeNote { get; set; }
+
+    public Guid? RowVersion { get; set; }
+
     public bool CanPublish { get; set; }
 
     [Display(Name = "Type")]

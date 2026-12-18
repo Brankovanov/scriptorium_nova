@@ -1,0 +1,60 @@
+@model EntryRevisionCompareViewModel
+
+@{
+	ViewData["Title"] = $"Compare revision - {Model.EntryName}";
+}
+
+<h1>Compare revision</h1>
+<p><a asp-action="History" asp-route-id="@Model.EntryId">Back to revision history</a></p>
+<p>
+	Revision @Model.Revision.Id · @Model.Revision.RecordedOn.ToString("dd MMM yyyy HH:mm 'UTC'")
+	@if (Model.Revision.IsBaseline)
+	{
+		<span> · Baseline snapshot</span>
+	}
+	@if (!string.IsNullOrWhiteSpace(Model.Revision.ChangeNote))
+	{
+		<span> · @Model.Revision.ChangeNote</span>
+	}
+</p>
+
+<div class="table-responsive">
+	<table class="table table-bordered align-middle">
+		<thead>
+			<tr>
+				<th scope="col"></th>
+				<th scope="col">Revision @Model.Revision.Id</th>
+				<th scope="col">Current version</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr class="@(Model.Revision.Name != Model.CurrentName ? "table-warning" : null)">
+				<th scope="row">Name</th>
+				<td>@Model.Revision.Name</td>
+				<td>@Model.CurrentName</td>
+			</tr>
+			<tr class="@(Model.Revision.Summary != Model.CurrentSummary ? "table-warning" : null)">
+				<th scope="row">Summary</th>
+				<td>@Model.Revision.Summary</td>
+				<td>@Model.CurrentSummary</td>
+			</tr>
+			<tr class="@(!string.Equals(Model.Revision.Details, Model.CurrentDetails, StringComparison.Ordinal) ? "table-warning" : null)">
+				<th scope="row">Details</th>
+				<td><pre class="mb-0 text-wrap">@(Model.Revision.Details ?? "")</pre></td>
+				<td><pre class="mb-0 text-wrap">@(Model.CurrentDetails ?? "")</pre></td>
+			</tr>
+			<tr class="@(Model.Revision.Status != Model.CurrentStatus ? "table-warning" : null)">
+				<th scope="row">Status</th>
+				<td>@Model.Revision.Status</td>
+				<td>@Model.CurrentStatus</td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+
+<form asp-action="Restore" method="post" class="mb-3">
+	<input type="hidden" name="id" value="@Model.EntryId" />
+	<input type="hidden" name="revisionId" value="@Model.Revision.Id" />
+	<button type="submit" class="btn btn-outline-primary">Restore this revision</button>
+</form>
+<a asp-action="Details" asp-route-id="@Model.EntryId" class="btn btn-link">Back to entry</a>

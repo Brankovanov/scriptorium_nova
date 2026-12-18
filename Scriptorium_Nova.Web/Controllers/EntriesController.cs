@@ -3,6 +3,7 @@ using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Entries;
 using Microsoft.AspNetCore.Authorization;
 using Scriptorium_Nova.Web.Common;
+using Scriptorium_Nova.Web.Common.Exceptions;
 
 namespace Scriptorium_Nova.Web.Controllers;
 
@@ -178,9 +179,48 @@ public class EntriesController : Controller
             return View(model);
         }
 
-        bool edited = await entryService.EditAsync(id, model);
+        if (!model.RowVersion.HasValue)
+        {
+            ModelState.AddModelError(string.Empty, "The entry version is missing. Reload the page and try again.");
+            return View(model);
+        }
 
-        if (!edited)
+        try
+        {
+            bool edited = await entryService.EditAsync(id, model);
+            if (!edited)
+            {
+                return NotFound();
+            }
+        }
+        catch (EntryConcurrencyException exception)
+        {
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return View(model);
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> History(int id)
+    {
+        EntryRevisionHistoryViewModel? model = await entryService.GetRevisionHistoryAsync(id);
+        return model == null ? NotFound() : View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Compare(int id, int revisionId)
+    {
+        EntryRevisionCompareViewModel? model = await entryService.CompareRevisionAsync(id, revisionId);
+        return model == null ? NotFound() : View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(int id, int revisionId)
+    {
+        if (!await entryService.RestoreRevisionAsync(id, revisionId))
         {
             return NotFound();
         }
