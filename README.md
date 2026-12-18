@@ -390,7 +390,7 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 
 - There is no persistent active-world switcher; users select a world when creating or editing an entry and can filter entries by world.
 - Invitations are in-app only, require an existing account and do not send email notifications; ownership transfer is not supported.
-- Notes are plain text, and entries have no Markdown rendering.
+- Notes are plain text; entry details support sanitized Markdown and same-world cross-links.
 - Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
 
 ## Possible future features

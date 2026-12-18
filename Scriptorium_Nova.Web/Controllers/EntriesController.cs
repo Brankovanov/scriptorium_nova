@@ -15,6 +15,7 @@ public class EntriesController : Controller
     private readonly IWorldNavigationService worldNavigation;
     private readonly IActiveWorldService activeWorld;
     private readonly IRelationshipService relationshipService;
+    private readonly IContentRenderingService contentRenderingService;
 
     public EntriesController(
         IEntryService entryService,
@@ -22,7 +23,8 @@ public class EntriesController : Controller
         IWorldService worldService,
         IWorldNavigationService worldNavigation,
         IActiveWorldService activeWorld,
-        IRelationshipService relationshipService)
+        IRelationshipService relationshipService,
+        IContentRenderingService contentRenderingService)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
@@ -30,6 +32,7 @@ public class EntriesController : Controller
         this.worldNavigation = worldNavigation;
         this.activeWorld = activeWorld;
         this.relationshipService = relationshipService;
+        this.contentRenderingService = contentRenderingService;
     }
 
     [HttpGet]
@@ -68,6 +71,7 @@ public class EntriesController : Controller
             return NotFound();
         }
 
+        model.RenderedDetails = await contentRenderingService.RenderAsync(model.WorldId, model.Details);
         model.Relationships = await relationshipService.GetForEntryAsync(id);
         if (model.CanEdit)
         {

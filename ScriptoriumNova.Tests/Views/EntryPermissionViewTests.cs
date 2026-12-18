@@ -22,6 +22,8 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Id = 5,
         Name = "North Watch",
         Summary = "An entry summary.",
+        Details = "**entry details**",
+        RenderedDetails = "<p><strong>entry details</strong></p>",
         WorldId = 2,
         WorldName = "Test world",
         EntryTypeName = "Faction",
@@ -129,6 +131,7 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
         Assert.Contains("ancient", html);
         Assert.Contains("magic", html);
         Assert.Contains("Test world</a>", html);
+        Assert.Contains("<strong>entry details</strong>", html);
         Assert.Contains("More entries in this world</a>", html);
     }
 
@@ -206,10 +209,12 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
     {
         INoteService notes = Substitute.For<INoteService>();
         IEntryService entries = Substitute.For<IEntryService>();
+        IContentRenderingService contentRendering = Substitute.For<IContentRenderingService>();
+        contentRendering.RenderAsync(2, Arg.Any<string?>()).Returns(Task.FromResult("<p><strong>entry details</strong></p>"));
         notes.EntryExistsAsync(5).Returns(true);
         EntryDetailsViewModel details = Details(canWrite, count);
         entries.GetDetailsAsync(5).Returns(details);
-        NotesController controller = new(notes, entries);
+        NotesController controller = new(notes, entries, contentRendering);
         controller.ModelState.AddModelError("Title", "Please enter a title.");
         NoteFormViewModel posted = new() { EntryId = 5, Title = "", Text = "Keep my entered text" };
 
@@ -235,10 +240,12 @@ public sealed class EntryPermissionViewTests : IAsyncLifetime
     {
         INoteService notes = Substitute.For<INoteService>();
         IEntryService entries = Substitute.For<IEntryService>();
+        IContentRenderingService contentRendering = Substitute.For<IContentRenderingService>();
+        contentRendering.RenderAsync(2, Arg.Any<string?>()).Returns(Task.FromResult("<p><strong>entry details</strong></p>"));
         notes.EntryExistsAsync(5).Returns(true);
         notes.CountByEntryAsync(5).Returns(EntityValidation.Note.MaxNotesPerEntry);
         entries.GetDetailsAsync(5).Returns(Details(true, EntityValidation.Note.MaxNotesPerEntry));
-        NotesController controller = new(notes, entries);
+        NotesController controller = new(notes, entries, contentRendering);
 
         ViewResult result = Assert.IsType<ViewResult>(await controller.Add(new NoteFormViewModel
         {

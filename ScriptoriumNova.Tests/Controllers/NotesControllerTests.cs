@@ -12,11 +12,14 @@ public class NotesControllerTests
 {
 	private readonly INoteService noteService = Substitute.For<INoteService>();
 	private readonly IEntryService entryService = Substitute.For<IEntryService>();
+	private readonly IContentRenderingService contentRenderingService = Substitute.For<IContentRenderingService>();
 	private readonly NotesController controller;
 
 	public NotesControllerTests()
 	{
-		controller = new NotesController(noteService, entryService);
+		contentRenderingService.RenderAsync(2, Arg.Any<string?>())
+			.Returns(Task.FromResult("<p>Rendered details.</p>"));
+		controller = new NotesController(noteService, entryService, contentRenderingService);
 	}
 
 	private static NoteFormViewModel ValidNote(int entryId = 5) => new()
@@ -31,6 +34,8 @@ public class NotesControllerTests
 		Id = id,
 		Name = "Entry",
 		Summary = "A summary of the entry.",
+		Details = "**details**",
+		WorldId = 2,
 		EntryTypeName = "Faction"
 	};
 
@@ -76,6 +81,8 @@ public class NotesControllerTests
 		Assert.Equal("~/Views/Entries/Details.cshtml", view.ViewName);
 		EntryDetailsViewModel model = Assert.IsType<EntryDetailsViewModel>(view.Model);
 		Assert.Same(note, model.NewNote);
+		Assert.Equal("<p>Rendered details.</p>", model.RenderedDetails);
+		await contentRenderingService.Received(1).RenderAsync(2, "**details**");
 		await noteService.DidNotReceive().AddAsync(Arg.Any<NoteFormViewModel>());
 	}
 

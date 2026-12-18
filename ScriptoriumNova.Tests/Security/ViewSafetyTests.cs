@@ -31,20 +31,25 @@ public class ViewSafetyTests
 	}
 
 	[Fact]
-	public void Views_NeverBypassHtmlEncoding()
+	public void Views_OnlyRenderSanitizedContentThroughHtmlRaw()
 	{
-		List<string> offenders = ViewFiles()
-			.Where(path =>
-			{
-				string text = File.ReadAllText(path);
-				return text.Contains("Html.Raw", StringComparison.Ordinal)
-					   || text.Contains("HtmlString", StringComparison.Ordinal);
-			})
-			.Select(path => Path.GetFileName(path))
+		List<string> views = ViewFiles().ToList();
+		string detailsViewPath = Path.Combine(FindWebProjectDirectory(), "Views", "Entries", "Details.cshtml");
+		List<string> rawViews = views
+			.Where(path => File.ReadAllText(path).Contains("Html.Raw", StringComparison.Ordinal))
+			.ToList();
+		List<string> htmlStringViews = views
+			.Where(path => File.ReadAllText(path).Contains("HtmlString", StringComparison.Ordinal))
 			.ToList();
 
-		Assert.True(ViewFiles().Any(), "No views were found; the path lookup is broken.");
-		Assert.Empty(offenders);
+		Assert.NotEmpty(views);
+		Assert.Empty(htmlStringViews);
+		Assert.Single(rawViews);
+		Assert.Equal(detailsViewPath, rawViews[0]);
+
+		string detailsView = File.ReadAllText(detailsViewPath);
+		Assert.Equal(1, detailsView.Split("Html.Raw", StringSplitOptions.None).Length - 1);
+		Assert.Contains("@Html.Raw(Model.RenderedDetails)", detailsView, StringComparison.Ordinal);
 	}
 
 	[Theory]

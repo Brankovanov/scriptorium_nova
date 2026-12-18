@@ -109,7 +109,7 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 
 **Goal:** Markdown that cannot hurt anyone, and cross-links that cannot leak.
 
-**Progress:** The renderer core uses Markdig with raw HTML disabled and HtmlSanitizer with a small Markdown-only allow-list. `IEntryLinkResolver` resolves case-insensitive names only within the authorized world, escaping Markdown labels and rendering unknown or ambiguous names as missing-page links. The author-only preview endpoint combines both services; entry details are not yet rendered. Notes and comments remain plain text.
+**Progress:** Entry details and the author-only preview use Markdig with raw HTML disabled, HtmlSanitizer with a small Markdown-only allow-list, and case-insensitive cross-links resolved only within the authorized world. Stored entry details remain raw Markdown; notes and comments remain plain text. Unknown or ambiguous cross-links render as missing-page links.
 
 - `IContentRenderer`: Markdig with raw HTML disabled, then a sanitizer (for example HtmlSanitizer) as a second layer. Store raw Markdown, render at read time. Only the sanitized result goes through `Html.Raw`.
 - Cross-links: replace `[[Entry Name]]` with a Markdown link whose URL is built only from the resolved entry id and an escaped label; case-insensitive, same world only; unresolved names render as a visibly different "missing page" link. Never splice user text into HTML or URLs.

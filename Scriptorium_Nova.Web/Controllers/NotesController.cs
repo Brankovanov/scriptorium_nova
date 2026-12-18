@@ -12,11 +12,16 @@ public class NotesController : Controller
 {
     private readonly INoteService noteService;
     private readonly IEntryService entryService;
+    private readonly IContentRenderingService contentRenderingService;
 
-    public NotesController(INoteService noteService, IEntryService entryService)
+    public NotesController(
+        INoteService noteService,
+        IEntryService entryService,
+        IContentRenderingService contentRenderingService)
     {
         this.noteService = noteService;
         this.entryService = entryService;
+        this.contentRenderingService = contentRenderingService;
     }
 
     [HttpPost]
@@ -46,6 +51,7 @@ public class NotesController : Controller
             }
 
             details.NewNote = model;
+            details.RenderedDetails = await contentRenderingService.RenderAsync(details.WorldId, details.Details);
 
             return View("~/Views/Entries/Details.cshtml", details);
         }

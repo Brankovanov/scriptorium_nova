@@ -13,6 +13,8 @@ public class EntryDetailsViewModel
 
     public string? Details { get; set; }
 
+    public string RenderedDetails { get; set; } = string.Empty;
+
     public EntryStatus Status { get; set; } = EntryStatus.Draft;
 
     public DateTime CreatedOn { get; set; }

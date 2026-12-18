@@ -87,6 +87,7 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IContentRenderer, ContentRenderer>();
 builder.Services.AddScoped<IEntryLinkResolver, EntryLinkResolver>();
+builder.Services.AddScoped<IContentRenderingService, ContentRenderingService>();
 builder.Services.AddScoped<IContentPreviewService, ContentPreviewService>();
 builder.Services.AddScoped<IEntryTypeService, EntryTypeService>();
 builder.Services.AddScoped<IEntryService, EntryService>();

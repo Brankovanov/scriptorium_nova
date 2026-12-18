@@ -18,6 +18,7 @@ public class EntriesControllerTests
     private readonly IWorldService worldService = Substitute.For<IWorldService>();
     private readonly IActiveWorldService activeWorld = Substitute.For<IActiveWorldService>();
     private readonly IRelationshipService relationshipService = Substitute.For<IRelationshipService>();
+    private readonly IContentRenderingService contentRenderingService = Substitute.For<IContentRenderingService>();
     private readonly EntriesController controller;
 
     public EntriesControllerTests()
@@ -30,7 +31,7 @@ public class EntriesControllerTests
         relationshipService.GetForEntryAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipViewModel>());
         relationshipService.GetAddOptionsAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipTypeOptionViewModel>());
         controller = new EntriesController(entryService, entryTypeService, worldService,
-            new WorldNavigationService(worldService), activeWorld, relationshipService);
+            new WorldNavigationService(worldService), activeWorld, relationshipService, contentRenderingService);
     }
 
     private static EntryFormViewModel ValidForm() => new()
@@ -126,12 +127,23 @@ public class EntriesControllerTests
     [Fact]
     public async Task Details_ExistingEntry_ReturnsTheModel()
     {
-        EntryDetailsViewModel details = new() { Id = 1, Name = "North Watch", Summary = "A summary.", EntryTypeName = "Faction" };
+        EntryDetailsViewModel details = new()
+        {
+            Id = 1,
+            Name = "North Watch",
+            Summary = "A summary.",
+            Details = "**details**",
+            WorldId = 2,
+            EntryTypeName = "Faction"
+        };
         entryService.GetDetailsAsync(1).Returns(details);
+        contentRenderingService.RenderAsync(2, "**details**").Returns(Task.FromResult("<p><strong>details</strong></p>"));
 
         ViewResult result = Assert.IsType<ViewResult>(await controller.Details(1));
 
         Assert.Same(details, result.Model);
+        Assert.Equal("<p><strong>details</strong></p>", details.RenderedDetails);
+        await contentRenderingService.Received(1).RenderAsync(2, "**details**");
     }
 
     [Fact]

@@ -6,23 +6,19 @@ namespace Scriptorium_Nova.Web.Services.Implementations;
 public class ContentPreviewService : IContentPreviewService
 {
     private readonly IWorldAccessService worldAccess;
-    private readonly IEntryLinkResolver entryLinkResolver;
-    private readonly IContentRenderer contentRenderer;
+    private readonly IContentRenderingService contentRenderingService;
 
     public ContentPreviewService(
         IWorldAccessService worldAccess,
-        IEntryLinkResolver entryLinkResolver,
-        IContentRenderer contentRenderer)
+        IContentRenderingService contentRenderingService)
     {
         this.worldAccess = worldAccess;
-        this.entryLinkResolver = entryLinkResolver;
-        this.contentRenderer = contentRenderer;
+        this.contentRenderingService = contentRenderingService;
     }
 
     public async Task<string> RenderPreviewAsync(int worldId, string? markdown)
     {
         await worldAccess.RequireRoleAsync(worldId, WorldRole.Author);
-        string? resolvedMarkdown = await entryLinkResolver.ResolveAsync(markdown, worldId);
-        return contentRenderer.Render(resolvedMarkdown);
+        return await contentRenderingService.RenderAsync(worldId, markdown);
     }
 }

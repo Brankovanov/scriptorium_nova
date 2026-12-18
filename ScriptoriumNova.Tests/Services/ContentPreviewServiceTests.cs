@@ -78,7 +78,9 @@ public sealed class ContentPreviewServiceTests : IDisposable
     private static ContentPreviewService CreateService(ApplicationDbContext context, string userId)
     {
         WorldAccessService worldAccess = new(context, TestData.CurrentUser(userId));
-        EntryLinkResolver linkResolver = new(context, worldAccess);
-        return new ContentPreviewService(worldAccess, linkResolver, new ContentRenderer());
+        ContentRenderingService rendering = new(
+            new EntryLinkResolver(context, worldAccess),
+            new ContentRenderer());
+        return new ContentPreviewService(worldAccess, rendering);
     }
 }
