@@ -21,6 +21,7 @@ public class EntriesControllerTests
     private readonly IRelationshipService relationshipService = Substitute.For<IRelationshipService>();
     private readonly IContentRenderingService contentRenderingService = Substitute.For<IContentRenderingService>();
     private readonly IEntryMediaService entryMediaService = Substitute.For<IEntryMediaService>();
+    private readonly ICustomAttributeService customAttributes = Substitute.For<ICustomAttributeService>();
     private readonly EntriesController controller;
 
     public EntriesControllerTests()
@@ -33,8 +34,12 @@ public class EntriesControllerTests
         relationshipService.GetForEntryAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipViewModel>());
         relationshipService.GetAddOptionsAsync(Arg.Any<int>()).Returns(Array.Empty<EntryRelationshipTypeOptionViewModel>());
         entryMediaService.GetForEntryAsync(Arg.Any<int>(), Arg.Any<int>()).Returns(Array.Empty<EntryMediaViewModel>());
+        customAttributes.GetDisplayAsync(Arg.Any<int>()).Returns(Array.Empty<EntryAttributeInputViewModel>());
+        customAttributes.GetInputsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int?>()).Returns(Array.Empty<EntryAttributeInputViewModel>());
+        customAttributes.SaveAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<IReadOnlyList<EntryAttributeInputViewModel>>())
+            .Returns(ServiceResult.Success());
         controller = new EntriesController(entryService, entryTypeService, worldService,
-            new WorldNavigationService(worldService), activeWorld, relationshipService, contentRenderingService, entryMediaService);
+            new WorldNavigationService(worldService), activeWorld, relationshipService, contentRenderingService, entryMediaService, customAttributes);
     }
 
     private static EntryFormViewModel ValidForm() => new()

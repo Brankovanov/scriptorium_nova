@@ -51,6 +51,11 @@ public static class EntityValidation
         public const int TextMaxLength = 2000;
     }
 
+    public static class CustomAttribute
+    {
+        public const int ValueMaxLength = 2000;
+    }
+
     public static class EntryMedia
     {
         public const long MaxUploadBytes = 10 * 1024 * 1024;

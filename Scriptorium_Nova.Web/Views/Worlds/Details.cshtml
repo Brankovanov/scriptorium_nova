@@ -18,6 +18,9 @@
         <div class="d-flex flex-wrap gap-2">
             <a asp-controller="WorldEntryTypes" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage entry types</a>
             <a asp-controller="WorldRelationshipTypes" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage relationship types</a>
+            <a asp-controller="WorldStructure" asp-action="Timeline" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Timeline</a>
+            <a asp-controller="WorldStructure" asp-action="Consistency" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Consistency report</a>
+            <a asp-controller="WorldStructure" asp-action="Graph" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Graph JSON</a>
             <a asp-controller="WorldMembers" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Manage members</a>
             <a asp-controller="WorldActivity" asp-action="Index" asp-route-worldId="@Model.Id" class="btn btn-outline-secondary">Activity</a>
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Edit</a>

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.RateLimiting;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -11,6 +12,7 @@ namespace Scriptorium_Nova.Web.Controllers;
 [Area("Public")]
 [AllowAnonymous]
 [Route("public")]
+[EnableRateLimiting("public-read")]
 public sealed class PublicWorldsController : Controller
 {
     private readonly IPublishingService publishing;

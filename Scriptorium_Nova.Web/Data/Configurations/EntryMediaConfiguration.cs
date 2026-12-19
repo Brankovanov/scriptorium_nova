@@ -33,7 +33,7 @@ public sealed class EntryMediaConfiguration : IEntityTypeConfiguration<EntryMedi
         builder.HasOne(media => media.World)
             .WithMany()
             .HasForeignKey(media => media.WorldId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(media => media.UploadedBy)
             .WithMany()

@@ -11,6 +11,28 @@
     <h1>@Model.Name</h1>
     <p>World: <a asp-controller="Worlds" asp-action="Details" asp-route-id="@Model.WorldId">@Model.WorldName</a></p>
     <p class="lead">@Model.Summary</p>
+
+    @if (Model.TimelineEra.HasValue || Model.TimelineYear.HasValue || Model.TimelineMonth.HasValue || Model.TimelineDay.HasValue)
+    {
+        <p class="text-muted">
+            Timeline:
+            @if (Model.TimelineEra.HasValue) { <span>Era @Model.TimelineEra</span> }
+            @if (Model.TimelineYear.HasValue) { <span>Year @Model.TimelineYear</span> }
+            @if (Model.TimelineMonth.HasValue) { <span>Month @Model.TimelineMonth</span> }
+            @if (Model.TimelineDay.HasValue) { <span>Day @Model.TimelineDay</span> }
+        </p>
+    }
+
+    @if (Model.Attributes.Count > 0)
+    {
+        <dl class="row">
+            @foreach (EntryAttributeInputViewModel customAttribute in Model.Attributes)
+            {
+                <dt class="col-sm-3">@customAttribute.Name</dt>
+                <dd class="col-sm-9">@customAttribute.Value</dd>
+            }
+        </dl>
+    }
     @if (Model.Tags.Count > 0)
     {
         <p class="d-flex flex-wrap gap-1" aria-label="Tags">

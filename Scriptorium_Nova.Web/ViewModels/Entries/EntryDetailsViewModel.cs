@@ -20,6 +20,16 @@ public class EntryDetailsViewModel
 
     public bool IsPublished { get; set; }
 
+    public int? TimelineEra { get; set; }
+
+    public int? TimelineYear { get; set; }
+
+    public int? TimelineMonth { get; set; }
+
+    public int? TimelineDay { get; set; }
+
+    public IReadOnlyList<EntryAttributeInputViewModel> Attributes { get; set; } = [];
+
     public bool CanPublish { get; set; }
 
     public DateTime CreatedOn { get; set; }

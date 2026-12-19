@@ -53,7 +53,7 @@ namespace Scriptorium_Nova.Web.Migrations
                         column: x => x.WorldId,
                         principalTable: "Worlds",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(

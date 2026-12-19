@@ -28,6 +28,7 @@ else
 						<td>@type.Description</td>
 						<td><a asp-controller="EntryTypes" asp-action="Details" asp-route-id="@type.Id">@type.EntriesCount entries</a></td>
 						<td class="text-end">
+							<a asp-controller="WorldAttributes" asp-action="Index" asp-route-worldId="@Model.WorldId" asp-route-entryTypeId="@type.Id" class="btn btn-sm btn-outline-secondary">Attributes</a>
 							<a asp-action="Edit" asp-route-worldId="@Model.WorldId" asp-route-id="@type.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
 							<a asp-action="Delete" asp-route-worldId="@Model.WorldId" asp-route-id="@type.Id" class="btn btn-sm btn-outline-danger">Delete</a>
 						</td>

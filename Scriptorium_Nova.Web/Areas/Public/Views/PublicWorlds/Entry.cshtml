@@ -10,6 +10,20 @@
 	<span class="badge bg-secondary">@Model.Entry.TypeName</span>
 	<h1>@Model.Entry.Name</h1>
 	<p class="lead">@Model.Entry.Summary</p>
+	@if (Model.Entry.TimelineEra.HasValue || Model.Entry.TimelineYear.HasValue || Model.Entry.TimelineMonth.HasValue || Model.Entry.TimelineDay.HasValue)
+	{
+		<p class="text-muted">Timeline: @Model.Entry.TimelineEra @Model.Entry.TimelineYear @Model.Entry.TimelineMonth @Model.Entry.TimelineDay</p>
+	}
+	@if (Model.Entry.Attributes.Count > 0)
+	{
+		<dl class="row">
+			@foreach (PublicAttributeDto pubAttribute in Model.Entry.Attributes)
+			{
+				<dt class="col-sm-3">@pubAttribute.Name</dt>
+				<dd class="col-sm-9">@pubAttribute.Value</dd>
+			}
+		</dl>
+	}
 	@if (Model.Entry.Tags.Count > 0)
 	{
 		<p class="d-flex flex-wrap gap-1" aria-label="Tags">

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.RateLimiting;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
@@ -11,6 +12,7 @@ namespace Scriptorium_Nova.Web.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/v1/public")]
+[EnableRateLimiting("public-read")]
 public sealed class PublicApiController : ControllerBase, IActionFilter
 {
     private readonly IPublishingService publishing;

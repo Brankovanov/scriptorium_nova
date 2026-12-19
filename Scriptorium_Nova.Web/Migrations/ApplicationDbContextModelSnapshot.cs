@@ -268,6 +268,79 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.AttributeDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChoicesJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("DataType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntryTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryTypeId", "NameNormalized")
+                        .IsUnique();
+
+                    b.HasIndex("EntryTypeId", "Order");
+
+                    b.ToTable("AttributeDefinitions");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.AttributeValue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefinitionId");
+
+                    b.HasIndex("EntryId", "DefinitionId")
+                        .IsUnique();
+
+                    b.ToTable("AttributeValues");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Comment", b =>
                 {
                     b.Property<int>("Id")
@@ -356,6 +429,18 @@ namespace Scriptorium_Nova.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("TimelineDay")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TimelineEra")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TimelineMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TimelineYear")
+                        .HasColumnType("int");
 
                     b.Property<int>("WorldId")
                         .HasColumnType("int");
@@ -947,6 +1032,36 @@ namespace Scriptorium_Nova.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.AttributeDefinition", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.EntryType", "EntryType")
+                        .WithMany("AttributeDefinitions")
+                        .HasForeignKey("EntryTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("EntryType");
+                });
+
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.AttributeValue", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.AttributeDefinition", "Definition")
+                        .WithMany("Values")
+                        .HasForeignKey("DefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "Entry")
+                        .WithMany("AttributeValues")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Definition");
+
+                    b.Navigation("Entry");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Comment", b =>
                 {
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Author")
@@ -1011,7 +1126,7 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
                         .WithMany()
                         .HasForeignKey("WorldId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Entry");
@@ -1250,8 +1365,15 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("World");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.AttributeDefinition", b =>
+                {
+                    b.Navigation("Values");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.Entry", b =>
                 {
+                    b.Navigation("AttributeValues");
+
                     b.Navigation("Comments");
 
                     b.Navigation("EntryTags");
@@ -1267,6 +1389,8 @@ namespace Scriptorium_Nova.Web.Migrations
 
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryType", b =>
                 {
+                    b.Navigation("AttributeDefinitions");
+
                     b.Navigation("Entries");
                 });
 

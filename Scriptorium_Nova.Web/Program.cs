@@ -26,6 +26,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR();
+builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<IWorldConnectionCoordinator, WorldConnectionCoordinator>();
 builder.Services.AddScoped<IHubSessionValidator, HubSessionValidator>();
 builder.Services.AddSingleton<LiveEntryWatchService>();
@@ -88,8 +89,11 @@ builder.Services.AddRateLimiter(options =>
         rejected.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
         rejected.HttpContext.Response.Headers["Retry-After"] = "600";
         return new ValueTask(rejected.HttpContext.Response.WriteAsync(
-            "Too many email-change requests. Wait up to ten minutes, then return to My profile and try again.", cancellation));
+            "Too many requests. Wait briefly, then try again.", cancellation));
     };
+    options.AddPolicy("public-read", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("email-change", http => RateLimitPartition.GetFixedWindowLimiter(
         http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
@@ -104,6 +108,8 @@ builder.Services.AddScoped<IContentRenderingService, ContentRenderingService>();
 builder.Services.AddScoped<IContentPreviewService, ContentPreviewService>();
 builder.Services.AddScoped<IEntryTypeService, EntryTypeService>();
 builder.Services.AddScoped<IEntryService, EntryService>();
+builder.Services.AddScoped<ICustomAttributeValueValidator, CustomAttributeValueValidator>();
+builder.Services.AddScoped<ICustomAttributeService, CustomAttributeService>();
 builder.Services.AddScoped<IEntryTrashService, EntryTrashService>();
 builder.Services.AddScoped<IRelationshipService, RelationshipService>();
 builder.Services.AddScoped<IWorldRelationshipTypeService, WorldRelationshipTypeService>();
@@ -117,6 +123,7 @@ builder.Services.AddScoped<WorldService>();
 builder.Services.AddScoped<IWorldService, CoordinatedWorldService>();
 builder.Services.AddScoped<IWorldTrashService, WorldTrashService>();
 builder.Services.AddScoped<IWorldNavigationService, WorldNavigationService>();
+builder.Services.AddScoped<IWorldStructureService, WorldStructureService>();
 builder.Services.AddScoped<IActiveWorldService, ActiveWorldService>();
 builder.Services.AddScoped<IWorldMembershipService, WorldMembershipService>();
 builder.Services.AddScoped<IActivityLogService, ActivityLogService>();
@@ -129,6 +136,7 @@ builder.Services.AddScoped<AdminWorldService>();
 builder.Services.AddScoped<IAdminWorldService, CoordinatedAdminWorldService>();
 
 var app = builder.Build();
+app.Logger.LogInformation("Scriptorium Nova starting in {Environment}", app.Environment.EnvironmentName);
 
 if (recoverAdminPassword)
 {
@@ -158,6 +166,7 @@ app.UseRateLimiter();
 app.MapStaticAssets();
 app.MapOpenApi("/openapi/{documentName}.json");
 app.MapHub<WorldCollaborationHub>("/hubs/world-collaboration");
+app.MapHealthChecks("/health");
 
 app.MapControllerRoute(
     name: "areas",

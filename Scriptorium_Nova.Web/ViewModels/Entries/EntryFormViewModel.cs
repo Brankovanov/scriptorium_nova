@@ -36,6 +36,20 @@ public class EntryFormViewModel
     [Display(Name = "Published to public site")]
     public bool IsPublished { get; set; }
 
+    [Display(Name = "Era")]
+    public int? TimelineEra { get; set; }
+
+    [Display(Name = "Year")]
+    public int? TimelineYear { get; set; }
+
+    [Display(Name = "Month")]
+    [Range(1, 12, ErrorMessage = "Month must be between 1 and 12.")]
+    public int? TimelineMonth { get; set; }
+
+    [Display(Name = "Day")]
+    [Range(1, 31, ErrorMessage = "Day must be between 1 and 31.")]
+    public int? TimelineDay { get; set; }
+
     [Display(Name = "Change note (optional)")]
     [StringLength(EntityValidation.EntryRevision.ChangeNoteMaxLength)]
     public string? ChangeNote { get; set; }
@@ -60,4 +74,6 @@ public class EntryFormViewModel
     public IEnumerable<WorldListItemViewModel> Worlds { get; set; } = new List<WorldListItemViewModel>();
 
     public IEnumerable<EntryTypeSelectViewModel> EntryTypes { get; set; } = new List<EntryTypeSelectViewModel>();
+
+    public IReadOnlyList<EntryAttributeInputViewModel> AttributeInputs { get; set; } = [];
 }

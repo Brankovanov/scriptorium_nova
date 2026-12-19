@@ -16,6 +16,7 @@ public class Entry : AuditableEntity
         IncomingRelationships = new HashSet<Relationship>();
         EntryTags = new HashSet<EntryTag>();
         Media = new HashSet<EntryMedia>();
+        AttributeValues = new HashSet<AttributeValue>();
     }
 
     [Key]
@@ -60,6 +61,14 @@ public class Entry : AuditableEntity
 
     public bool IsPublished { get; set; }
 
+    public int? TimelineEra { get; set; }
+
+    public int? TimelineYear { get; set; }
+
+    public int? TimelineMonth { get; set; }
+
+    public int? TimelineDay { get; set; }
+
     [ForeignKey(nameof(EntryType))]
     public int EntryTypeId { get; set; }
 
@@ -87,4 +96,6 @@ public class Entry : AuditableEntity
     public virtual ICollection<EntryTag> EntryTags { get; set; }
 
     public virtual ICollection<EntryMedia> Media { get; set; }
+
+    public virtual ICollection<AttributeValue> AttributeValues { get; set; }
 }

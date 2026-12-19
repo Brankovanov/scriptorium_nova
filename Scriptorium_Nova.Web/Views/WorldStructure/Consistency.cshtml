@@ -1,0 +1,30 @@
+@model Scriptorium_Nova.Web.ViewModels.Worlds.WorldConsistencyViewModel
+
+@{
+	ViewData["Title"] = "Consistency report";
+}
+
+<h1>Consistency report: @Model.WorldName</h1>
+@if (Model.Issues.Count == 0)
+{
+	<div class="alert alert-success">No consistency issues were found.</div>
+}
+else
+{
+	<ul class="list-group">
+		@foreach (var issue in Model.Issues)
+		{
+			<li class="list-group-item">
+				<strong>@issue.Category:</strong>
+				@if (issue.EntryId.HasValue)
+				{
+					<a asp-controller="Entries" asp-action="Details" asp-route-id="@issue.EntryId">@issue.Message</a>
+				}
+				else
+				{
+					@issue.Message
+				}
+			</li>
+		}
+	</ul>
+}

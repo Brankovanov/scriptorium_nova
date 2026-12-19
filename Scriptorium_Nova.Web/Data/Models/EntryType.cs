@@ -10,6 +10,7 @@ public class EntryType
     public EntryType()
     {
         Entries = new HashSet<Entry>();
+        AttributeDefinitions = new HashSet<AttributeDefinition>();
     }
 
     [Key]
@@ -44,4 +45,6 @@ public class EntryType
     public virtual World World { get; set; } = null!;
 
     public virtual ICollection<Entry> Entries { get; set; }
+
+    public virtual ICollection<AttributeDefinition> AttributeDefinitions { get; set; }
 }

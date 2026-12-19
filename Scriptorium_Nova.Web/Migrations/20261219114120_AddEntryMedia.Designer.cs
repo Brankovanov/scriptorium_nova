@@ -1014,7 +1014,7 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
                         .WithMany()
                         .HasForeignKey("WorldId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Entry");

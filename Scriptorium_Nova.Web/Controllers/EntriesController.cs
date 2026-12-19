@@ -18,6 +18,7 @@ public class EntriesController : Controller
     private readonly IRelationshipService relationshipService;
     private readonly IContentRenderingService contentRenderingService;
     private readonly IEntryMediaService entryMediaService;
+    private readonly ICustomAttributeService customAttributes;
 
     public EntriesController(
         IEntryService entryService,
@@ -27,7 +28,8 @@ public class EntriesController : Controller
         IActiveWorldService activeWorld,
         IRelationshipService relationshipService,
         IContentRenderingService contentRenderingService,
-        IEntryMediaService entryMediaService)
+        IEntryMediaService entryMediaService,
+        ICustomAttributeService customAttributes)
     {
         this.entryService = entryService;
         this.entryTypeService = entryTypeService;
@@ -37,6 +39,7 @@ public class EntriesController : Controller
         this.relationshipService = relationshipService;
         this.contentRenderingService = contentRenderingService;
         this.entryMediaService = entryMediaService;
+        this.customAttributes = customAttributes;
     }
 
     [HttpGet]
@@ -136,6 +139,14 @@ public class EntriesController : Controller
         }
 
         int id = await entryService.CreateAsync(model);
+        ServiceResult attributeResult = await customAttributes.SaveAsync(id, model.EntryTypeId, model.WorldId, model.AttributeInputs);
+        if (!attributeResult.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, attributeResult.Error!);
+            await PopulateFormAsync(model);
+            model.AttributeInputs = await customAttributes.GetInputsAsync(model.EntryTypeId, model.WorldId, id);
+            return View(model);
+        }
 
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -150,7 +161,7 @@ public class EntriesController : Controller
             return NotFound();
         }
 
-        await PopulateFormAsync(model);
+        await PopulateFormAsync(model, id);
 
         return View(model);
     }
@@ -159,7 +170,7 @@ public class EntriesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, EntryFormViewModel model)
     {
-        await PopulateFormAsync(model);
+        await PopulateFormAsync(model, id);
         ValidateWorld(model);
 
         if (ModelState.IsValid)
@@ -196,6 +207,15 @@ public class EntriesController : Controller
         catch (EntryConcurrencyException exception)
         {
             ModelState.AddModelError(string.Empty, exception.Message);
+            return View(model);
+        }
+
+        ServiceResult attributeResult = await customAttributes.SaveAsync(id, model.EntryTypeId, model.WorldId, model.AttributeInputs);
+        if (!attributeResult.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, attributeResult.Error!);
+            await PopulateFormAsync(model);
+            model.AttributeInputs = await customAttributes.GetInputsAsync(model.EntryTypeId, model.WorldId, id);
             return View(model);
         }
 
@@ -266,6 +286,7 @@ public class EntriesController : Controller
         model.RenderedDetails = await contentRenderingService.RenderAsync(model.WorldId, model.Details);
         model.Relationships = await relationshipService.GetForEntryAsync(id);
         model.Media = await entryMediaService.GetForEntryAsync(model.WorldId, id);
+        model.Attributes = await customAttributes.GetDisplayAsync(id);
         if (model.CanEdit)
         {
             model.RelationshipOptions = await relationshipService.GetAddOptionsAsync(id);
@@ -274,7 +295,7 @@ public class EntriesController : Controller
         return model;
     }
 
-    private async Task PopulateFormAsync(EntryFormViewModel model)
+    private async Task PopulateFormAsync(EntryFormViewModel model, int? entryId = null)
     {
         model.Worlds = (await worldService.GetMineAsync())
             .Where(world => world.Role >= WorldRole.Author)
@@ -284,6 +305,10 @@ public class EntriesController : Controller
             .ToList();
         model.CanPublish = model.Worlds.Any(world =>
             world.Id == model.WorldId && world.Role == WorldRole.Owner);
+        if (model.EntryTypeId > 0 && model.WorldId > 0)
+        {
+            model.AttributeInputs = await customAttributes.GetInputsAsync(model.EntryTypeId, model.WorldId, entryId);
+        }
     }
 
     private void ValidateWorld(EntryFormViewModel model)

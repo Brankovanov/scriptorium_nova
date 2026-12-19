@@ -126,8 +126,18 @@ public sealed class WorldOwnedEntryTypeMigrationTests
             Assert.Equal(102, second.EntryType.WorldId);
             Assert.Equal("Spell", second.EntryType.Name);
 
+            context.EntryMedia.Add(new EntryMedia
+            {
+                EntryId = 201, WorldId = 101, UploadedById = "migration-owner",
+                OriginalFileName = "test.png", StoredFileName = "test.png", ThumbnailFileName = "thumb.png",
+                ContentType = "image/png", SizeBytes = 1, Width = 1, Height = 1,
+                ThumbnailWidth = 1, ThumbnailHeight = 1
+            });
+            await context.SaveChangesAsync();
+
             await context.Database.ExecuteSqlRawAsync("DELETE FROM [Worlds] WHERE [Id] = 101;");
             context.ChangeTracker.Clear();
+            Assert.Empty(await context.EntryMedia.ToListAsync());
             Assert.Equal(6, await context.EntryTypes.CountAsync());
             Assert.Equal(202, (await context.Entries.SingleAsync()).Id);
             Assert.Empty(await context.Notes.ToListAsync());

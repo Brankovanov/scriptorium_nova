@@ -158,6 +158,10 @@ public sealed class PublishingService : IPublishingService
                 Name = candidate.Name,
                 Summary = candidate.Summary,
                 TypeName = candidate.EntryType.Name,
+                TimelineEra = candidate.TimelineEra,
+                TimelineYear = candidate.TimelineYear,
+                TimelineMonth = candidate.TimelineMonth,
+                TimelineDay = candidate.TimelineDay,
                 RenderedDetails = candidate.Details
             })
             .FirstOrDefaultAsync();
@@ -193,6 +197,17 @@ public sealed class PublishingService : IPublishingService
                 TargetEntryName = relationship.TargetEntry.Name,
                 TypeName = relationship.RelationshipType.Name,
                 InverseName = relationship.RelationshipType.InverseName
+            })
+            .ToListAsync();
+        entry.Attributes = await context.AttributeValues
+            .AsNoTracking()
+            .Where(value => value.EntryId == entryId && value.Entry.IsPublished && value.Value != string.Empty)
+            .OrderBy(value => value.Definition.Order)
+            .ThenBy(value => value.Definition.Name)
+            .Select(value => new PublicAttributeDto
+            {
+                Name = value.Definition.Name,
+                Value = value.Value
             })
             .ToListAsync();
         entry.Media = await context.EntryMedia

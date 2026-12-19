@@ -1,4 +1,6 @@
 @model EntryFormViewModel
+@using Scriptorium_Nova.Web.Data.Models
+@using Scriptorium_Nova.Web.ViewModels.Entries
 
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
@@ -45,6 +47,61 @@
         <input asp-for="IsPublished" class="form-check-input" />
         <label asp-for="IsPublished" class="form-check-label"></label>
     </div>
+}
+
+<fieldset class="mb-3">
+    <legend class="h6">Timeline date</legend>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <label asp-for="TimelineEra" class="form-label"></label>
+            <input asp-for="TimelineEra" class="form-control" type="number" />
+            <span asp-validation-for="TimelineEra" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="TimelineYear" class="form-label"></label>
+            <input asp-for="TimelineYear" class="form-control" type="number" />
+            <span asp-validation-for="TimelineYear" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="TimelineMonth" class="form-label"></label>
+            <input asp-for="TimelineMonth" class="form-control" type="number" min="1" max="12" />
+            <span asp-validation-for="TimelineMonth" class="text-danger"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="TimelineDay" class="form-label"></label>
+            <input asp-for="TimelineDay" class="form-control" type="number" min="1" max="31" />
+            <span asp-validation-for="TimelineDay" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>
+
+@if (Model.AttributeInputs.Count > 0)
+{
+    <fieldset class="mb-3">
+        <legend class="h6">Custom attributes</legend>
+        @for (int i = 0; i < Model.AttributeInputs.Count; i++)
+        {
+            EntryAttributeInputViewModel customAttribute = Model.AttributeInputs[i];
+            <div class="mb-2">
+                <input type="hidden" name="AttributeInputs[@i].DefinitionId" value="@customAttribute.DefinitionId" />
+                <label class="form-label" for="attribute-@customAttribute.DefinitionId">@customAttribute.Name@(customAttribute.Required ? " *" : "")</label>
+                @if (customAttribute.DataType == AttributeDataType.Choice)
+                {
+                    <select id="attribute-@customAttribute.DefinitionId" name="AttributeInputs[@i].Value" class="form-select">
+                        <option value="">-- Select --</option>
+                        @foreach (string choice in customAttribute.Choices)
+                        {
+                            <option value="@choice" selected="@(choice == customAttribute.Value)">@choice</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <input id="attribute-@customAttribute.DefinitionId" name="AttributeInputs[@i].Value" value="@customAttribute.Value" class="form-control" />
+                }
+            </div>
+        }
+    </fieldset>
 }
 
 <div class="mb-3">

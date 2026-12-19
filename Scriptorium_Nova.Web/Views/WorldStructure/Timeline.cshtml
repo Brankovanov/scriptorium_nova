@@ -1,0 +1,29 @@
+@model Scriptorium_Nova.Web.ViewModels.Worlds.WorldTimelineViewModel
+@using Scriptorium_Nova.Web.ViewModels.Worlds
+
+@{
+	ViewData["Title"] = "World timeline";
+}
+
+<h1>World timeline</h1>
+@if (Model.Entries.Count == 0)
+{
+	<p class="text-muted">No entries have timeline dates.</p>
+}
+else
+{
+	<ol class="list-group list-group-numbered">
+		@foreach (WorldTimelineEntryViewModel entry in Model.Entries)
+		{
+			<li class="list-group-item d-flex justify-content-between align-items-start">
+				<div><a asp-controller="Entries" asp-action="Details" asp-route-id="@entry.Id">@entry.Name</a></div>
+				<span class="text-muted">
+					@if (entry.Era.HasValue) { <span>Era @entry.Era </span> }
+					@if (entry.Year.HasValue) { <span>Year @entry.Year </span> }
+					@if (entry.Month.HasValue) { <span>Month @entry.Month </span> }
+					@if (entry.Day.HasValue) { <span>Day @entry.Day </span> }
+				</span>
+			</li>
+		}
+	</ol>
+}

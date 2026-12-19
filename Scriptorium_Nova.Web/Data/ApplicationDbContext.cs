@@ -24,6 +24,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Note> Notes { get; set; } = null!;
     public DbSet<Comment> Comments { get; set; } = null!;
     public DbSet<EntryMedia> EntryMedia { get; set; } = null!;
+    public DbSet<AttributeDefinition> AttributeDefinitions { get; set; } = null!;
+    public DbSet<AttributeValue> AttributeValues { get; set; } = null!;
     public DbSet<World> Worlds { get; set; } = null!;
     public DbSet<WorldMember> WorldMembers { get; set; } = null!;
     public DbSet<WorldInvitation> WorldInvitations { get; set; } = null!;

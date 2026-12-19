@@ -111,6 +111,10 @@ public class EntryService : IEntryService
                 Details = e.Details,
                 Status = e.Status,
                 IsPublished = e.IsPublished,
+                TimelineEra = e.TimelineEra,
+                TimelineYear = e.TimelineYear,
+                TimelineMonth = e.TimelineMonth,
+                TimelineDay = e.TimelineDay,
                 CanPublish = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
                     m.UserId == currentUser.UserId && m.Role == WorldRole.Owner),
                 CreatedOn = e.CreatedOn,
@@ -175,6 +179,10 @@ public class EntryService : IEntryService
                 Details = e.Details,
                 Status = e.Status,
                 IsPublished = e.IsPublished,
+                TimelineEra = e.TimelineEra,
+                TimelineYear = e.TimelineYear,
+                TimelineMonth = e.TimelineMonth,
+                TimelineDay = e.TimelineDay,
                 RowVersion = e.RowVersion,
                 CanPublish = context.WorldMembers.Any(m => m.WorldId == e.WorldId &&
                     m.UserId == currentUser.UserId && m.Role == WorldRole.Owner),
@@ -231,6 +239,10 @@ public class EntryService : IEntryService
             Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim(),
             Status = model.Status,
             IsPublished = role == WorldRole.Owner && model.IsPublished,
+            TimelineEra = model.TimelineEra,
+            TimelineYear = model.TimelineYear,
+            TimelineMonth = model.TimelineMonth,
+            TimelineDay = model.TimelineDay,
             EntryTypeId = model.EntryTypeId,
             WorldId = model.WorldId,
             CreatedById = currentUser.GetRequiredUserId()
@@ -306,6 +318,10 @@ public class EntryService : IEntryService
         entry.Summary = model.Summary.Trim();
         entry.Details = string.IsNullOrWhiteSpace(model.Details) ? null : model.Details.Trim();
         entry.Status = model.Status;
+        entry.TimelineEra = model.TimelineEra;
+        entry.TimelineYear = model.TimelineYear;
+        entry.TimelineMonth = model.TimelineMonth;
+        entry.TimelineDay = model.TimelineDay;
         if (role == WorldRole.Owner)
         {
             entry.IsPublished = model.IsPublished;

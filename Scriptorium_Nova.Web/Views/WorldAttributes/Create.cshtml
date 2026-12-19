@@ -1,0 +1,38 @@
+@model Scriptorium_Nova.Web.ViewModels.EntryTypes.AttributeDefinitionFormViewModel
+
+@{
+	ViewData["Title"] = "Create custom attribute";
+}
+
+<h1>Create attribute for @Model.EntryTypeName</h1>
+<form asp-action="Create" asp-route-worldId="@Model.WorldId" asp-route-entryTypeId="@Model.EntryTypeId" method="post">
+	<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+	<div class="mb-3">
+		<label asp-for="Name" class="form-label"></label>
+		<input asp-for="Name" class="form-control" />
+		<span asp-validation-for="Name" class="text-danger"></span>
+	</div>
+	<div class="mb-3">
+		<label asp-for="DataType" class="form-label"></label>
+		<select asp-for="DataType" class="form-select" asp-items="Html.GetEnumSelectList<Scriptorium_Nova.Web.Data.Models.AttributeDataType>()"></select>
+	</div>
+	<div class="form-check mb-3">
+		<input asp-for="Required" class="form-check-input" />
+		<label asp-for="Required" class="form-check-label"></label>
+	</div>
+	<div class="mb-3">
+		<label asp-for="Order" class="form-label"></label>
+		<input asp-for="Order" class="form-control" type="number" />
+	</div>
+	<div class="mb-3">
+		<label asp-for="Choices" class="form-label"></label>
+		<input asp-for="Choices" class="form-control" />
+		<span asp-validation-for="Choices" class="text-danger"></span>
+	</div>
+	<button type="submit" class="btn btn-primary">Create</button>
+	<a asp-action="Index" asp-route-worldId="@Model.WorldId" asp-route-entryTypeId="@Model.EntryTypeId" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+}
