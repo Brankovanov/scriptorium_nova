@@ -59,6 +59,20 @@ public sealed class PublicWorldsController : Controller
         });
     }
 
+    [HttpGet("worlds/{slug}/entries/{entryId:int}/media/{mediaId:int}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Media(string slug, int entryId, int mediaId, [FromQuery] string? token, [FromQuery] bool thumbnail = false)
+    {
+        PublicEntryMediaFileDto? file = await publishing.GetMediaAsync(slug, token, entryId, mediaId, thumbnail);
+        if (file == null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        return File(file.Bytes, file.ContentType);
+    }
+
     [HttpGet("worlds/{slug}/entries/{entryId:int}")]
     public async Task<IActionResult> Entry(string slug, int entryId, [FromQuery] string? token)
     {

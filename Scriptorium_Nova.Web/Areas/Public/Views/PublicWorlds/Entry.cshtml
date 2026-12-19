@@ -26,6 +26,25 @@
 	}
 </article>
 
+@if (Model.Entry.Media.Count > 0)
+{
+	<section class="mt-4">
+		<h2 class="h4">Media</h2>
+		<div class="row g-3">
+			@foreach (PublicEntryMediaDto media in Model.Entry.Media)
+			{
+				<div class="col-sm-6 col-lg-4">
+					<a asp-area="Public" asp-action="Media" asp-route-slug="@Model.Slug"
+					   asp-route-entryId="@Model.Entry.Id" asp-route-mediaId="@media.Id" asp-route-token="@token">
+						<img src="@Url.Action("Media", "PublicWorlds", new { area = "Public", slug = Model.Slug, entryId = Model.Entry.Id, mediaId = media.Id, thumbnail = true, token })"
+							 alt="" class="img-fluid rounded border" style="height: 240px; width: 100%; object-fit: cover;" />
+					</a>
+				</div>
+			}
+		</div>
+	</section>
+}
+
 @if (Model.Entry.Relationships.Count > 0)
 {
 	<section class="mt-4">

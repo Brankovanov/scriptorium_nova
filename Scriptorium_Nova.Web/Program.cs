@@ -109,6 +109,8 @@ builder.Services.AddScoped<IRelationshipService, RelationshipService>();
 builder.Services.AddScoped<IWorldRelationshipTypeService, WorldRelationshipTypeService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<ICommentService, CommentService>();
+builder.Services.AddScoped<IEntryMediaStorage, EntryMediaStorage>();
+builder.Services.AddScoped<IEntryMediaService, EntryMediaService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IWorldAccessService, WorldAccessService>();
 builder.Services.AddScoped<WorldService>();

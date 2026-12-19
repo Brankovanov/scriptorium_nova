@@ -18,6 +18,7 @@
       </PackageReference>
       <PackageReference Include="Markdig" />
       <PackageReference Include="HtmlSanitizer" />
+      <PackageReference Include="SkiaSharp" />
       <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
 

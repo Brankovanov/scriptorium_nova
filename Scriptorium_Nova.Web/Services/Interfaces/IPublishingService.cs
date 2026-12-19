@@ -18,5 +18,7 @@ public interface IPublishingService
 
     Task<IReadOnlyList<PublicRelationshipDto>?> GetRelationshipsAsync(string slug, string? shareToken);
 
+    Task<PublicEntryMediaFileDto?> GetMediaAsync(string slug, string? shareToken, int entryId, int mediaId, bool thumbnail);
+
     Task<bool> IsOriginAllowedAsync(string slug, string? shareToken, string origin);
 }

@@ -27,6 +27,7 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="HtmlSanitizer" Version="11.0.88" />
+    <PackageVersion Include="SkiaSharp" Version="2.88.9" />
 
     <!-- Transitive pins to clear the vulnerability warnings -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />

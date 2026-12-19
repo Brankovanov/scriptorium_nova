@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Implementations;
+using Scriptorium_Nova.Web.Services.Interfaces;
 using Scriptorium_Nova.Web.ViewModels.Publishing;
 using ScriptoriumNova.Tests.Infrastructure;
 
@@ -233,6 +235,62 @@ public sealed class PublishingServiceTests : IDisposable
         Assert.False(await service.IsOriginAllowedAsync(slug, null, "https://reader.example"));
         Assert.False(await service.IsOriginAllowedAsync(slug, "share-token", "https://reader.example.attacker.invalid"));
         Assert.False(await service.IsOriginAllowedAsync(slug, "share-token", "https://reader.example/"));
+    }
+
+    [Fact]
+    public async Task GetMediaAsync_OnlyReturnsMediaForPublishedEntriesInAccessibleWorld()
+    {
+        string slug;
+        int publishedId;
+        int unpublishedId;
+        int publishedMediaId;
+        using (ApplicationDbContext setup = factory.CreateContext())
+        {
+            TestData.AddUser(setup, "owner");
+            World world = TestData.AddWorld(setup, "owner", "Public media world");
+            world.Visibility = WorldVisibility.Public;
+            slug = world.Slug;
+            Entry published = TestData.AddEntry(setup, world.Id, "owner", "Published entry");
+            published.IsPublished = true;
+            Entry unpublished = TestData.AddEntry(setup, world.Id, "owner", "Unpublished entry");
+            setup.SaveChanges();
+            EntryMedia media = new()
+            {
+                EntryId = published.Id,
+                WorldId = world.Id,
+                UploadedById = "owner",
+                OriginalFileName = "cover.png",
+                StoredFileName = "cover.png",
+                ThumbnailFileName = "cover-thumb.png",
+                ContentType = "image/png",
+                SizeBytes = 100,
+                Width = 100,
+                Height = 100,
+                ThumbnailWidth = 100,
+                ThumbnailHeight = 100,
+                IsCover = true
+            };
+            setup.EntryMedia.Add(media);
+            setup.SaveChanges();
+            publishedId = published.Id;
+            unpublishedId = unpublished.Id;
+            publishedMediaId = media.Id;
+        }
+
+        await using ApplicationDbContext context = factory.CreateContext();
+        IEntryMediaStorage storage = Substitute.For<IEntryMediaStorage>();
+        storage.ReadAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .Returns(new Scriptorium_Nova.Web.ViewModels.Entries.EntryMediaFileViewModel
+            {
+                Bytes = [1, 2, 3],
+                ContentType = "image/png",
+                OriginalFileName = "cover.png"
+            });
+        PublishingService service = new(context, new ContentRenderer(), storage);
+
+        Assert.NotNull(await service.GetMediaAsync(slug, null, publishedId, publishedMediaId, true));
+        Assert.Null(await service.GetMediaAsync(slug, null, unpublishedId, publishedMediaId, false));
+        Assert.Null(await service.GetMediaAsync("missing", null, publishedId, publishedMediaId, false));
     }
 
     private static PublishingService CreateService(ApplicationDbContext context) =>

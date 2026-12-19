@@ -168,6 +168,10 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 
 ## Phase 7: Media: images (M)
 
+**Progress:** Entry galleries and cover images are implemented. Uploads accept JPEG, PNG and WebP, validate the file signature and decoded image, cap uploads at 10 MB, re-encode files to remove source metadata, generate random stored names and create 320x240 thumbnails. Files are stored under `App_Data/EntryMedia` outside the web root. Private file endpoints enforce world membership and Author upload/delete permissions. Public entry DTOs and pages include only media belonging to published entries, and public file endpoints re-check world visibility and unlisted tokens.
+
+Migration `20261219114120_AddEntryMedia` creates the media table and cover index. It has been generated and the solution builds with zero warnings, but it has not been applied to an application database. Back up and review the target connection before applying it, and verify its history row; startup also applies pending migrations.
+
 - Entry gallery plus cover image. Validate content type by **file signature**, enforce a size limit, random stored names, re-encode to strip metadata. Thumbnails on upload.
 - Store outside the web root and serve through a controller that checks world access (or use blob storage). Published entries expose only published images.
 

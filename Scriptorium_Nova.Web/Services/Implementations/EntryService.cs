@@ -279,6 +279,13 @@ public class EntryService : IEntryService
                 "Remove this entry's tags before moving it to another world.");
         }
 
+        if (entry.WorldId != model.WorldId &&
+            await context.EntryMedia.AnyAsync(media => media.EntryId == id))
+        {
+            throw new InvalidEntryEditException(
+                "Remove this entry's media before moving it to another world.");
+        }
+
         if ((entry.WorldId != model.WorldId || entry.EntryTypeId != model.EntryTypeId) &&
             await context.Relationships.IgnoreQueryFilters().AnyAsync(relationship =>
                 relationship.SourceEntryId == id || relationship.TargetEntryId == id))

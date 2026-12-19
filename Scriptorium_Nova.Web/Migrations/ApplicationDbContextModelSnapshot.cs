@@ -372,6 +372,81 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.ToTable("Entries");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EntryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCover")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ThumbnailFileName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("ThumbnailHeight")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ThumbnailWidth")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UploadedById")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorldId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntryId")
+                        .IsUnique()
+                        .HasFilter("[IsCover] = 1");
+
+                    b.HasIndex("UploadedById");
+
+                    b.HasIndex("WorldId", "EntryId");
+
+                    b.ToTable("EntryMedia");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryRevision", b =>
                 {
                     b.Property<int>("Id")
@@ -919,6 +994,33 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("World");
                 });
 
+            modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryMedia", b =>
+                {
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.Entry", "Entry")
+                        .WithMany("Media")
+                        .HasForeignKey("EntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Scriptorium_Nova.Web.Data.Models.World", "World")
+                        .WithMany()
+                        .HasForeignKey("WorldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Entry");
+
+                    b.Navigation("UploadedBy");
+
+                    b.Navigation("World");
+                });
+
             modelBuilder.Entity("Scriptorium_Nova.Web.Data.Models.EntryRevision", b =>
                 {
                     b.HasOne("Scriptorium_Nova.Web.Data.Models.ApplicationUser", "Author")
@@ -1155,6 +1257,8 @@ namespace Scriptorium_Nova.Web.Migrations
                     b.Navigation("EntryTags");
 
                     b.Navigation("IncomingRelationships");
+
+                    b.Navigation("Media");
 
                     b.Navigation("Notes");
 

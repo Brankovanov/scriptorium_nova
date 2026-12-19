@@ -15,6 +15,7 @@ public class Entry : AuditableEntity
         OutgoingRelationships = new HashSet<Relationship>();
         IncomingRelationships = new HashSet<Relationship>();
         EntryTags = new HashSet<EntryTag>();
+        Media = new HashSet<EntryMedia>();
     }
 
     [Key]
@@ -84,4 +85,6 @@ public class Entry : AuditableEntity
     public virtual ICollection<Relationship> IncomingRelationships { get; set; }
 
     public virtual ICollection<EntryTag> EntryTags { get; set; }
+
+    public virtual ICollection<EntryMedia> Media { get; set; }
 }

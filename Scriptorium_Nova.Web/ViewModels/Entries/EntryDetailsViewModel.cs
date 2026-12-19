@@ -51,4 +51,6 @@ public class EntryDetailsViewModel
     public IReadOnlyList<EntryRelationshipTypeOptionViewModel> RelationshipOptions { get; set; } = [];
 
     public IReadOnlyList<string> Tags { get; set; } = [];
+
+    public IReadOnlyList<EntryMediaViewModel> Media { get; set; } = [];
 }

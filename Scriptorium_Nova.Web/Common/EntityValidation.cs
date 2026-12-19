@@ -51,6 +51,16 @@ public static class EntityValidation
         public const int TextMaxLength = 2000;
     }
 
+    public static class EntryMedia
+    {
+        public const long MaxUploadBytes = 10 * 1024 * 1024;
+        public const int ThumbnailWidth = 320;
+        public const int ThumbnailHeight = 240;
+        public const int OriginalFileNameMaxLength = 255;
+        public const int StoredFileNameMaxLength = 64;
+        public const int ContentTypeMaxLength = 32;
+    }
+
     public static class User
     {
         public const int DisplayNameMinLength = 2;

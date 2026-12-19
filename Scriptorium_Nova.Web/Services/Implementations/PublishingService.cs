@@ -6,6 +6,7 @@ using Scriptorium_Nova.Web.Common;
 using Scriptorium_Nova.Web.Data;
 using Scriptorium_Nova.Web.Data.Models;
 using Scriptorium_Nova.Web.Services.Interfaces;
+using Scriptorium_Nova.Web.ViewModels.Entries;
 using Scriptorium_Nova.Web.ViewModels.Publishing;
 
 namespace Scriptorium_Nova.Web.Services.Implementations;
@@ -18,11 +19,19 @@ public sealed class PublishingService : IPublishingService
 
     private readonly ApplicationDbContext context;
     private readonly IContentRenderer contentRenderer;
+    private readonly IEntryMediaStorage? entryMediaStorage;
 
     public PublishingService(ApplicationDbContext context, IContentRenderer contentRenderer)
     {
         this.context = context;
         this.contentRenderer = contentRenderer;
+    }
+
+    public PublishingService(ApplicationDbContext context, IContentRenderer contentRenderer, IEntryMediaStorage entryMediaStorage)
+    {
+        this.context = context;
+        this.contentRenderer = contentRenderer;
+        this.entryMediaStorage = entryMediaStorage;
     }
 
     public async Task<IReadOnlyList<PublicWorldSummaryDto>> GetGalleryAsync() =>
@@ -186,6 +195,18 @@ public sealed class PublishingService : IPublishingService
                 InverseName = relationship.RelationshipType.InverseName
             })
             .ToListAsync();
+        entry.Media = await context.EntryMedia
+            .AsNoTracking()
+            .Where(media => media.WorldId == world.Id && media.EntryId == entryId)
+            .OrderByDescending(media => media.IsCover)
+            .ThenByDescending(media => media.CreatedOn)
+            .ThenBy(media => media.Id)
+            .Select(media => new PublicEntryMediaDto
+            {
+                Id = media.Id,
+                IsCover = media.IsCover
+            })
+            .ToListAsync();
         entry.RenderedDetails = await RenderPublishedDetailsAsync(world, shareToken, entry.RenderedDetails);
 
         return entry;
@@ -226,6 +247,39 @@ public sealed class PublishingService : IPublishingService
                 InverseName = relationship.RelationshipType.InverseName
             })
             .ToListAsync();
+    }
+
+    public async Task<PublicEntryMediaFileDto?> GetMediaAsync(
+        string slug, string? shareToken, int entryId, int mediaId, bool thumbnail)
+    {
+        World? world = await FindWorldAsync(slug, shareToken);
+        if (world == null || entryMediaStorage == null)
+        {
+            return null;
+        }
+
+        EntryMedia? media = await context.EntryMedia
+            .AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.WorldId == world.Id
+                && candidate.EntryId == entryId && candidate.Id == mediaId
+                && candidate.Entry.WorldId == world.Id
+                && candidate.Entry.IsPublished);
+        if (media == null)
+        {
+            return null;
+        }
+
+        string fileName = thumbnail ? media.ThumbnailFileName : media.StoredFileName;
+        EntryMediaFileViewModel? file = await entryMediaStorage.ReadAsync(
+            world.Id, entryId, fileName, media.ContentType, media.OriginalFileName);
+        return file == null
+            ? null
+            : new PublicEntryMediaFileDto
+            {
+                Bytes = file.Bytes,
+                ContentType = file.ContentType,
+                OriginalFileName = file.OriginalFileName
+            };
     }
 
     public async Task<bool> IsOriginAllowedAsync(string slug, string? shareToken, string origin)

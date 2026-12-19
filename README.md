@@ -16,6 +16,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Create, view and edit entries, move them to trash and restore them, with explicit world selection
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
+- Upload JPEG, PNG or WebP images to entries, choose one cover image and generate thumbnails; private and public file access is permission-filtered
 - Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
 - ASP.NET Core Identity registration, login, logout and account lockout
 - The signed-in navbar links to the profile using the user's display name, not their login email
@@ -132,6 +133,7 @@ Role and lock changes take effect for signed-in users within about a minute.
 - Entity Framework Core 10 (code first, migrations) with SQL Server
 - ASP.NET Core Identity, including custom `ApplicationUser`, `User` and `Administrator` roles
 - ASP.NET Core OpenAPI for the versioned public JSON API
+- SkiaSharp for signature-checked image re-encoding and thumbnails
 - xUnit, NSubstitute and SQLite-backed test infrastructure; Playwright and SQL Server LocalDB for browser tests
 - Razor views with a shared layout, partial views and sections
 - Bootstrap 5, plus a custom theme in `wwwroot/css/site.css`
@@ -147,7 +149,7 @@ Scriptorium_Nova.Web/
   Areas/Identity/  Registration, login and ASP.NET Core Identity Razor Pages (not an MVC area)
   Areas/Public/    Anonymous read-only world gallery and published entry pages
   Common/          Validation constants, role names, paging types, service result and exception filter
-  Controllers/     Home, Entries, PublicWorlds, PublicApi, EntryTypes, WorldEntryTypes, Notes,
+  Controllers/     Home, Entries, EntryMedia, PublicWorlds, PublicApi, EntryTypes, WorldEntryTypes, Notes,
                     Worlds, WorldMembers, WorldInvitations, Profile and ProfileEmail
   Data/            Identity DbContext, entity models, fluent configurations, seeding
   Migrations/      EF Core migrations
@@ -170,7 +172,7 @@ ScriptoriumNova.Tests/
 ScriptoriumNova.BrowserTests/  Playwright journeys and isolated LocalDB test host
 ```
 
-- **Entities:** `EntryType`, `Entry`, `RelationshipType`, `Relationship`, `Tag`, `EntryTag`, `Note`, `World`, `WorldMember`, `WorldInvitation` and `ApplicationUser`. Entries have a Draft, Canon or Retconned status (Draft by default); owners can publish entries independently of status. Worlds have Private, Unlisted or Public visibility (Private by default), a stable unique slug, an unlisted share token, and allowed API origins. Relationship types belong to a world, may define inverse names and optional allowed entry types, and are managed by the owner. Tags are world-scoped, normalized case-insensitively, and assigned through an explicit join; authors can set up to 10 on each entry. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
+- **Entities:** `EntryType`, `Entry`, `EntryMedia`, `RelationshipType`, `Relationship`, `Tag`, `EntryTag`, `Note`, `World`, `WorldMember`, `WorldInvitation` and `ApplicationUser`. Entries have a Draft, Canon or Retconned status (Draft by default); owners can publish entries independently of status. Worlds have Private, Unlisted or Public visibility (Private by default), a stable unique slug, an unlisted share token, and allowed API origins. Relationship types belong to a world, may define inverse names and optional allowed entry types, and are managed by the owner. Tags are world-scoped, normalized case-insensitively, and assigned through an explicit join; authors can set up to 10 on each entry. Entry and entry-type names have persisted normalized columns for case-insensitive database uniqueness. Entries and notes record their creator/author. Auditable entities store UTC `CreatedOn` and `ModifiedOn` values.
 - **Identity and worlds:** `ApplicationUser` extends `IdentityUser` with a display name. New accounts receive the `User` role and an owned personal world. World memberships use `Reader`, `Author` and `Owner` roles. The optional seeded administrator gets an owned world too.
 - **Services and dependency injection:** entry, entry-type, note, world-access, membership, world, navigation, publishing, profile, profile-email and administration services are registered with `AddScoped`. The single `IPublishingService` gates anonymous site and API output and filters unpublished entries and references. Navigation reuses a user's membership list within a request. Controllers depend on service interfaces rather than the `DbContext`.
 - **View models:** MVC views use view models rather than binding database entities.
@@ -433,6 +435,7 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 - Entry pages receive live comment and edit updates through SignalR without navigating away. Update signals contain no entry data; the browser fetches an authorized, uncached fragment and keeps unsent form values. Live updates pause on server-side validation errors. The service checks each hub connection's session and account, and checks world membership and entry access in a serializable transaction before sending. Logout, lockout, membership removal, world trash and entry moves or trash stop subsequent deliveries. Each instance also reconciles its local world groups with the shared database to evict connections affected by changes on other instances. Polling is approximately once per second; delays are possible under load, and delivery failures are logged and disconnect the affected connection. This design adds database load per active connection.
 - Multi-instance deployments must use the same SQL Server database and shared ASP.NET Core Data Protection keys and application name; SignalR connections remain attached to their own instance. Session records are stored in the database; existing cookies without a session identifier require users to sign in again. Expired session records are not automatically purged. Migration `20261218141940_AddUserSessions` has been applied to the configured LocalDB database after a verified backup. Back up and verify other targets before applying migrations or restarting, since startup applies pending migrations automatically. The vendored SignalR browser client can be refreshed with `npm ci` followed by `npm run vendor:signalr` in `Scriptorium_Nova.Web`.
 - Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
+- Entry media is stored on local disk under `App_Data/EntryMedia` outside the web root. JPEG, PNG and WebP uploads are accepted up to 10 MB, re-encoded to strip metadata and resized to thumbnails. Private file routes enforce world membership and public routes re-check publication and visibility. Migration `20261219114120_AddEntryMedia` has been generated but must be reviewed and applied to each target database before entry media is used.
 
 ## Possible future features
 
