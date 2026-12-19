@@ -33,7 +33,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 
 ## Theme and buttons
 
-The shared Codex palette in `wwwroot/css/site.css` styles public, Identity, profile and Administration pages. Primary actions use brown; secondary actions use muted ink; destructive actions remain red, with green unlock and ochre lock actions. Outline, hover, active and disabled states use the same palette, including link buttons, dark-surface buttons, navigation pills and pagination. Keyboard focus has a visible contrasting outline on parchment and dark surfaces. Card actions and list headers wrap on narrow screens. Bootstrap still supplies component behavior and sizing; scoped layout CSS must not override the shared action colors.
+The shared editorial theme in `wwwroot/css/site.css` styles public, Identity, profile and Administration pages with a warm cream canvas, serif display headings, restrained coral accents, soft cream cards, fine borders and a dark footer. Primary controls use a deeper coral for readable contrast; focus indicators remain visible on light and dark surfaces. Card actions and list headers wrap on narrow screens. Bootstrap supplies component behavior and sizing; scoped layout CSS must not override the shared action colors.
 
 ## Roles and access
 

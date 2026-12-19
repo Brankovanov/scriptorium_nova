@@ -68,11 +68,24 @@ public class ThemeConsistencyTests
     }
 
     [Fact]
+    public void ThemeUsesWarmEditorialTokensAndAccessibleActionColors()
+    {
+        var root = Properties(":root");
+        Assert.Equal("#faf9f5", root["--theme-canvas"]);
+        Assert.Equal("#efe9de", root["--theme-surface-card"]);
+        Assert.Equal("#cc785c", root["--theme-coral"]);
+        Assert.True(Contrast(root["--theme-primary"], root["--theme-canvas"]) >= 4.5);
+        Assert.True(Contrast("#ffffff", root["--theme-primary"]) >= 4.5);
+        Assert.Contains("font-family: \"Iowan Old Style\"", Css);
+        Assert.Contains(".footer-codex", Css);
+    }
+
+    [Fact]
     public void FocusOutline_ContrastsWithBothSurfaces()
     {
         var root = Properties(":root");
-        Assert.True(Contrast(root["--codex-ink"], root["--codex-parchment"]) >= 3);
-        Assert.True(Contrast(root["--codex-gold"], root["--codex-ink"]) >= 3);
+        Assert.True(Contrast(Resolve(root, "--codex-ink"), Resolve(root, "--codex-parchment")) >= 3);
+        Assert.True(Contrast(Resolve(root, "--codex-gold"), Resolve(root, "--codex-ink")) >= 3);
         Assert.Contains(".btn:focus-visible", Css);
         Assert.Contains("outline-offset: 3px", Css);
         Assert.Equal("none", Properties(".btn")["--bs-btn-focus-box-shadow"]);
