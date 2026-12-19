@@ -168,7 +168,7 @@ Relationship rules (self, cross-world, duplicate, type constraints, explicit del
 
 ## Phase 7: Media: images (M)
 
-**Progress:** Entry galleries and cover images are implemented. Uploads accept JPEG, PNG and WebP, validate the file signature and decoded image, cap uploads at 10 MB, re-encode files to remove source metadata, generate random stored names and create 320x240 thumbnails. Files are stored under `App_Data/EntryMedia` outside the web root. Private file endpoints enforce world membership and Author upload/delete permissions. Public entry DTOs and pages include only media belonging to published entries, and public file endpoints re-check world visibility and unlisted tokens.
+**Progress:** Entry galleries and cover images are implemented. Migration `20261219114120_AddEntryMedia` is applied to the configured development LocalDB and has been reviewable in EF migrations history. Uploads accept JPEG, PNG and WebP, validate the file signature and decoded image, cap uploads at 10 MB, re-encode files to remove source metadata, generate random stored names and create 320x240 thumbnails. Files are stored under `App_Data/EntryMedia` outside the web root. Private file endpoints enforce world membership and Author upload/delete permissions. Public entry DTOs and pages include only media belonging to published entries, and public file endpoints re-check world visibility and unlisted tokens.
 
 Migration `20261219114120_AddEntryMedia` creates the media table and cover index. It has been generated and the solution builds with zero warnings, but it has not been applied to an application database. Back up and review the target connection before applying it, and verify its history row; startup also applies pending migrations.
 
@@ -179,12 +179,16 @@ Migration `20261219114120_AddEntryMedia` creates the media table and cover index
 
 ## Phase 8: Structure: attributes, timeline, graphs (L)
 
+**Progress:** Custom attribute definitions and values, entry forms, public DTO output, timeline fields, graph JSON, a timeline page and a consistency report are implemented. The migration `20261219134411_AddCustomAttributesAndTimeline` is applied to configured development LocalDB. Phase 7 and earlier acceptance gates remain pending.
+
 - **Custom attributes:** `AttributeDefinition` per entry type (types are already per world): name, data type (text, number, date, choice, entry reference), required flag, order; `AttributeValue(EntryId, DefinitionId, Value)` validated by data type. Entry-reference values must resolve within the same world.
 - **Timeline:** optional in-world date on events as sortable integers (era, year, month, day) so custom calendars stay possible.
 - **Graphs:** JSON endpoint of nodes and edges for a world or an entry's neighborhood; render with Cytoscape or vis-network.
 - **Consistency report:** duplicate names, orphan entries, broken `[[links]]`, old drafts.
 
 ## Phase 9: Delivery and operations (M, any time)
+
+**Progress:** A Windows GitHub Actions workflow restores, builds and runs the default unit/integration suite and uploads coverage artifacts. The app exposes `/health`, public pages and API endpoints use a per-IP fixed-window limiter, and startup logs use ASP.NET Core structured logging. Deployment guidance records SQL Server, Azure App Service, Data Protection keys and explicit migration steps.
 
 - GitHub Actions: build and test on every push; publish the coverage number.
 - Azure deployment (App Service, Azure SQL, blob storage if Phase 7 is done); secrets in app settings or Key Vault; migrations as an explicit deploy step, not on startup in production.

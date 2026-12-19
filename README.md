@@ -17,6 +17,7 @@ It is built with ASP.NET Core MVC and Entity Framework Core as the ASP.NET Funda
 - Add and remove notes on an entry's details page (up to 20 notes per entry)
 - Browse entry types and see which entries belong to each one
 - Upload JPEG, PNG or WebP images to entries, choose one cover image and generate thumbnails; private and public file access is permission-filtered
+- Define custom attributes per entry type, store validated values, view timeline dates and inspect world graphs and consistency reports
 - Home page with a landing page for visitors, and entry counts and recent entries for signed-in users
 - ASP.NET Core Identity registration, login, logout and account lockout
 - The signed-in navbar links to the profile using the user's display name, not their login email
@@ -357,6 +358,22 @@ The command uses the project's launch-profile environment (Development for local
 - **Demo data (Development only):** when `Seed:DemoUsers` is true (set in `appsettings.Development.json`), the account `owner@scriptorium.demo` with password `Demo-Passw0rd!` is ensured. On each startup, if the database contains no entries, sample entries and notes are added to its world. Deleting all entries can therefore cause the demo data to be seeded again. This is a public demo credential and is never seeded outside Development.
 - New accounts you register start with an empty world.
 
+## Delivery and operations
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` restores, builds in Release and runs the default test project on Windows. Browser journeys remain a separate environment-dependent step because they require LocalDB and Chromium.
+
+For Azure App Service deployment:
+
+1. Create an Azure SQL database and use an App Setting named `ConnectionStrings__DefaultConnection` containing its SQL connection string.
+2. Back up the database, review pending EF migrations and apply them in an explicit deployment step rather than relying on application startup in production. A typical command is `dotnet ef database update --project Scriptorium_Nova.Web --startup-project Scriptorium_Nova.Web --connection "$CONNECTION_STRING"`.
+3. Store SMTP, administrator recovery and other secrets in App Service configuration or Azure Key Vault; never in source control or `appsettings.json`.
+4. Enable App Service HTTPS-only and keep HSTS behavior enabled outside Development.
+5. Store media in a persistent volume or replace `EntryMediaStorage` with Azure Blob Storage before scale-out; the current implementation uses local `App_Data/EntryMedia` storage and is not a shared-object store.
+6. For multiple instances, share one SQL Server database and ASP.NET Core Data Protection keys and application name. Persist and protect Data Protection keys; session revocation and live collaboration depend on the shared database.
+7. Monitor `/health` with Azure health probes or Application Insights availability tests. Public routes and API routes are fixed-window rate-limited by remote IP; reverse proxies must preserve or forward the real client address appropriately.
+
+The app also emits ASP.NET Core structured request and application logs. Configure log levels through `Logging__LogLevel__*` environment variables or Azure App Service diagnostics. The current in-app logger does not require an external logging package.
+
 ## Security
 
 - Global antiforgery validation on every POST; a failed token shows the 400 page.
@@ -394,7 +411,8 @@ dotnet build ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c
 dotnet test ScriptoriumNova.BrowserTests\ScriptoriumNova.BrowserTests.csproj -c Release --no-build
 ```
 
-The tests start their own applications on loopback ports and apply migrations to uniquely named `ScriptoriumNova_BrowserTest_*` LocalDB databases, which they drop during cleanup. They do not use the development database or seed demo/admin users. Chromium journeys cover collaboration and permissions, plus public publishing, anonymous access, unpublished-entry filtering, visibility changes and cross-origin API access. Failed collaboration journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution; it is not currently configured in CI.
+The tests start their own applications on loopback ports and apply migrations to uniquely named `ScriptoriumNova_BrowserTest_*` LocalDB databases, which they drop during cleanup. They do not use the development database or seed demo/admin users. Chromium journeys cover collaboration and permissions, plus public publishing, anonymous access, unpublished-entry filtering, visibility changes and cross-origin API access. Failed collaboration journeys write Playwright traces to `TestResults/browser`; these may contain test data. The browser project is run separately from `dotnet test` on the solution. The Windows CI workflow builds and runs the unit/integration suite but does not execute browser tests because LocalDB and Playwright browser setup are environment-dependent.
+
 
 ### Coverage
 
@@ -434,8 +452,9 @@ Checked at phone (375 px), tablet (768 px) and desktop (1280 px) widths.
 - The Notifications page lists invitation events and comments for signed-in recipients, with mark-as-read controls. Comment notifications disappear when the recipient loses world access or the entry is trashed. Earlier events are not backfilled and notifications are not emailed. Migration `20261218130755_AddNotifications` has been applied to the configured LocalDB database after a verified backup. Back up and verify other targets before applying migrations or restarting, since startup applies pending migrations automatically.
 - Entry pages receive live comment and edit updates through SignalR without navigating away. Update signals contain no entry data; the browser fetches an authorized, uncached fragment and keeps unsent form values. Live updates pause on server-side validation errors. The service checks each hub connection's session and account, and checks world membership and entry access in a serializable transaction before sending. Logout, lockout, membership removal, world trash and entry moves or trash stop subsequent deliveries. Each instance also reconciles its local world groups with the shared database to evict connections affected by changes on other instances. Polling is approximately once per second; delays are possible under load, and delivery failures are logged and disconnect the affected connection. This design adds database load per active connection.
 - Multi-instance deployments must use the same SQL Server database and shared ASP.NET Core Data Protection keys and application name; SignalR connections remain attached to their own instance. Session records are stored in the database; existing cookies without a session identifier require users to sign in again. Expired session records are not automatically purged. Migration `20261218141940_AddUserSessions` has been applied to the configured LocalDB database after a verified backup. Back up and verify other targets before applying migrations or restarting, since startup applies pending migrations automatically. The vendored SignalR browser client can be refreshed with `npm ci` followed by `npm run vendor:signalr` in `Scriptorium_Nova.Web`.
-- Automated browser coverage currently targets Chromium and requires LocalDB; it is not configured in CI.
-- Entry media is stored on local disk under `App_Data/EntryMedia` outside the web root. JPEG, PNG and WebP uploads are accepted up to 10 MB, re-encoded to strip metadata and resized to thumbnails. Private file routes enforce world membership and public routes re-check publication and visibility. Migration `20261219114120_AddEntryMedia` has been generated but must be reviewed and applied to each target database before entry media is used.
+- Automated browser coverage currently targets Chromium and requires LocalDB; CI currently runs only the unit/integration suite and not browser journeys.
+- Entry media is stored on local disk under `App_Data/EntryMedia` outside the web root. JPEG, PNG and WebP uploads are accepted up to 10 MB, re-encoded to strip metadata and resized to thumbnails. Private file routes enforce world membership and public routes re-check publication and visibility. Migration `20261219114120_AddEntryMedia` has been applied to the configured development LocalDB database and remains pending for review on every deployment target. Migration `20261219134411_AddCustomAttributesAndTimeline` has also been applied to configured development LocalDB.
+- Custom attributes support text, invariant decimal numbers, ISO dates, exact choices and same-world entry references. Attribute definitions are owned by entry types. Timeline fields are optional era/year/month/day integers. Graph and consistency reports are authorized world reads; public output includes published-entry attributes and timeline values.
 
 ## Possible future features
 
